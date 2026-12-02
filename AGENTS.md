@@ -1,0 +1,3 @@
+# Codex Hive — agent entry point
+
+Read [architecture/README.md](architecture/README.md), then [agent workflow](architecture/AGENT_WORKFLOW.md), [capability registry](architecture/CAPABILITIES.md) and [design standard](architecture/DESIGN_STANDARD.md) before making changes. Read the local README and current source. This is the canonical shared handbook for the ecosystem. The hub contains imported snapshots; edit the actual upstream product repository for product changes, not the snapshot unless explicitly requested. Preserve concurrent work and separate branches. No handbook entry grants deployment authority. Record test evidence and update shared capability records when appropriate.
