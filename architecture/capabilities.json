@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "handbookVersion": "1.0",
+  "updated": "2026-12-02",
+  "canonicalRepository": "voineagvalentin5/codex-hive-site",
+  "capabilities": [
+    {
+      "id": "hive.chrome",
+      "status": "existing-local",
+      "owner": "voineagvalentin5/codex-hive-site",
+      "paths": [
+        "tools/hub_chrome.py",
+        "docs/assets/hub/hub.css"
+      ],
+      "contractVersion": null,
+      "reviewedCommit": null,
+      "verifiedCrossSiteConsumers": [],
+      "notes": "See CAPABILITIES.md for scope and limitations."
+    },
+    {
+      "id": "hive.inspect3d",
+      "status": "candidate",
+      "owner": "voineagvalentin5/hive-academy",
+      "paths": [
+        "lesson3d/",
+        "history/pont-du-gard/",
+        "science/aqueduct/"
+      ],
+      "contractVersion": null,
+      "reviewedCommit": null,
+      "verifiedCrossSiteConsumers": [],
+      "notes": "See CAPABILITIES.md for scope and limitations."
+    },
+    {
+      "id": "hive.layers",
+      "status": "candidate",
+      "owner": "voineagvalentin5/hive-academy",
+      "paths": [
+        "history/tabernacle/",
+        "history/solomons-temple/",
+        "history/great-pyramids/",
+        "science/atmosphere/",
+        "science/geology/"
+      ],
+      "contractVersion": null,
+      "reviewedCommit": null,
+      "verifiedCrossSiteConsumers": [],
+      "notes": "See CAPABILITIES.md for scope and limitations."
+    },
+    {
+      "id": "hive.illumination",
+      "status": "existing-local",
+      "owner": "voineagvalentin5/hive-academy",
+      "paths": [
+        "science/matter/illumination.css"
+      ],
+      "contractVersion": null,
+      "reviewedCommit": null,
+      "verifiedCrossSiteConsumers": [],
+      "notes": "See CAPABILITIES.md for scope and limitations."
+    },
+    {
+      "id": "hive.learning-depth",
+      "status": "existing-local",
+      "owner": "voineagvalentin5/hive-academy",
+      "paths": [
+        "learning/depth.js",
+        "learning/depth.css",
+        "learning/matter.json",
+        "learning/academy.json",
+        "learning/stories.json"
+      ],
+      "contractVersion": null,
+      "reviewedCommit": null,
+      "verifiedCrossSiteConsumers": [],
+      "notes": "See CAPABILITIES.md for scope and limitations."
+    },
+    {
+      "id": "hive.physics",
+      "status": "existing-local",
+      "owner": "voineagvalentin5/hive-academy",
+      "paths": [
+        "science/matter/"
+      ],
+      "contractVersion": null,
+      "reviewedCommit": null,
+      "verifiedCrossSiteConsumers": [],
+      "notes": "See CAPABILITIES.md for scope and limitations."
+    },
+    {
+      "id": "hive.orbits",
+      "status": "existing-local",
+      "owner": "voineagvalentin5/hive-astra",
+      "paths": [
+        "README.md"
+      ],
+      "contractVersion": null,
+      "reviewedCommit": null,
+      "verifiedCrossSiteConsumers": [],
+      "notes": "See CAPABILITIES.md for scope and limitations."
+    },
+    {
+      "id": "hive.text",
+      "status": "existing-local",
+      "owner": "voineagvalentin5/hive-scribe",
+      "paths": [
+        "README.md"
+      ],
+      "contractVersion": null,
+      "reviewedCommit": null,
+      "verifiedCrossSiteConsumers": [],
+      "notes": "See CAPABILITIES.md for scope and limitations."
+    },
+    {
+      "id": "hive.spatial",
+      "status": "proposed",
+      "owner": null,
+      "paths": [],
+      "contractVersion": null,
+      "reviewedCommit": null,
+      "verifiedCrossSiteConsumers": [],
+      "notes": "See CAPABILITIES.md for scope and limitations."
+    },
+    {
+      "id": "hive.lens",
+      "status": "proposed",
+      "owner": null,
+      "paths": [],
+      "contractVersion": null,
+      "reviewedCommit": null,
+      "verifiedCrossSiteConsumers": [],
+      "notes": "See CAPABILITIES.md for scope and limitations."
+    }
+  ]
+}
