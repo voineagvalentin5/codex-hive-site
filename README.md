@@ -1,5 +1,9 @@
 # Codex Hive Labs website hub
 
+## Shared architecture — start here
+
+All Codex Hive contributors and coding agents should read the [canonical architecture handbook](architecture/README.md) and [AGENTS.md](AGENTS.md) before editing. The handbook records reusable capabilities, design contracts and cross-repository working rules. It does not replace product-specific build instructions or authorize releases.
+
 This repository contains the main Codex Hive website, source snapshots of the
 public apps, and the Astra and Earth Resonance Observatory redesign previews.
 
