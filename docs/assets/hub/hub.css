@@ -160,3 +160,17 @@
   .hub-compact .page-hero .hero-emblem { display: none; }
   .ch-cookie { padding: 11px 13px; }
 }
+
+/* Cookie banner: slim bottom bar instead of a floating card, so it covers less page copy (Dec 2, 2026) */
+div.ch-cookie { left: 0; right: 0; bottom: 0; max-width: none; margin: 0; border: 0; border-top: 1px solid rgba(242,169,0,.55); box-shadow: none; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 20px; padding: 10px max(16px, calc((100vw - 1168px) / 2)); }
+div.ch-cookie[hidden] { display: none; }
+div.ch-cookie .ch-cookie-t { margin: 0; white-space: nowrap; }
+div.ch-cookie p { margin: 0; font-size: .78rem; line-height: 1.4; }
+div.ch-cookie .ch-cookie-b button { min-height: 36px; }
+body:has(#ch-cookie:not([hidden])) { padding-bottom: 72px; }
+@media (max-width: 860px) {
+  div.ch-cookie { grid-template-columns: 1fr; gap: 6px; padding: 10px 12px; }
+  div.ch-cookie p { font-size: .74rem; }
+  div.ch-cookie .ch-cookie-b button { flex: 1; }
+  body:has(#ch-cookie:not([hidden])) { padding-bottom: 170px; }
+}
