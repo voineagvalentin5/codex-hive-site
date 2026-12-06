@@ -174,3 +174,69 @@ body:has(#ch-cookie:not([hidden])) { padding-bottom: 72px; }
   div.ch-cookie .ch-cookie-b button { flex: 1; }
   body:has(#ch-cookie:not([hidden])) { padding-bottom: 170px; }
 }
+
+/* Back to top — Dec 5, 2026. Plain control, no analytics. */
+.ch-top {
+  position: fixed;
+  z-index: 900;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--ch-top-clearance, 0px) + max(16px, env(safe-area-inset-bottom, 0px)));
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  border: 1px solid #F2A900;
+  background: #07090d;
+  color: #fff;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s, background .18s, border-color .18s, color .18s;
+}
+.ch-top.is-in {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition-delay: 0s;
+}
+.ch-top:hover,
+.ch-top:focus-visible {
+  background: #C87600;
+  border-color: #C87600;
+  color: #07090d;
+}
+.ch-top:focus { outline: none; }
+.ch-top:focus-visible { outline: 2px solid #ffc132; outline-offset: 4px; }
+.ch-top-icon {
+  display: block;
+  width: .62em;
+  height: .62em;
+  margin-top: .22em;
+  border-top: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: rotate(45deg);
+  flex: 0 0 auto;
+}
+body.menu-open .ch-top {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-top { transition: none; transform: none; }
+}
