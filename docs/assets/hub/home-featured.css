@@ -1,0 +1,141 @@
+/* Featured apps: Scripture Atlas and Hive Astra, shown right after the opening flight and before the five divisions.
+   Uses the flight's arrival choreography on desktop (same view timeline, same keyframes); static everywhere else. */
+.hub-featured {
+  grid-area: 2 / 1;
+  position: relative;
+  padding: clamp(36px, 5vw, 72px) 0;
+  border-top: 1px solid #a2c2e42b;
+  background: radial-gradient(ellipse at 50% 30%, #203047, #0a0e16 74%);
+  color: #f6f4eb;
+}
+
+.hub-featured > .shell { position: relative; }
+
+.hub-featured-head { text-align: center; }
+.hub-featured-head .hub-label { justify-content: center; margin-bottom: 12px; }
+
+.hub-featured h2 {
+  margin: 0;
+  font: 730 clamp(32px, 4.2vw, 58px)/1 var(--body);
+  letter-spacing: -.06em;
+  color: #f6f4eb;
+}
+.hub-featured h2 em { font-style: normal; color: #f2a900; }
+.hub-featured-head > p:last-child { margin: 12px auto 0; max-width: 38em; color: #c3cfdb; }
+
+.hub-featured-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 28px);
+  max-width: 1060px;
+  margin: clamp(22px, 3vw, 36px) auto 0;
+}
+
+.hub-feature {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #c8760099;
+  border-radius: 12px;
+  background: #0b1018;
+  box-shadow: 0 18px 40px #05070b99;
+  text-align: left;
+}
+.hub-feature:hover, .hub-feature:focus-within { border-color: #f2a900; }
+
+.hub-feature-shot { display: block; background: #05070b; line-height: 0; }
+.hub-feature-shot img { display: block; width: 100%; height: auto; }
+
+.hub-feature-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  flex: 1;
+  padding: 18px 20px 22px;
+}
+
+.hub-feature-logo { margin: 0; line-height: 0; }
+.hub-feature-logo img {
+  display: block;
+  width: clamp(84px, 9vw, 108px);
+  height: auto;
+  filter: drop-shadow(0 6px 12px #06070cbc);
+}
+
+.hub-feature-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
+.hub-feature-copy > p { margin: 0; color: #dbe3ec; font-size: .98rem; line-height: 1.5; }
+
+.hub-feature-btn {
+  min-height: 46px;
+  border-color: #f2a900;
+  background: #f2a900;
+  color: #15110d;
+  font-size: .72rem;
+  letter-spacing: .12em;
+}
+.hub-feature-btn:hover, .hub-feature-btn:focus-visible { background: #ffc132; border-color: #ffc132; color: #15110d; }
+
+.hub-feature-pair {
+  display: block;
+  padding-block: 10px;
+  margin-top: -6px;
+  color: #ffdfa3;
+  font-size: .84rem;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-decoration-color: #c87600;
+  text-underline-offset: 4px;
+}
+.hub-feature-pair:hover, .hub-feature-pair:focus-visible { color: #fff2d9; text-decoration-color: #f2a900; }
+
+/* Divisions move below the featured apps: a normal section, outside the flight timeline. */
+.hub-divisions.hub-divisions-lower {
+  grid-area: auto;
+  min-height: 0;
+  padding: clamp(42px, 5vw, 72px) 0;
+  border-top: 1px solid #a2c2e42b;
+  background: radial-gradient(ellipse at 50% 40%, #203047, #0a0e16 74%);
+}
+.hub-divisions-lower .hub-divisions-head,
+.hub-divisions-lower .hub-division-list { animation: none; opacity: 1; transform: none; }
+.hub-divisions-lower .hub-division-list { margin-top: 32px; }
+
+@media (max-width: 860px) {
+  .hub-featured-grid { grid-template-columns: 1fr; max-width: 520px; }
+}
+
+@media (max-width: 620px) {
+  .hub-featured { grid-area: 3 / 1; }
+  .hub-feature-body { grid-template-columns: 1fr; gap: 12px; padding: 16px 16px 20px; }
+  .hub-feature-logo img { width: 96px; }
+  .hub-feature-btn { width: 100%; justify-content: center; box-sizing: border-box; }
+}
+
+@supports (view-timeline-name: --flight) and (animation-timeline: --flight) and (animation-range: contain) {
+  @media (min-width: 900px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+    .hub-featured {
+      grid-area: 2 / 1;
+      min-height: 0;
+      padding-block: 28px 40px;
+      border: 0;
+      background: linear-gradient(0deg, #090d15 0%, #090d15ec 16%, #090d1585 56%, transparent 100%);
+    }
+
+    .hub-featured-head { animation-name: flight-arrival; }
+    .hub-featured-grid { animation-name: flight-divisions; margin-top: 18px; }
+
+    .hub-featured-head,
+    .hub-featured-grid {
+      animation-duration: auto;
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+      animation-timeline: --flight;
+      animation-range: contain;
+    }
+
+    .hub-featured h2, .hub-featured-head > p:last-child { text-shadow: 0 2px 18px #080b10; }
+    .hub-featured-grid:focus-within { animation: none; }
+  }
+}
