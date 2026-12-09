@@ -64,3 +64,17 @@ body { background: #0a0d10; color: #f6f4eb; }
 .about-block .text-link { color: #ffdfa3; border-bottom-color: #c87600; }
 .about-block .text-link:hover,
 .about-block .text-link:focus-visible { color: #fff2d9; border-bottom-color: #f2a900; }
+
+/* First-person quote from Valentin inside the founder bio (staging only, Dec 9, 2026). */
+.about-block .founder-quote {
+  margin: 1.4rem 0 1.5rem;
+  padding: .2rem 0 .2rem 1.2rem;
+  border-left: 3px solid #f2a900;
+}
+.about-block .founder .founder-quote p {
+  margin: 0;
+  color: #f6f4eb;
+  font-size: 1.08rem;
+  line-height: 1.7;
+}
+.about-block .founder .founder-quote p + p { margin-top: .9rem; }
