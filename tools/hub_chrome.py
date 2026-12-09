@@ -13,6 +13,7 @@ LINKS = [
     ("Games", "/interactive/", {"interactive"}),
     ("Media", "/media/", {"media", "music", "podcasts"}),
     ("Journal", "/blog/", {"blog"}),
+    ("About", "/about/", {"about"}),
     ("Services", "/audit/", {"audit"}),
 ]
 NAV = re.compile(r'(<nav class="site-nav" id="site-nav" aria-label="Main">).*?(</nav>)', re.S)

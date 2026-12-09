@@ -1,0 +1,66 @@
+/* About page (staging only, Dec 9, 2026): founder bio and About/mission text from the homepage,
+   in the dark hub design. One dark carbon background, white text, Honey/Amber accents, Inter headings. */
+body { background: #0a0d10; color: #f6f4eb; }
+
+.about-block {
+  position: relative;
+  padding-block: clamp(48px, 7vw, 96px);
+  background: radial-gradient(ellipse at 80% 20%, #18232e, #0d131a 38%, #0a0d10 72%);
+  color: #f6f4eb;
+}
+.about-block + .about-block {
+  background: #0a0d10;
+  border-top: 1px solid #a2c2e42b;
+}
+
+.about-block .kicker {
+  margin: 0 0 clamp(22px, 3vw, 36px);
+  color: #c3cfdb;
+  font: 600 11px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .14em;
+}
+.about-block .kicker .num { color: #f2a900; }
+
+.about-block .display {
+  font-family: var(--body);
+  font-stretch: normal;
+  font-weight: 730;
+  text-transform: none;
+  letter-spacing: -.06em;
+  line-height: 1;
+  color: #f6f4eb;
+}
+.about-block .d-lg { font-size: clamp(38px, 5vw, 72px); }
+.about-block .display em { font-style: normal; color: #f2a900; }
+
+/* Founder */
+.about-block .founder { align-items: center; }
+.about-block .founder-photo {
+  border: 1px solid #c8760099;
+  background: #0b1018;
+  border-radius: 6px;
+}
+.about-block .founder-photo::after {
+  border-color: #c8760066;
+  border-radius: 6px;
+}
+.about-block .founder p {
+  color: #dbe3ec;
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
+
+/* About / mission */
+.about-block .deck { color: #dbe3ec; font-size: 1.05rem; line-height: 1.75; }
+
+/* Actions: Honey primary, text link secondary */
+.about-block .btn {
+  border-color: #f2a900;
+  background: #f2a900;
+  color: #15110d;
+}
+.about-block .btn:hover,
+.about-block .btn:focus-visible { background: #ffc132; border-color: #ffc132; color: #15110d; }
+.about-block .text-link { color: #ffdfa3; border-bottom-color: #c87600; }
+.about-block .text-link:hover,
+.about-block .text-link:focus-visible { color: #fff2d9; border-bottom-color: #f2a900; }
