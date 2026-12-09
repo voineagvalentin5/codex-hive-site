@@ -13,11 +13,12 @@ LINKS = [
     ("Games", "/interactive/", {"interactive"}),
     ("Media", "/media/", {"media", "music", "podcasts"}),
     ("Journal", "/blog/", {"blog"}),
+    ("World News", "https://newz.codex-hive.com/", set()),
     ("About", "/about/", {"about"}),
     ("Services", "/audit/", {"audit"}),
 ]
 NAV = re.compile(r'(<nav class="site-nav" id="site-nav" aria-label="Main">).*?(</nav>)', re.S)
-STYLE = '<link rel="stylesheet" href="/assets/hub/hub.css?v=2">'
+STYLE = '<link rel="stylesheet" href="/assets/hub/hub.css?v=3">'
 
 
 def apply(path: Path) -> bool:
@@ -30,6 +31,8 @@ def apply(path: Path) -> bool:
     for label, href, active in LINKS:
         current = ' aria-current="page"' if page in active else ""
         action = ' class="btn hub-nav-action"' if label == "Services" else ""
+        if label == "World News":
+            action = ' class="nav-world-news"'
         entries.append(f'      <a href="{href}"{action}{current}>{label}</a>')
 
     updated = NAV.sub(lambda match: f"{match[1]}\n" + "\n".join(entries) + f"\n    {match[2]}", html, count=1)
