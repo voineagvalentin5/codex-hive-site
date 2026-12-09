@@ -1,0 +1,58 @@
+/* Homepage calm mockup (staging only, Dec 9, 2026).
+   Keeps the Earth opening, but stops the scroll "flight" that grew the Earth over the next
+   section and faded the hero copy. Order: hero -> five divisions -> featured (Two ways in) -> footer. */
+
+/* Hero: one screen tall on desktop, compact on phones. */
+.hub-flight { background: #0a0e16; }
+.hub-home { padding-bottom: 0; }
+
+/* Divisions sit directly under the hero. */
+.hub-divisions.hub-divisions-lower {
+  border-top: 1px solid #a2c2e42b;
+  padding-block: clamp(40px, 5vw, 64px) clamp(32px, 4vw, 52px);
+}
+.hub-featured {
+  border-top: 1px solid #a2c2e42b;
+  padding-block: clamp(40px, 5vw, 64px);
+}
+
+@media (min-width: 900px) {
+  .hub-home .shell { min-height: calc(100svh - var(--header-h)); }
+}
+
+/* Turn off the scroll-driven flight on desktop: static Earth beside the hero copy. */
+@supports (view-timeline-name: --flight) and (animation-timeline: --flight) and (animation-range: contain) {
+  @media (min-width: 900px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+    .hub-flight-stage {
+      grid-area: 1 / 1;
+      position: relative;
+      top: auto;
+      align-self: stretch;
+      height: auto;
+    }
+    .hub-flight-stage .hub-planet,
+    .hub-globe::after,
+    .hub-flight-stage figcaption,
+    .hub-orbits,
+    .hub-stars,
+    .hub-intro,
+    .hub-hero-jumps,
+    .hub-featured-head,
+    .hub-featured-grid,
+    .hub-divisions-head,
+    .hub-division-list {
+      animation: none;
+    }
+    /* Same placement as the first frame of the live flight. */
+    .hub-flight-stage .hub-planet {
+      transform: translate(calc(-50% + min(24vw, 375px)), -50%);
+    }
+    .hub-featured { background: radial-gradient(ellipse at 50% 30%, #203047, #0a0e16 74%); }
+  }
+}
+
+/* Phones: smaller Earth under the hero copy so the divisions come into view sooner. */
+@media (max-width: 620px) {
+  .hub-flight-stage { grid-area: 2 / 1; }
+  .hub-divisions { grid-area: auto; }
+}
