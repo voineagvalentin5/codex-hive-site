@@ -6,6 +6,7 @@ import re
 ROOT = Path(__file__).resolve().parent.parent / "docs"
 LINKS = [
     ("Projects", "/apps-1/", {"apps-1"}),
+    ("Academy", "https://academy.codex-hive.com/", set()),
     ("Research", "/research/", {
         "research", "ftf", "ufft", "lsfm-vs-hl-3", "fractalfs", "daphnis-wake",
         "technology-stack-draft", "correction-notice", "intro", "rules-for-use",
@@ -18,7 +19,7 @@ LINKS = [
     ("Services", "/audit/", {"audit"}),
 ]
 NAV = re.compile(r'(<nav class="site-nav" id="site-nav" aria-label="Main">).*?(</nav>)', re.S)
-STYLE = '<link rel="stylesheet" href="/assets/hub/hub.css?v=3">'
+STYLE = '<link rel="stylesheet" href="/assets/hub/hub.css?v=4">'
 
 
 def apply(path: Path) -> bool:

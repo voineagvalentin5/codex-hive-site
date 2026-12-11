@@ -174,3 +174,10 @@ body:has(#ch-cookie:not([hidden])) { padding-bottom: 72px; }
   div.ch-cookie .ch-cookie-b button { flex: 1; }
   body:has(#ch-cookie:not([hidden])) { padding-bottom: 170px; }
 }
+
+/* Open mobile/tablet menu above the cookie banner (Dec 11, 2026): the fixed menu lives inside the
+   sticky header (z-index 100), so the cookie banner (z-index 1000) covered the Services button.
+   Only while the menu is open and only at menu widths; closed header and desktop are unchanged. */
+@media (max-width: 1100px) {
+  body.menu-open .site-header { z-index: 1001; }
+}
