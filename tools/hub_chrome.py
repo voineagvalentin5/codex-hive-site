@@ -5,7 +5,7 @@ import re
 
 ROOT = Path(__file__).resolve().parent.parent / "docs"
 LINKS = [
-    ("Projects", "/apps-1/", {"apps-1", "fractalfs", "daphnis-wake", "technology-stack-draft", "hivelens", "hive-health-core", "intro", "rules-for-use"}),
+    ("Projects", "/apps/", {"apps", "apps-1", "fractalfs", "daphnis-wake", "technology-stack-draft", "hivelens", "hive-health-core", "intro", "rules-for-use"}),
     ("Academy", "https://academy.codex-hive.com/", set()),
     ("Games", "/interactive/", {"interactive"}),
     ("Media", "/media/", {"media", "music", "podcasts"}),
