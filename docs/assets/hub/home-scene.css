@@ -180,6 +180,8 @@
   margin: 0 auto;
   width: fit-content;
   max-width: 100%;
+  min-width: 44px;
+  min-height: 44px;
   padding: 2px 14px 10px;
   border-radius: 8px;
   color: #ffdfa3;

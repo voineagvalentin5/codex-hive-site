@@ -21,7 +21,7 @@
 <link rel="canonical" href="https://codex-hive.com/audit/">
 <link rel="icon" href="/assets/logo-header.png">
 <meta name="theme-color" content="#07090d">
-<link rel="stylesheet" href="/assets/cohesion/cohesion.css?v=20261121">
+<script>document.documentElement.classList.add("js");try{if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("motion-ok")}catch(e){}</script><link rel="stylesheet" href="/assets/cohesion/cohesion.css?v=20261220">
 <style>
 .audit-form{max-width:40rem}
 .audit-form .field{margin:0 0 1.35rem}
@@ -70,6 +70,8 @@
   accent-color:var(--amber-deep);
 }
 .audit-other{margin:.45rem 0 0}
+.audit-other.expand-panel{display:grid}
+.audit-other-inner{overflow:hidden;min-height:0}
 .audit-form .btn{cursor:pointer;font-family:var(--body);-webkit-appearance:none;appearance:none}
 .audit-form .btn-row{margin-top:1.6rem}
 .audit-privacy{margin:1.2rem 0 0;max-width:40rem;color:#545961;font-size:.85rem;line-height:1.6}
@@ -95,7 +97,7 @@
   .audit-form .btn-row .btn{width:100%;justify-content:center}
 }
 </style>
-<link rel="stylesheet" href="/assets/hub/hub.css?v=4"></head>
+<link rel="stylesheet" href="/assets/hub/hub.css?v=5"></head>
 <body class="hub-compact">
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="progress" aria-hidden="true"><span></span></div>
@@ -159,9 +161,11 @@
           <label class="opt"><input type="checkbox" name="topics" value="Should I fix my site or rebuild it"> Should I fix my site or rebuild it</label>
           <label class="opt"><input type="checkbox" name="topics" value="Other" id="topic-other" aria-controls="other-wrap"> Other</label>
         </div>
-        <div class="field audit-other" id="other-wrap" hidden>
-          <label class="field-label" for="other-text">Other <span style="text-transform:none;letter-spacing:0;font-weight:600;color:#6f747c">(please describe)</span></label>
-          <textarea id="other-text" name="other" rows="3" maxlength="1000" aria-required="false"></textarea>
+        <div class="field audit-other expand-panel" id="other-wrap" hidden>
+          <div class="audit-other-inner">
+            <label class="field-label" for="other-text">Other <span style="text-transform:none;letter-spacing:0;font-weight:600;color:#6f747c">(please describe)</span></label>
+            <textarea id="other-text" name="other" rows="3" maxlength="1000" aria-required="false"></textarea>
+          </div>
         </div>
       </fieldset>
       <div class="field">
@@ -214,7 +218,7 @@
 </footer>
 <div id="ch-cookie" class="ch-cookie" role="dialog" aria-live="polite" aria-label="Cookie consent" aria-describedby="ch-cookie-msg" hidden><h4 class="ch-cookie-t">This website uses cookies.</h4><p id="ch-cookie-msg">We use cookies to analyze website traffic and optimize your website experience. By accepting our use of cookies, your data will be aggregated with all other user data.</p><div class="ch-cookie-b"><button type="button" class="ch-decline" data-c="denied">Decline</button><button type="button" class="ch-accept" data-c="granted">Accept</button></div></div>
 <script>(function(){var k="ch_cookie_consent",b=document.getElementById("ch-cookie");var v=null;try{v=localStorage.getItem(k)}catch(e){}if(!v){b.hidden=false;}b.addEventListener("click",function(e){var c=e.target.getAttribute&&e.target.getAttribute("data-c");if(!c)return;try{localStorage.setItem(k,c)}catch(x){}if(c==="granted"){gtag("consent","update",{analytics_storage:"granted"});}b.hidden=true;});})();</script>
-<script src="/assets/cohesion/cohesion.js?v=20261121" defer></script>
+<script src="/assets/cohesion/cohesion.js?v=20261220" defer></script>
 <script>
 (function(){
   var form = document.getElementById("audit-form");
@@ -258,6 +262,7 @@
   function syncOther(){
     var on = otherBox.checked;
     otherWrap.hidden = !on;
+    otherWrap.classList.toggle("is-open", on);
     otherText.required = on;
     otherText.setAttribute("aria-required", on ? "true" : "false");
     if (!on){
@@ -334,6 +339,7 @@
       "&body=" + encodeURIComponent(lines.join("\n"));
     again.setAttribute("href", mailto);
     thanks.classList.add("is-open");
+    thanks.classList.add("is-confirmed");
     setStatus("ok", "Your email app should open with your answers filled in.");
     thanks.focus();
     window.location.href = mailto;
