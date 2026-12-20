@@ -187,4 +187,5 @@ body:has(#ch-cookie:not([hidden])) { padding-bottom: 80px; }
 @media (max-width: 1100px) {
   body.menu-open .site-header { z-index: 1001; }
   body.menu-open .ch-cookie { visibility: hidden; }
+  .site-header .site-nav .hub-nav-action { width: 100%; justify-content: center; }
 }
