@@ -15,7 +15,7 @@
   background: var(--hub-gold);
   color: #15110d;
   padding: .66rem 1.08rem;
-  min-height: 42px;
+  min-height: 44px;
   display: inline-flex;
 }
 .site-header .site-nav .hub-nav-action:hover,
@@ -78,6 +78,7 @@
 .hub-actions .btn-primary:hover { background: #ffe0a4; }
 .hub-actions .btn-secondary { color: #f6f4eb; border-color: #606972; background: #171e26b5; }
 .hub-actions .btn-secondary:hover { border-color: var(--hub-gold); color: var(--hub-gold); }
+.hub-actions .btn:active { transform: scale(.98); }
 
 .hub-planet {
   position: absolute;
@@ -161,13 +162,18 @@
   .ch-cookie { padding: 11px 13px; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .hub-actions .btn:active { transform: none; }
+}
+
 /* Cookie banner: slim bottom bar instead of a floating card, so it covers less page copy (Dec 2, 2026) */
 div.ch-cookie { left: 0; right: 0; bottom: 0; max-width: none; margin: 0; border: 0; border-top: 1px solid rgba(242,169,0,.55); box-shadow: none; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 20px; padding: 10px max(16px, calc((100vw - 1168px) / 2)); }
 div.ch-cookie[hidden] { display: none; }
+div.ch-cookie.is-confirmed { display: flex; justify-content: center; align-items: center; min-height: 52px; }
 div.ch-cookie .ch-cookie-t { margin: 0; white-space: nowrap; }
 div.ch-cookie p { margin: 0; font-size: .78rem; line-height: 1.4; }
-div.ch-cookie .ch-cookie-b button { min-height: 36px; }
-body:has(#ch-cookie:not([hidden])) { padding-bottom: 72px; }
+div.ch-cookie .ch-cookie-b button { min-height: 44px; }
+body:has(#ch-cookie:not([hidden])) { padding-bottom: 80px; }
 @media (max-width: 860px) {
   div.ch-cookie { grid-template-columns: 1fr; gap: 6px; padding: 10px 12px; }
   div.ch-cookie p { font-size: .74rem; }
@@ -180,4 +186,6 @@ body:has(#ch-cookie:not([hidden])) { padding-bottom: 72px; }
    Only while the menu is open and only at menu widths; closed header and desktop are unchanged. */
 @media (max-width: 1100px) {
   body.menu-open .site-header { z-index: 1001; }
+  body.menu-open .ch-cookie { visibility: hidden; }
+  .site-header .site-nav .hub-nav-action { width: 100%; justify-content: center; }
 }
