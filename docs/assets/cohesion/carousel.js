@@ -1,4 +1,4 @@
-/* Codex Hive depth carousel — snap, depth, rubber-band, keyboard */
+/* Codex Hive depth carousel — snap, depth, rubber-band, keyboard, click/tap to open */
 (function(){
   var reduce=false;
   try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -63,6 +63,33 @@
     },40);
   }
 
+  /* Open the active slide: follow its link, or scroll to the same-page card it points at. */
+  function openSlide(slide){
+    var link=slide.querySelector('a[href]');
+    if(!link)return;
+    var href=link.getAttribute('href')||'';
+    slide.classList.remove('is-pressed');
+    void slide.offsetWidth;
+    slide.classList.add('is-pressed');
+    setTimeout(function(){slide.classList.remove('is-pressed')},420);
+    if(href.charAt(0)==='#'){
+      var target=null;
+      try{target=document.getElementById(decodeURIComponent(href.slice(1)))}catch(e){}
+      if(!target)return;
+      target.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+      try{history.replaceState(null,'',href)}catch(e){}
+      target.classList.remove('depth-carousel-target');
+      void target.offsetWidth;
+      target.classList.add('depth-carousel-target');
+      setTimeout(function(){target.classList.remove('depth-carousel-target')},1400);
+      if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');
+      try{target.focus({preventScroll:true})}catch(e){}
+      return;
+    }
+    if(link.target==='_blank'){window.open(link.href,'_blank','noopener');return;}
+    window.location.href=link.href;
+  }
+
   function bind(root){
     var track=root.querySelector('.depth-carousel-track');
     var slides=slidesOf(track);
@@ -94,12 +121,63 @@
       goTo(root,i+1);
     });
 
-    slides.forEach(function(slide,i){
-      slide.addEventListener('click',function(e){
-        if(slide.classList.contains('is-active'))return;
+    /* Tell a tap/click apart from a swipe or drag. */
+    var downX=0,downY=0,moved=false,mouseDrag=false,dragStartScroll=0,suppressClick=false;
+    track.addEventListener('pointerdown',function(e){
+      downX=e.clientX;downY=e.clientY;moved=false;suppressClick=false;
+      if(e.pointerType==='mouse'&&e.button===0){mouseDrag=true;dragStartScroll=track.scrollLeft;}
+    },{passive:true});
+    track.addEventListener('pointermove',function(e){
+      var dx=e.clientX-downX,dy=e.clientY-downY;
+      if(Math.abs(dx)>8||Math.abs(dy)>8)moved=true;
+      if(mouseDrag&&Math.abs(dx)>6){
+        if(!track.classList.contains('is-dragging')){
+          track.classList.add('is-dragging');
+          try{track.setPointerCapture(e.pointerId)}catch(err){}
+        }
+        track.scrollLeft=dragStartScroll-dx;
+      }
+    },{passive:true});
+    function endPointer(e){
+      if(mouseDrag){
+        mouseDrag=false;
+        if(track.classList.contains('is-dragging')){
+          track.classList.remove('is-dragging');
+          suppressClick=true;
+          try{track.releasePointerCapture(e.pointerId)}catch(err){}
+          goTo(root,nearestIndex(track,slides));
+        }
+      }
+    }
+    track.addEventListener('pointerup',endPointer,{passive:true});
+    track.addEventListener('pointercancel',function(e){endPointer(e);moved=true;},{passive:true});
+    track.addEventListener('dragstart',function(e){e.preventDefault();});
+
+    track.addEventListener('click',function(e){
+      var slide=e.target.closest?e.target.closest('.depth-carousel-slide'):null;
+      if(!slide||!track.contains(slide))return;
+      var i=slides.indexOf(slide);
+      if(i<0)return;
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button>0)return;
+      if(e.detail===0){moved=false;suppressClick=false;} /* keyboard activation */
+      if(moved||suppressClick){
+        /* A swipe/drag ended on a slide: never treat it as a tap. */
+        e.preventDefault();
+        suppressClick=false;
+        return;
+      }
+      var active=nearestIndex(track,slides);
+      if(i!==active){
+        /* Side slide: bring it into focus. A second tap opens it. */
         e.preventDefault();
         goTo(root,i);
-      });
+        return;
+      }
+      /* Active slide: open it, whether the tap landed on its link, image, title or body. */
+      if(!slide.querySelector('a[href]'))return;
+      e.preventDefault();
+      setActive(root,i);
+      openSlide(slide);
     });
 
     var ticking=false;

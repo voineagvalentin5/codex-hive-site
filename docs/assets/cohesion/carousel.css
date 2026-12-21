@@ -134,6 +134,21 @@
 
 .depth-carousel.is-rubber .depth-carousel-track{transition:none}
 
+/* Click/tap affordances (2026-12-21): slides are pointer targets; the active slide opens its link. */
+.depth-carousel-slide,
+.depth-carousel-slide a.depth-carousel-hit{cursor:pointer;-webkit-tap-highlight-color:rgba(242,169,0,.18)}
+.depth-carousel-slide img{pointer-events:none;-webkit-user-drag:none;user-select:none}
+.depth-carousel-track.is-dragging{scroll-snap-type:none;cursor:grabbing;user-select:none}
+.depth-carousel-slide .card-foot{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:auto;padding-top:.7rem;font-size:.7rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+.depth-carousel-slide .card-foot .arr{font-family:var(--mono);color:#8a5000}
+.depth-carousel-slide.is-active .depth-carousel-hit:hover .card-foot{color:#8a5000}
+.depth-carousel-slide a.depth-carousel-hit:focus-visible{outline:2px solid var(--dc-honey);outline-offset:-2px}
+@keyframes dc-press{0%{box-shadow:0 0 0 1px rgba(242,169,0,.55),0 16px 36px rgba(7,9,13,.12)}40%{box-shadow:0 0 0 4px rgba(242,169,0,.45),0 8px 18px rgba(7,9,13,.14)}100%{box-shadow:0 0 0 1px rgba(242,169,0,.55),0 16px 36px rgba(7,9,13,.12)}}
+.depth-carousel-slide.is-active.is-pressed{animation:dc-press .4s var(--dc-ease)}
+@keyframes dc-target{0%{box-shadow:0 0 0 0 rgba(242,169,0,0)}30%{box-shadow:0 0 0 4px rgba(242,169,0,.6)}100%{box-shadow:0 0 0 0 rgba(242,169,0,0)}}
+.depth-carousel-target{animation:dc-target 1.3s var(--dc-ease)}
+.depth-carousel-target:focus{outline:none}
+
 /* No-JS: keep every slide visible and readable as a wrapping gallery. */
 html:not(.js) .depth-carousel-controls,
 html:not(.js) .depth-carousel-dots{display:none}
@@ -177,4 +192,5 @@ html:not(.js) .depth-carousel-slide{
   .depth-carousel-slide.is-active{box-shadow:0 0 0 1px rgba(242,169,0,.55)}
   .depth-carousel-btn:active{transform:none}
   .depth-carousel-track{scroll-behavior:auto}
+  .depth-carousel-slide.is-active.is-pressed,.depth-carousel-target{animation:none}
 }
