@@ -30,16 +30,43 @@
       <h1 class="display d-xl">Hive <em>Talks.</em></h1>
       <div class="deck"><p>Podcasts from the Hive. Each episode is an AI-generated two-host discussion with a transcript you can follow along with, made for curiosity and conversation rather than as a verified source.</p></div>
       
-      <div class="btn-row hub-actions"><a class="btn btn-primary" href="#player">Open the episode player →</a></div><div class="hero-meta"><span>Format <b>AI-generated discussion</b></span><span>Transcript <b>Included</b></span></div>
+      <div class="btn-row hub-actions"><a class="btn btn-primary" href="#player">Open the episodes →</a></div><div class="hero-meta"><span>Format <b>AI-generated discussion</b></span><span>Transcript <b>Included</b></span></div>
     </div>
     <div class="hero-emblem"><img class="crest" src="/assets/cohesion/emblems/buzz.png?v=20261120c" alt="Hive Buzz crest"></div>
   </div>
 </section>
 <section class="band dark" id="player">
   <div class="shell">
-    <p class="kicker"><span class="num">02</span> / Now playing<span class="rule"></span></p>
+    <style>
+.ep-list{list-style:none;margin:0 0 2.6rem;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.ep-list a{display:flex;flex-direction:column;gap:.35rem;height:100%;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:#0f1117;color:#F3F5F7;text-decoration:none;transition:border-color .2s}
+.ep-list a:hover{border-color:#F2A900}
+.ep-list a:focus-visible{outline:2px solid #F2A900;outline-offset:3px}
+.ep-list .ep-num{font-family:var(--mono);font-size:.68rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#F2A900}
+.ep-list .ep-title{font-size:1.12rem;font-weight:700;line-height:1.3}
+.ep-list .ep-meta{font-size:.88rem;color:#9AA3AF}
+.ep-block{scroll-margin-top:96px}
+.ep-block + .ep-block{margin-top:clamp(2.5rem,5vw,4rem)}
+.ep-block h2.ep-head{margin:0 0 1rem;font-size:clamp(1.3rem,2.4vw,1.8rem);line-height:1.25;color:#F3F5F7}
+.ep-block h2.ep-head span{color:#F2A900;font-family:var(--mono);font-size:.8em;margin-right:.5em}
+</style>
+<p class="kicker"><span class="num">02</span> / Episodes<span class="rule"></span></p>
+<nav class="ep-index" aria-label="Episodes">
+    <ol class="ep-list">
+      <li><a href="#episode-2"><span class="ep-num">Episode 2 · Newest</span><span class="ep-title">The Galactic Holodeck Hypothesis</span><span class="ep-meta">9:54 · AI-generated two-host discussion · Transcript included</span></a></li>
+      <li><a href="#episode-1"><span class="ep-num">Episode 1</span><span class="ep-title">Vlad the Impaler: The Real Dracula</span><span class="ep-meta">6:46 · AI-generated two-host discussion · Transcript included</span></a></li>
+    </ol>
+    </nav>
     
-    <div class="frame reveal"><div class="frame-bar"><span>Hive Talks · Episode player</span><span class="live">● Ready</span></div><iframe data-fit src="/embeds/podcasts_0.html" title="Hive Talks episode player" style="min-height:640px"></iframe></div>
+    
+    <div class="ep-block" id="episode-2">
+    <h2 class="ep-head"><span>02</span>The Galactic Holodeck Hypothesis</h2>
+    <div class="frame reveal"><div class="frame-bar"><span>Hive Talks · Episode 2 player</span><span class="live">● Ready</span></div><iframe data-fit src="/embeds/podcasts_1.html" title="Hive Talks episode 2 player: The Galactic Holodeck Hypothesis" style="min-height:640px"></iframe></div>
+    </div>
+    <div class="ep-block" id="episode-1">
+    <h2 class="ep-head"><span>01</span>Vlad the Impaler: The Real Dracula</h2>
+    <div class="frame reveal"><div class="frame-bar"><span>Hive Talks · Episode 1 player</span><span class="live">● Ready</span></div><iframe data-fit src="/embeds/podcasts_0.html" title="Hive Talks episode 1 player: Vlad the Impaler, The Real Dracula" style="min-height:640px"></iframe></div>
+    </div>
   </div>
 </section>
 <section class="cta-band">
