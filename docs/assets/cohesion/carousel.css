@@ -1,0 +1,180 @@
+/* Codex Hive depth carousel — preview 2026-12-20
+   Loaded only on Games, Media, and Journal. */
+
+.depth-carousel{
+  --dc-honey:#f2a900;
+  --dc-amber:#c87600;
+  --dc-slide:min(72vw, 340px);
+  --dc-gap:1.1rem;
+  --dc-ease:cubic-bezier(.2,.8,.2,1);
+  position:relative;
+  margin:0 0 2.4rem;
+}
+.depth-carousel--media{--dc-slide:min(70vw, 360px)}
+.depth-carousel--journal{--dc-slide:min(78vw, 440px)}
+
+.depth-carousel-head{
+  display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;
+  gap:1rem 1.4rem;margin:0 0 1.2rem;
+}
+.depth-carousel-head .kicker{margin:0}
+.depth-carousel-copy{margin:.45rem 0 0;max-width:42rem;color:#50555d;font-size:.98rem;line-height:1.65}
+.dark .depth-carousel-copy,.dark-soft .depth-carousel-copy{color:#aeb3bb}
+
+.depth-carousel-controls{
+  display:flex;align-items:center;gap:.55rem;margin-left:auto;
+}
+.depth-carousel-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;width:44px;height:44px;padding:0;
+  border:1px solid rgba(7,9,13,.22);background:#fff;color:#171c23;
+  font:800 1.15rem/1 var(--body);cursor:pointer;
+  transition:background .16s,border-color .16s,color .16s,transform .08s;
+}
+.depth-carousel-btn:hover,.depth-carousel-btn:focus-visible{
+  border-color:var(--dc-amber);color:var(--dc-amber);
+}
+.depth-carousel-btn:active{transform:scale(.98)}
+.depth-carousel-status{
+  min-width:4.6rem;margin:0;text-align:center;
+  color:#5c6168;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;
+}
+
+.depth-carousel-viewport{
+  position:relative;
+  overflow:hidden;
+}
+.depth-carousel-track{
+  display:flex;align-items:stretch;gap:var(--dc-gap);
+  overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;
+  scroll-padding-inline:calc(50% - var(--dc-slide) / 2);
+  padding:1.15rem calc(50% - var(--dc-slide) / 2) 1.4rem;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  outline:none;
+}
+.depth-carousel-track::-webkit-scrollbar{display:none}
+.depth-carousel-track:focus-visible{
+  outline:2px solid var(--dc-honey);outline-offset:4px;
+}
+
+.depth-carousel-slide{
+  position:relative;flex:0 0 var(--dc-slide);width:var(--dc-slide);
+  display:flex;flex-direction:column;
+  scroll-snap-align:center;scroll-snap-stop:always;
+  background:#fffdf7;color:#171c23;
+  border:1px solid #c7c4bc;
+  transform:scale(.93);opacity:.72;
+  transform-origin:center center;
+  transition:transform .28s var(--dc-ease),opacity .28s var(--dc-ease),border-color .18s,box-shadow .18s;
+  will-change:transform;
+}
+.depth-carousel-slide.is-near{transform:scale(.93);opacity:.78}
+.depth-carousel-slide.is-far{transform:scale(.9);opacity:.58}
+.depth-carousel-slide.is-active{
+  transform:scale(1);opacity:1;z-index:2;
+  border-color:var(--dc-honey);
+  box-shadow:0 0 0 1px rgba(242,169,0,.55),0 16px 36px rgba(7,9,13,.12);
+}
+.depth-carousel-slide a.depth-carousel-hit,
+.depth-carousel-slide .depth-carousel-hit{
+  display:flex;flex-direction:column;flex:1;min-height:100%;color:inherit;
+}
+.depth-carousel-media{
+  display:grid;place-items:center;
+  aspect-ratio:4/5;background:#07090d;
+  border-bottom:1px solid rgba(7,9,13,.12);
+  overflow:hidden;
+}
+.depth-carousel--media .depth-carousel-media{aspect-ratio:1}
+.depth-carousel--journal .depth-carousel-media{aspect-ratio:16/10}
+.depth-carousel-media img,
+.depth-carousel-media picture,
+.depth-carousel-media picture img{
+  width:100%;height:100%;
+  object-fit:contain;object-position:center center;
+  background:#07090d;
+}
+.depth-carousel--journal .depth-carousel-media img{object-fit:cover}
+.depth-carousel-media.is-contain img,
+.depth-carousel--games .depth-carousel-media img{object-fit:contain}
+.depth-carousel-tile{
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;
+  color:var(--dc-honey);font-family:var(--display);font-weight:800;
+  font-size:clamp(1.6rem,4vw,2.4rem);letter-spacing:.14em;text-transform:uppercase;
+}
+.depth-carousel-body{
+  display:flex;flex-direction:column;gap:.55rem;
+  padding:1.05rem 1.15rem 1.2rem;flex:1;
+}
+.depth-carousel-body h3{margin:0;font-family:var(--display);font-weight:800;letter-spacing:-.02em;line-height:1.05;text-transform:uppercase}
+.depth-carousel-body p{margin:0;color:#4b5057;font-size:.92rem;line-height:1.55}
+.depth-carousel-body .idx{color:#6f747c}
+.depth-carousel-body .card-foot{margin-top:auto;padding-top:.7rem}
+
+.depth-carousel-dots{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem;margin:.35rem 0 0;
+}
+.depth-carousel-dot{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;padding:0;border:0;background:transparent;cursor:pointer;
+}
+.depth-carousel-dot span{
+  display:block;width:10px;height:10px;border-radius:50%;
+  background:#b7b1a6;transition:transform .16s,background .16s;
+}
+.depth-carousel-dot[aria-current="true"] span,
+.depth-carousel-dot:hover span,.depth-carousel-dot:focus-visible span{
+  background:var(--dc-honey);transform:scale(1.15);
+}
+.depth-carousel-dot:focus-visible{outline:2px solid var(--dc-honey);outline-offset:2px}
+
+.depth-carousel.is-rubber .depth-carousel-track{transition:none}
+
+/* No-JS: keep every slide visible and readable as a wrapping gallery. */
+html:not(.js) .depth-carousel-controls,
+html:not(.js) .depth-carousel-dots{display:none}
+html:not(.js) .depth-carousel-viewport{overflow:visible;margin:0;padding:0}
+html:not(.js) .depth-carousel-track{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 260px),1fr));
+  gap:1rem;overflow:visible;padding:0;scroll-snap-type:none;
+}
+html:not(.js) .depth-carousel--games .depth-carousel-track{grid-template-columns:repeat(3,minmax(0,1fr))}
+html:not(.js) .depth-carousel--media .depth-carousel-track{grid-template-columns:repeat(3,minmax(0,1fr))}
+html:not(.js) .depth-carousel--journal .depth-carousel-track{grid-template-columns:repeat(2,minmax(0,1fr))}
+html:not(.js) .depth-carousel-slide{
+  width:auto;flex:none;transform:none;opacity:1;box-shadow:none;
+}
+
+@media (max-width:900px){
+  html:not(.js) .depth-carousel--games .depth-carousel-track,
+  html:not(.js) .depth-carousel--media .depth-carousel-track{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:620px){
+  .depth-carousel{--dc-slide:min(66vw, 260px)}
+  .depth-carousel--media{--dc-slide:min(68vw, 270px)}
+  .depth-carousel--journal{--dc-slide:min(70vw, 280px)}
+  .depth-carousel-head{align-items:stretch}
+  .depth-carousel-controls{width:100%;justify-content:space-between}
+  html:not(.js) .depth-carousel--games .depth-carousel-track,
+  html:not(.js) .depth-carousel--media .depth-carousel-track,
+  html:not(.js) .depth-carousel--journal .depth-carousel-track{grid-template-columns:1fr}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .depth-carousel-slide,
+  .depth-carousel-btn,
+  .depth-carousel-dot span{
+    transition:none!important;transform:none!important;
+  }
+  .depth-carousel-slide,
+  .depth-carousel-slide.is-near,
+  .depth-carousel-slide.is-far,
+  .depth-carousel-slide.is-active{opacity:1;transform:none}
+  .depth-carousel-slide.is-active{box-shadow:0 0 0 1px rgba(242,169,0,.55)}
+  .depth-carousel-btn:active{transform:none}
+  .depth-carousel-track{scroll-behavior:auto}
+}
