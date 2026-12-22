@@ -164,3 +164,87 @@
   fr.forEach(function(i){i.addEventListener('load',function(){fit(i);setTimeout(function(){fit(i)},800);setTimeout(function(){fit(i)},2500)});});
   var t;addEventListener('resize',function(){clearTimeout(t);t=setTimeout(function(){fr.forEach(fit)},200)});
 })();
+
+/* Divisions navigation: dropdowns on desktop (hover, click, keyboard), accordions in the mobile drawer. */
+(function(){
+  var d=document,nav=d.getElementById('site-nav');
+  if(!nav)return;
+  var groups=[].slice.call(nav.querySelectorAll('.nav-group[data-nav-group]'));
+  if(!groups.length)return;
+  var mq=matchMedia('(min-width:1101px)');
+  var hoverOK=true;
+  try{hoverOK=matchMedia('(hover: hover) and (pointer: fine)').matches}catch(e){}
+  var openedByHover=null,closeTimer=null;
+
+  function btn(g){return g.querySelector('.nav-group-toggle')}
+  function isOpen(g){return g.classList.contains('is-open')}
+  function setOpen(g,open){
+    g.classList.toggle('is-open',open);
+    var b=btn(g);if(b)b.setAttribute('aria-expanded',open?'true':'false');
+    if(!open&&openedByHover===g)openedByHover=null;
+  }
+  function closeAll(except){groups.forEach(function(g){if(g!==except&&isOpen(g))setOpen(g,false)})}
+  function openOnly(g){closeAll(g);setOpen(g,true)}
+
+  groups.forEach(function(g){
+    var b=btn(g);if(!b)return;
+    b.addEventListener('click',function(){
+      if(isOpen(g)&&openedByHover!==g){setOpen(g,false);return}
+      openOnly(g);openedByHover=null;
+    });
+    b.addEventListener('keydown',function(e){
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+        e.preventDefault();openOnly(g);
+        var links=g.querySelectorAll('.nav-dropdown a');
+        if(links.length)(e.key==='ArrowDown'?links[0]:links[links.length-1]).focus();
+      }
+    });
+    g.addEventListener('mouseenter',function(){
+      if(!mq.matches||!hoverOK)return;
+      clearTimeout(closeTimer);
+      if(!isOpen(g)){openOnly(g);openedByHover=g}
+    });
+    g.addEventListener('mouseleave',function(){
+      if(!mq.matches||!hoverOK)return;
+      clearTimeout(closeTimer);
+      closeTimer=setTimeout(function(){
+        /* Keep it open while keyboard focus is inside, so Tab users are not cut off. */
+        if(g.contains(d.activeElement)&&d.activeElement!==b)return;
+        if(d.activeElement===b&&openedByHover!==g)return;
+        setOpen(g,false);
+      },160);
+    });
+    g.addEventListener('focusout',function(e){
+      if(!mq.matches)return;
+      if(e.relatedTarget&&!g.contains(e.relatedTarget))setOpen(g,false);
+    });
+  });
+
+  d.addEventListener('click',function(e){
+    if(!nav.contains(e.target))closeAll();
+  });
+  d.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    var open=groups.filter(isOpen);
+    if(!open.length)return;
+    var g=open[0],inside=g.contains(d.activeElement);
+    closeAll();
+    if(inside||mq.matches){var b=btn(g);if(inside&&b)b.focus()}
+    if(!mq.matches)e.stopImmediatePropagation();
+  },true);
+
+  /* Arrow keys move between items inside an open panel. */
+  nav.addEventListener('keydown',function(e){
+    if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+    var a=e.target.closest&&e.target.closest('.nav-dropdown a');
+    if(!a)return;
+    var g=a.closest('.nav-group'),links=[].slice.call(g.querySelectorAll('.nav-dropdown a')),i=links.indexOf(a);
+    e.preventDefault();
+    var n=e.key==='ArrowDown'?Math.min(i+1,links.length-1):Math.max(i-1,0);
+    links[n].focus();
+  });
+
+  try{mq.addEventListener('change',function(){closeAll()})}catch(e){}
+  var toggle=d.querySelector('.menu-toggle');
+  if(toggle)toggle.addEventListener('click',function(){if(!d.body.classList.contains('menu-open'))closeAll()});
+})();
