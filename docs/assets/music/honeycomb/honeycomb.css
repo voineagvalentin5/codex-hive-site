@@ -72,9 +72,14 @@
 .nc-hex{cursor:pointer}
 .nc-hex polygon{
   fill:#17181d;stroke:rgba(242,169,0,.38);stroke-width:1.4}
-.nc-hex text{
+.nc-hex text{visibility:hidden}
+.nc-label-layer text{
   fill:#f4f4f5;font-family:var(--nc-display);font-weight:700;
-  font-size:11px;pointer-events:none;text-anchor:middle;dominant-baseline:middle}
+  pointer-events:none;text-anchor:middle;dominant-baseline:middle;
+  paint-order:stroke fill;stroke:#101114;stroke-width:3px;stroke-linejoin:round}
+.nc-label-layer text.is-chord{fill:#1a1206;stroke:#ffe7a3}
+.nc-label-layer text.is-selected{fill:#fff;stroke:#2a1c06}
+.nc-label-layer text.is-chord.is-selected{fill:#1a1206;stroke:#fff}
 .nc-hex.is-axis polygon{stroke:#fff;stroke-dasharray:3 2;stroke-width:2}
 .nc-hex.is-path polygon{stroke:#fff;stroke-width:2.2}
 .nc-hex.is-chord polygon{fill:#F2A900;stroke:#ffe7a3;stroke-width:2.8}

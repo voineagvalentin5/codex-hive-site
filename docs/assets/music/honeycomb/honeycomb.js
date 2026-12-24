@@ -46,7 +46,9 @@
   var muted = false;
   var volume = 0.7;
   var hexNodes = {};
+  var labelNodes = {};
   var projected = [];
+  var lastChordView = null;
   var canvasOk = !!(canvas && canvas.getContext && canvas.getContext("2d"));
 
   function setStatus(text) {
@@ -180,6 +182,7 @@
     svg.setAttribute("height", String(Math.ceil(box.height)));
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     hexNodes = {};
+    labelNodes = {};
 
     var outline = svgEl("polygon", {
       class: "nc-comb-outline",
@@ -234,6 +237,23 @@
     var chordLayer = svgEl("g", { id: "nc-chord-layer", "aria-hidden": "true" });
     svg.appendChild(chordLayer);
 
+    var labelLayer = svgEl("g", { id: "nc-label-layer", class: "nc-label-layer", "aria-hidden": "true" });
+    for (var lr = 0; lr < T.ROWS; lr++) {
+      for (var lq = 0; lq < T.COLS; lq++) {
+        var lp = T.pitchAt(lq, lr);
+        var lc = hexCenter(lq, lr);
+        var topLabel = svgEl("text", {
+          x: String(lc.x),
+          y: String(lc.y + 1),
+          "font-size": String(Math.max(10, Math.round(size * 0.42)))
+        });
+        topLabel.textContent = T.noteName(lp);
+        labelLayer.appendChild(topLabel);
+        labelNodes[cellKey(lq, lr)] = topLabel;
+      }
+    }
+    svg.appendChild(labelLayer);
+
     paintSvg();
     drawPaths();
     drawChordHull();
@@ -278,7 +298,26 @@
         T.noteSpoken(pitch) + " cell, column " + (pos.q + 1) + ", row " + (pos.r + 1) +
           (extra.length ? ", " + extra.join(", ") : "")
       );
+      var label = labelNodes[key];
+      if (label) {
+        label.classList.toggle("is-chord", inList(chordCells, pos.q, pos.r));
+        label.classList.toggle("is-selected", pos.q === selected.q && pos.r === selected.r);
+      }
     });
+  }
+
+  function shortenedSegment(ax, ay, bx, by, inset) {
+    var dx = bx - ax;
+    var dy = by - ay;
+    var len = Math.hypot(dx, dy);
+    if (len < inset * 2 + 6) return null;
+    var t = inset / len;
+    return {
+      x1: ax + dx * t,
+      y1: ay + dy * t,
+      x2: bx - dx * t,
+      y2: by - dy * t
+    };
   }
 
   function drawPaths() {
@@ -293,19 +332,21 @@
           if (!next) continue;
           var a = hexCenter(q, r);
           var b = hexCenter(next.q, next.r);
+          var seg = shortenedSegment(a.x, a.y, b.x, b.y, size * 0.58);
+          if (!seg) continue;
           layer.appendChild(svgEl("line", {
             class: "nc-path-halo",
-            x1: String(a.x),
-            y1: String(a.y),
-            x2: String(b.x),
-            y2: String(b.y)
+            x1: String(seg.x1),
+            y1: String(seg.y1),
+            x2: String(seg.x2),
+            y2: String(seg.y2)
           }));
           layer.appendChild(svgEl("line", {
             class: "nc-path-line " + key,
-            x1: String(a.x),
-            y1: String(a.y),
-            x2: String(b.x),
-            y2: String(b.y)
+            x1: String(seg.x1),
+            y1: String(seg.y1),
+            x2: String(seg.x2),
+            y2: String(seg.y2)
           }));
         }
       }
@@ -357,12 +398,67 @@
     return T.findChordCells(root, quality, false) || T.findChordCells(root, quality, true);
   }
 
+  function tubeOutward(r) {
+    var phi = ((r + 0.5) / T.ROWS) * Math.PI * 2;
+    return Math.cos(phi);
+  }
+
+  function placeOuterChord(root, quality) {
+    var wanted = T.chordPitches(root, quality);
+    var cells = T.allCells();
+    var best = null;
+    var bestScore = -Infinity;
+    var seen = {};
+    for (var i = 0; i < cells.length; i++) {
+      if (cells[i].pitch !== wanted[0]) continue;
+      var nbs = T.neighbors(cells[i].q, cells[i].r, true);
+      for (var a = 0; a < nbs.length; a++) {
+        if (T.pitchAt(nbs[a].q, nbs[a].r) !== wanted[1]) continue;
+        for (var b = 0; b < nbs.length; b++) {
+          if (a === b) continue;
+          if (T.pitchAt(nbs[b].q, nbs[b].r) !== wanted[2]) continue;
+          var trio = [
+            { q: cells[i].q, r: cells[i].r },
+            { q: nbs[a].q, r: nbs[a].r },
+            { q: nbs[b].q, r: nbs[b].r }
+          ];
+          if (!T.mutuallyTouching(trio, true)) continue;
+          var key = trio.map(function (cell) { return cell.q + "," + cell.r; }).sort().join("|");
+          if (seen[key]) continue;
+          seen[key] = true;
+          var minOut = Math.min(tubeOutward(trio[0].r), tubeOutward(trio[1].r), tubeOutward(trio[2].r));
+          var score = minOut * 1000;
+          if (score > bestScore) {
+            bestScore = score;
+            best = trio;
+          }
+        }
+      }
+    }
+    return best || placeChord(root, quality);
+  }
+
+  function syncChordCellsForView() {
+    if (chordCells.length !== 3 || !chordRootEl) return;
+    var root = Number(chordRootEl.value);
+    var quality = chordQualityEl.value;
+    var next = folded && !folding ? placeOuterChord(root, quality) : placeChord(root, quality);
+    if (!next) return;
+    chordCells = next;
+    if (!inList(chordCells, selected.q, selected.r)) {
+      selected = { q: next[0].q, r: next[0].r };
+      pathWalk = { q: next[0].q, r: next[0].r };
+    }
+  }
+
   function refreshStage() {
+    if (folded && !folding) syncChordCellsForView();
     paintSvg();
     drawChordHull();
     if (folded || folding) {
-      if (chordCells.length === 3) aimCellsAtCamera(chordCells);
+      if (chordCells.length === 3 && !folding) aimCellsAtCamera(chordCells);
       drawFolded();
+      if (folded && !folding && chordCells.length === 3) announceChordView();
     } else {
       scrollChordIntoView();
     }
@@ -571,36 +667,117 @@
       if (pr.y < minY) minY = pr.y;
       if (pr.y > maxY) maxY = pr.y;
     }
-    return Math.min(maxX - minX, maxY - minY);
+    return { width: maxX - minX, height: maxY - minY };
   }
 
-  function chordViewScore(cells, cssW, cssH) {
-    var faces = foldedFacesForAim(cssW, cssH);
-    var seen = 0;
-    var spanSum = 0;
+  function faceBounds(face) {
+    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (var i = 0; i < face.verts.length; i++) {
+      if (face.verts[i].x < minX) minX = face.verts[i].x;
+      if (face.verts[i].x > maxX) maxX = face.verts[i].x;
+      if (face.verts[i].y < minY) minY = face.verts[i].y;
+      if (face.verts[i].y > maxY) maxY = face.verts[i].y;
+    }
+    return { minX: minX, maxX: maxX, minY: minY, maxY: maxY, width: maxX - minX, height: maxY - minY };
+  }
+
+  function measureChordFaces(cells, faces, cssW, cssH) {
+    var notes = [];
+    var ok = cells.length === 3;
+    var minArea = Infinity;
+    var areaNeed = Math.max(360, cssW * cssH * 0.0036);
+    var hole = holeOpening(cssW, cssH);
+    var holeNeedW = cssW < 520 ? 118 : cssW * 0.26;
+    var holeNeedH = cssH < 420 ? 78 : Math.max(160, cssH * 0.3);
     for (var c = 0; c < cells.length; c++) {
       var face = null;
       for (var i = 0; i < faces.length; i++) {
         if (faces[i].q === cells[c].q && faces[i].r === cells[c].r) face = faces[i];
       }
-      if (!face) continue;
+      if (!face) {
+        ok = false;
+        continue;
+      }
+      var box = faceBounds(face);
+      var area = Math.abs(signedArea(face.verts));
       var probe = faceProbe(face);
-      var top = null;
+      var visible = false;
       for (var j = faces.length - 1; j >= 0; j--) {
-        if (pointInPoly(probe.x, probe.y, faces[j].verts)) { top = faces[j]; break; }
+        if (pointInPoly(probe.x, probe.y, faces[j].verts)) {
+          visible = faces[j].q === face.q && faces[j].r === face.r;
+          break;
+        }
       }
-      var span = Math.hypot(face.verts[0].x - face.verts[3].x, face.verts[0].y - face.verts[3].y);
-      if (top && top.q === face.q && top.r === face.r && span > 14) {
-        seen += 1;
-        spanSum += span;
-      }
+      var nz = face.nz != null ? face.nz : cellNormal(face.q, face.r).z;
+      var outward = tubeOutward(face.r);
+      var labelX = face.cx;
+      var labelY = face.cy;
+      var labelInside = pointInPoly(labelX, labelY, face.verts);
+      var labelOnCanvas = labelX >= 10 && labelY >= 10 && labelX <= cssW - 10 && labelY <= cssH - 10;
+      var clear = visible && nz >= 0.32 && outward >= 0.45 && area >= areaNeed &&
+        box.width >= 26 && box.height >= 20 && labelInside && labelOnCanvas;
+      if (!clear) ok = false;
+      if (area < minArea) minArea = area;
+      notes.push({
+        q: face.q,
+        r: face.r,
+        name: T.noteName(T.pitchAt(face.q, face.r)),
+        area: Math.round(area),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+        nz: Math.round(nz * 100) / 100,
+        outward: Math.round(outward * 100) / 100,
+        visible: visible,
+        labelX: Math.round(labelX),
+        labelY: Math.round(labelY),
+        labelInside: labelInside,
+        labelOnCanvas: labelOnCanvas,
+        clear: clear
+      });
     }
-    var hole = holeOpening(cssW, cssH);
-    var holeNeed = Math.min(cssW, cssH) * 0.18;
-    var holeScore = hole >= holeNeed ? 400 + hole : hole;
-    var tilt = Math.abs(rotX);
-    var depthCue = tilt > 0.72 && tilt < 1.22 ? 180 : 0;
-    return seen * 2000 + holeScore + depthCue + spanSum * 0.15;
+    if (hole.width < holeNeedW || hole.height < holeNeedH) ok = false;
+    return {
+      ok: ok,
+      holeWidth: Math.round(hole.width),
+      holeHeight: Math.round(hole.height),
+      holeNeedW: Math.round(holeNeedW),
+      holeNeedH: Math.round(holeNeedH),
+      areaNeed: Math.round(areaNeed),
+      minArea: minArea === Infinity ? 0 : Math.round(minArea),
+      notes: notes
+    };
+  }
+
+  function chordViewScore(cells, cssW, cssH) {
+    var faces = foldedFacesForAim(cssW, cssH);
+    var measured = measureChordFaces(cells, faces, cssW, cssH);
+    var clearCount = 0;
+    var visibleCount = 0;
+    for (var n = 0; n < measured.notes.length; n++) {
+      if (measured.notes[n].clear) clearCount += 1;
+      if (measured.notes[n].visible) visibleCount += 1;
+    }
+    var score = measured.ok ? 1000000 : clearCount * 80000 + visibleCount * 12000;
+    score += measured.holeHeight * (measured.ok ? 40 : 4) + measured.holeWidth * 2;
+    score += Math.min(measured.minArea, measured.areaNeed * 4) * 0.05;
+    for (var i = 0; i < measured.notes.length; i++) {
+      var note = measured.notes[i];
+      score += note.nz * 200 + Math.min(note.height, 80) * 4;
+    }
+    return score;
+  }
+
+  function announceChordView() {
+    if (!canvas || chordCells.length !== 3) return;
+    var cssW = canvas.clientWidth || stage.clientWidth;
+    var cssH = canvas.clientHeight || Math.max(340, Math.min(560, Math.round(cssW * 0.78)));
+    lastChordView = measureChordFaces(chordCells, projected, cssW, cssH);
+    canvas.setAttribute("data-chord-view", JSON.stringify(lastChordView));
+    if (lastChordView.ok) {
+      setStatus("The donut is folded. The three chord notes are in view. Drag to turn it.");
+    } else {
+      setStatus("The donut is folded. Drag to turn it until the three chord notes are in view.");
+    }
   }
 
   function aimCellsAtCamera(cells) {
@@ -610,10 +787,10 @@
     var bestX = rotX;
     var bestY = rotY;
     var bestScore = -Infinity;
-    for (var ix = 0; ix <= 28; ix++) {
-      rotX = -1.28 + ix * 0.09;
-      for (var iy = 0; iy < 60; iy++) {
-        rotY = (iy / 60) * Math.PI * 2;
+    for (var ix = 0; ix <= 32; ix++) {
+      rotX = -1.32 + ix * 0.08;
+      for (var iy = 0; iy < 72; iy++) {
+        rotY = (iy / 72) * Math.PI * 2;
         var score = chordViewScore(cells, cssW, cssH);
         if (score > bestScore) {
           bestScore = score;
@@ -749,8 +926,18 @@
         });
         var normal = cellNormal(q, r);
         var light = Math.max(0, normal.x * -0.28 + normal.y * -0.22 + normal.z * 0.9);
+        var vertexLight = [];
+        for (var vi = 0; vi < flatPts.length; vi++) {
+          var vdq = (flatPts[vi][0] - c.x) / (size * SQRT3) - ((flatPts[vi][1] - c.y) / (size * 1.5)) / 2;
+          var vdr = (flatPts[vi][1] - c.y) / (size * 1.5);
+          var vTheta = ((q + vdq) / T.COLS) * Math.PI * 2;
+          var vPhi = ((r + vdr) / T.ROWS) * Math.PI * 2;
+          var vNormal = rotatePoint(Math.cos(vPhi) * Math.cos(vTheta), Math.sin(vPhi), Math.cos(vPhi) * Math.sin(vTheta));
+          vertexLight.push(Math.max(0, vNormal.x * -0.28 + vNormal.y * -0.22 + vNormal.z * 0.9));
+        }
         faces[faces.length - 1].front = normal.z > 0.02;
         faces[faces.length - 1].light = light;
+        faces[faces.length - 1].vertexLight = vertexLight;
         faces[faces.length - 1].nx = normal.x;
         faces[faces.length - 1].ny = normal.y;
         faces[faces.length - 1].nz = normal.z;
@@ -769,9 +956,12 @@
       for (var i = 1; i < face.verts.length; i++) ctx.lineTo(face.verts[i].x, face.verts[i].y);
       ctx.closePath();
       ctx.globalAlpha = face.front || chordHere || selectedHere || foldT < 0.72 ? 1 : 0.28;
-      ctx.fillStyle = faceFill(face.light || 0, face.front, selectedHere, chordHere || mirrorHere, depthT);
-      ctx.fill();
-      ctx.lineWidth = selectedHere || chordHere ? 3.2 : face.front ? 1.45 : 0.9;
+      fillShadedFace(ctx, face, selectedHere, chordHere || mirrorHere, depthT);
+      ctx.beginPath();
+      ctx.moveTo(face.verts[0].x, face.verts[0].y);
+      for (var si = 1; si < face.verts.length; si++) ctx.lineTo(face.verts[si].x, face.verts[si].y);
+      ctx.closePath();
+      ctx.lineWidth = selectedHere || chordHere ? 2.4 : face.front ? 1.05 : 0.7;
       ctx.strokeStyle = selectedHere || chordHere ? "#fff" : isAxis(face.pitch) ? (face.front ? "#fff" : "rgba(255,255,255,.35)") : face.front ? "rgba(242,169,0,.82)" : "rgba(242,169,0,.2)";
       if (isAxis(face.pitch)) ctx.setLineDash([4, 3]);
       else ctx.setLineDash([]);
@@ -792,6 +982,38 @@
       if (!(face.front || chordHere || selectedHere)) return;
       drawFaceLabel(ctx, face, chordHere, selectedHere);
     });
+    if (foldT > 0.98 && chordCells.length === 3 && canvas) {
+      var viewW = canvas.clientWidth || cssW;
+      var viewH = canvas.clientHeight || cssH;
+      lastChordView = measureChordFaces(chordCells, projected, viewW, viewH);
+      canvas.setAttribute("data-chord-view", JSON.stringify(lastChordView));
+    }
+  }
+
+  function fillShadedFace(ctx, face, selectedHere, chordHere, depthT) {
+    var lights = face.vertexLight || [];
+    ctx.beginPath();
+    ctx.moveTo(face.verts[0].x, face.verts[0].y);
+    for (var p = 1; p < face.verts.length; p++) ctx.lineTo(face.verts[p].x, face.verts[p].y);
+    ctx.closePath();
+    if (lights.length < 3 || foldT < 0.55) {
+      ctx.fillStyle = faceFill(face.light || 0, face.front, selectedHere, chordHere, depthT);
+      ctx.fill();
+      return;
+    }
+    var minI = 0, maxI = 0;
+    for (var i = 1; i < lights.length; i++) {
+      if (lights[i] < lights[minI]) minI = i;
+      if (lights[i] > lights[maxI]) maxI = i;
+    }
+    var a = face.verts[minI];
+    var b = face.verts[maxI];
+    var gradient = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+    gradient.addColorStop(0, faceFill(Math.max(0, lights[minI] - 0.06), face.front, selectedHere, chordHere, depthT * 0.88));
+    gradient.addColorStop(0.5, faceFill(face.light || 0, face.front, selectedHere, chordHere, depthT));
+    gradient.addColorStop(1, faceFill(Math.min(1, lights[maxI] + 0.16), face.front, selectedHere, chordHere, Math.min(1, depthT + 0.12)));
+    ctx.fillStyle = gradient;
+    ctx.fill();
   }
 
   function drawFoldedPaths(ctx) {
@@ -813,16 +1035,20 @@
           if (!a.front || !b.front) continue;
           var dist = Math.hypot(a.cx - b.cx, a.cy - b.cy);
           if (dist > Math.min(canvas.clientWidth, canvas.clientHeight) * 0.22) continue;
+          var spanA = Math.hypot(a.verts[0].x - a.verts[3].x, a.verts[0].y - a.verts[3].y);
+          var spanB = Math.hypot(b.verts[0].x - b.verts[3].x, b.verts[0].y - b.verts[3].y);
+          var seg = shortenedSegment(a.cx, a.cy, b.cx, b.cy, Math.min(spanA, spanB) * 0.36);
+          if (!seg) continue;
           ctx.beginPath();
-          ctx.moveTo(a.cx, a.cy);
-          ctx.lineTo(b.cx, b.cy);
+          ctx.moveTo(seg.x1, seg.y1);
+          ctx.lineTo(seg.x2, seg.y2);
           ctx.strokeStyle = "rgba(7,7,9,.9)";
           ctx.lineWidth = 7;
           ctx.lineCap = "round";
           ctx.stroke();
           ctx.beginPath();
-          ctx.moveTo(a.cx, a.cy);
-          ctx.lineTo(b.cx, b.cy);
+          ctx.moveTo(seg.x1, seg.y1);
+          ctx.lineTo(seg.x2, seg.y2);
           ctx.strokeStyle = color;
           ctx.lineWidth = 3.6;
           ctx.stroke();
@@ -894,17 +1120,27 @@
         : "Tap a cell to hear its note. On a narrow screen, swipe the honeycomb sideways. Page scrolling still works.";
     }
     if (next) {
+      if (chordCells.length === 3 && chordRootEl) {
+        var outer = placeOuterChord(Number(chordRootEl.value), chordQualityEl.value);
+        if (outer) {
+          chordCells = outer;
+          selected = { q: outer[0].q, r: outer[0].r };
+          pathWalk = { q: outer[0].q, r: outer[0].r };
+        }
+      }
       setStatus(chordCells.length === 3
-        ? "Folding the honeycomb into a donut. The lit chord will stay in view."
+        ? "Folding the honeycomb into a donut."
         : "Folding the honeycomb into a donut. Drag to turn it.");
       showNode(svg, false);
       showNode(canvas, true);
       animateFold(1, function () {
-        if (chordCells.length === 3) aimCellsAtCamera(chordCells);
+        if (chordCells.length === 3) {
+          syncChordCellsForView();
+          aimCellsAtCamera(chordCells);
+        }
         drawFolded();
-        setStatus(chordCells.length === 3
-          ? "The donut is folded. The three chord notes are in view. Drag to turn it."
-          : "The honeycomb is folded into a donut. Drag to turn it, or tap a cell to hear it.");
+        if (chordCells.length === 3) announceChordView();
+        else setStatus("The honeycomb is folded into a donut. Drag to turn it, or tap a cell to hear it.");
       });
       if (stage && stage.scrollIntoView) stage.scrollIntoView({ block: "nearest" });
     } else {
@@ -912,7 +1148,9 @@
       animateFold(0, function () {
         showNode(canvas, false);
         showNode(svg, true);
+        if (chordCells.length === 3) syncChordCellsForView();
         buildSvg();
+        if (chordCells.length === 3) scrollChordIntoView();
         setStatus(chordCells.length === 3
           ? "The honeycomb is flat again. The current chord is still lit."
           : "The honeycomb is flat again. Tap a cell to hear its note.");
@@ -1065,7 +1303,10 @@
     });
     canvas.addEventListener("pointerup", function (event) {
       dragging = false;
-      if (dragged) return;
+      if (dragged) {
+        if (chordCells.length === 3) announceChordView();
+        return;
+      }
       var rect = canvas.getBoundingClientRect();
       var hit = hitFolded(event.clientX - rect.left, event.clientY - rect.top);
       if (hit) {
