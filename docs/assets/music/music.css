@@ -1,0 +1,163 @@
+/* Hive Buzz Records — music page only */
+@font-face{font-family:"Inter Display";src:url("/assets/music/fonts/InterDisplay-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter Display";src:url("/assets/music/fonts/InterDisplay-SemiBold.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter Display";src:url("/assets/music/fonts/InterDisplay-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:Inter;src:url("/assets/music/fonts/Inter-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Inter;src:url("/assets/music/fonts/Inter-SemiBold.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:Inter;src:url("/assets/music/fonts/Inter-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+
+.hbr-page{
+  --hbr-carbon:#101114;
+  --hbr-carbon-2:#17191e;
+  --hbr-honey:#F2A900;
+  --hbr-amber:#C87600;
+  --hbr-white:#fff;
+  --hbr-muted:#c5c8ce;
+  --hbr-line:rgba(255,255,255,.14);
+  --hbr-display:"Inter Display",Inter,ui-sans-serif,system-ui,sans-serif;
+  --hbr-body:Inter,ui-sans-serif,system-ui,sans-serif;
+  background:var(--hbr-carbon);
+  color:var(--hbr-white);
+  font-family:var(--hbr-body);
+}
+.hbr-page main{background:
+  radial-gradient(1200px 520px at 80% -10%,rgba(242,169,0,.16),transparent 55%),
+  radial-gradient(900px 480px at 0% 18%,rgba(200,118,0,.12),transparent 50%),
+  var(--hbr-carbon)}
+.hbr-page .hbr-wrap{width:min(1180px,calc(100% - 2rem));margin-inline:auto}
+.hbr-page h1,.hbr-page h2,.hbr-page h3,.hbr-page .hbr-display{
+  font-family:var(--hbr-display);font-weight:700;letter-spacing:-.03em;line-height:1.05;margin:0;color:#fff}
+.hbr-page a{color:inherit}
+.hbr-page :focus-visible{outline:3px solid var(--hbr-honey);outline-offset:3px}
+.hbr-kicker{margin:0 0 .55rem;color:var(--hbr-honey);font-size:.74rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.hbr-lead{margin:.7rem 0 0;color:var(--hbr-muted);max-width:42rem;line-height:1.55}
+.hbr-section{padding:2.4rem 0 1.2rem}
+.hbr-section h2{font-size:clamp(1.7rem,3vw,2.4rem)}
+
+.hbr-hero{padding:.55rem 0 .8rem}
+.hbr-hero .hbr-logo{width:min(100%,200px)}
+.hbr-hero h1{font-size:clamp(1.4rem,6.2vw,3.4rem)}
+.hbr-hero .hbr-lead{margin-top:.85rem}
+.hbr-hero-grid{display:grid;gap:1.1rem;align-items:center}
+.hbr-brand{display:flex;flex-direction:column;gap:.7rem}
+.hbr-logo{width:min(100%,280px);height:auto}
+.hbr-hero-copy .hbr-kicker{margin-bottom:.35rem}
+.hbr-hero h1{font-size:clamp(1.7rem,6vw,3.4rem);max-width:14ch}
+.hbr-credit{margin:.45rem 0 0;color:#fff;font-size:1.05rem;font-weight:600}
+.hbr-hero-actions{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1rem}
+.hbr-play,.hbr-ghost{
+  appearance:none;border:0;cursor:pointer;min-height:48px;padding:0 1.15rem;
+  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+  font:700 .92rem/1 var(--hbr-body);letter-spacing:.04em;border-radius:999px}
+.hbr-play{background:var(--hbr-honey);color:#14110a}
+.hbr-play:hover{background:#ffc133}
+.hbr-ghost{background:transparent;color:#fff;border:1px solid var(--hbr-line)}
+.hbr-ghost:hover{border-color:var(--hbr-honey);color:var(--hbr-honey)}
+.hbr-cover-btn{
+  display:block;width:100%;padding:0;border:0;background:transparent;cursor:pointer;border-radius:18px}
+.hbr-cover-btn img,.hbr-art{
+  display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.hbr-hero .hbr-cover-btn img{max-width:min(100%,420px);max-height:min(34vh,240px);width:auto;margin-inline:auto}
+
+.hbr-now{
+  margin:0 0 1.4rem;padding:1rem;border:1px solid var(--hbr-line);border-radius:20px;
+  background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));
+}
+.hbr-now-head{display:flex;gap:.9rem;align-items:center}
+.hbr-now-head img{width:72px;height:72px;border-radius:12px;object-fit:cover;flex:none}
+.hbr-now h2{font-size:1.15rem}
+.hbr-now-artist{margin:.2rem 0 0;color:var(--hbr-muted)}
+.hbr-now-status{margin:.15rem 0 0;color:var(--hbr-honey);font-size:.82rem;font-weight:600}
+.hbr-player{margin-top:.9rem;min-height:0}
+.hbr-player iframe,.hbr-page .suno{
+  display:block;width:100%;height:240px;border:0;border-radius:12px;background:#05070a}
+.hbr-player-empty{margin:.85rem 0 0;color:var(--hbr-muted);font-size:.95rem}
+
+.hbr-shelf,.hbr-soon,.hbr-videos{
+  display:grid;gap:1rem;margin-top:1.1rem}
+.hbr-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hbr-soon{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hbr-videos{grid-template-columns:1fr}
+.hbr-card{min-width:0}
+.hbr-card-btn{
+  display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;
+  text-align:left;cursor:pointer;border-radius:16px}
+.hbr-card img,.hbr-type{
+  width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:#1b1d22}
+.hbr-card-btn[aria-pressed="true"] img,
+.hbr-card-btn[aria-pressed="true"] .hbr-type,
+.hbr-cover-btn[aria-pressed="true"] img{
+  box-shadow:0 0 0 3px var(--hbr-honey),0 18px 40px rgba(0,0,0,.4)}
+.hbr-meta{padding:.65rem .1rem 0}
+.hbr-meta h3{font-size:1rem;line-height:1.2}
+.hbr-meta p{margin:.2rem 0 0;color:var(--hbr-muted);font-size:.9rem}
+.hbr-code{color:var(--hbr-honey);font-size:.72rem;font-weight:700;letter-spacing:.12em}
+
+.hbr-type{
+  display:flex;flex-direction:column;justify-content:flex-end;padding:1rem;
+  background:
+    linear-gradient(180deg,rgba(16,17,20,.1),rgba(16,17,20,.72)),
+    radial-gradient(circle at 20% 15%,rgba(242,169,0,.35),transparent 42%),
+    #1a140c;
+  border:1px solid rgba(242,169,0,.35)}
+.hbr-type span{color:var(--hbr-honey);font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.hbr-type strong{display:block;margin-top:.35rem;font-family:var(--hbr-display);font-size:clamp(1.4rem,4vw,2rem);line-height:.95}
+.hbr-soon .hbr-card{position:relative}
+.hbr-badge{
+  display:inline-flex;align-items:center;margin-top:.45rem;padding:.2rem .5rem;
+  border:1px solid rgba(242,169,0,.45);border-radius:999px;color:var(--hbr-honey);
+  font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.hbr-soon img,.hbr-soon .hbr-type{filter:saturate(.82) brightness(.9)}
+
+.hbr-artists{display:grid;gap:1rem;margin-top:1.1rem}
+.hbr-artist{
+  display:grid;gap:1rem;padding:1rem;border:1px solid var(--hbr-line);border-radius:20px;background:var(--hbr-carbon-2)}
+.hbr-artist-top{display:flex;gap:.9rem;align-items:center}
+.hbr-artist-top img{width:76px;height:76px;border-radius:50%;object-fit:cover;flex:none}
+.hbr-artist h3{font-size:1.45rem}
+.hbr-artist p{margin:.55rem 0 0;color:var(--hbr-muted)}
+.hbr-links{display:flex;flex-wrap:wrap;gap:.8rem 1.1rem;margin-top:.8rem}
+.hbr-links a{color:var(--hbr-honey);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.hbr-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.hbr-mini .hbr-card-btn img{border-radius:12px}
+.hbr-mini .hbr-meta h3{font-size:.82rem}
+
+.hbr-video{
+  overflow:hidden;border:1px solid var(--hbr-line);border-radius:18px;background:#0b0c0f}
+.hbr-video video{display:block;width:100%;aspect-ratio:9/16;max-height:520px;object-fit:contain;background:#000}
+.hbr-video-copy{padding:.9rem 1rem 1.05rem}
+.hbr-video-copy h3{font-size:1.1rem}
+.hbr-video-copy p{margin:.45rem 0 0;color:var(--hbr-muted);font-size:.92rem}
+
+.hbr-close{padding:2.2rem 0 3rem}
+.hbr-close-box{
+  padding:1.3rem 1.15rem;border-radius:20px;border:1px solid rgba(242,169,0,.28);
+  background:radial-gradient(circle at 100% 0,rgba(242,169,0,.16),transparent 42%),#14151a}
+.hbr-close .hbr-hero-actions{margin-top:1rem}
+.hbr-note{margin:1rem 0 0;color:var(--hbr-muted);font-size:.9rem}
+
+@media (min-width:768px){
+  .hbr-page .hbr-wrap{width:min(1180px,calc(100% - 3rem))}
+  .hbr-hero{padding:1.6rem 0 1.6rem}
+  .hbr-hero-grid{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:2rem}
+  .hbr-hero .hbr-cover-btn img{max-width:none;max-height:none;width:100%}
+  .hbr-logo{width:min(100%,340px)}
+  .hbr-shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hbr-soon{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hbr-videos{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hbr-artists{grid-template-columns:1fr 1fr}
+  .hbr-now{padding:1.15rem 1.2rem}
+}
+@media (min-width:1100px){
+  .hbr-shelf{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .hbr-soon{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .hbr-hero-grid{grid-template-columns:minmax(280px,460px) minmax(0,1fr);gap:2.6rem}
+}
+@media (max-width:389px){
+  .hbr-mini{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  .hbr-page *,.hbr-page *::before,.hbr-page *::after{
+    animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
