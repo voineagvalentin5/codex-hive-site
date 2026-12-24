@@ -140,9 +140,37 @@
   document.addEventListener("click", function (event) {
     var btn = event.target.closest("[data-play]");
     if (!btn) return;
+    var slide = btn.closest(".depth-carousel-slide");
+    if (slide) {
+      var root = slide.closest("[data-depth-carousel]");
+      var slides = root ? [].slice.call(root.querySelectorAll(".depth-carousel-slide")) : [];
+      var active = root ? Number(root.getAttribute("data-active") || 0) : 0;
+      /* A side cover only comes to the center. Play waits until that song is centered. */
+      if (slides.indexOf(slide) !== active) return;
+    }
     event.preventDefault();
     openRelease(btn.getAttribute("data-play"));
-  });
+  }, true);
+
+  var stack = document.getElementById("catalog-stack");
+  if (stack) {
+    stack.addEventListener("click", function (event) {
+      var edge = event.target.closest(".hbr-stack-edge");
+      if (!edge || !stack.contains(edge)) return;
+      var card = edge.closest(".hbr-stack-card");
+      var open = card.classList.contains("is-open");
+      stack.querySelectorAll(".hbr-stack-card").forEach(function (item) {
+        item.classList.remove("is-open");
+        var button = item.querySelector(".hbr-stack-edge");
+        if (button) button.setAttribute("aria-expanded", "false");
+      });
+      if (!open) {
+        card.classList.add("is-open");
+        edge.setAttribute("aria-expanded", "true");
+        card.scrollIntoView({ block: "nearest" });
+      }
+    });
+  }
 
   if (prevBtn) prevBtn.addEventListener("click", function () { step(-1); });
   if (nextBtn) nextBtn.addEventListener("click", function () { step(1); });
