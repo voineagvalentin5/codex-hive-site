@@ -1,0 +1,153 @@
+/* Note Comb — honeycomb music-theory page */
+@font-face{font-family:"Inter Display";src:url("/assets/music/fonts/InterDisplay-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter Display";src:url("/assets/music/fonts/InterDisplay-SemiBold.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter Display";src:url("/assets/music/fonts/InterDisplay-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:Inter;src:url("/assets/music/fonts/Inter-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Inter;src:url("/assets/music/fonts/Inter-SemiBold.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:Inter;src:url("/assets/music/fonts/Inter-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+
+.nc-page{
+  --nc-carbon:#09090b;
+  --nc-carbon-2:#121317;
+  --nc-honey:#F2A900;
+  --nc-amber:#C87600;
+  --nc-white:#fff;
+  --nc-muted:#c5c8ce;
+  --nc-line:rgba(255,255,255,.12);
+  --nc-display:"Inter Display",Inter,ui-sans-serif,system-ui,sans-serif;
+  --nc-body:Inter,ui-sans-serif,system-ui,sans-serif;
+  background:var(--nc-carbon);
+  color:var(--nc-white);
+  font-family:var(--nc-body);
+}
+.nc-page::before{
+  content:"";
+  position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.7;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath fill='none' stroke='%23F2A900' stroke-opacity='.16' stroke-width='1' d='M28 1.5 54.5 16.5v31L28 62.5 1.5 47.5v-31zM28 62.5 54.5 77.5v31L28 123.5 1.5 108.5v-31'/%3E%3C/svg%3E");
+  background-size:56px 98px;
+  -webkit-mask-image:linear-gradient(90deg,#000 0%,transparent 18%,transparent 82%,#000 100%);
+  mask-image:linear-gradient(90deg,#000 0%,transparent 18%,transparent 82%,#000 100%);
+}
+.nc-page > header,.nc-page > main,.nc-page > footer,.nc-page > .progress{position:relative;z-index:1}
+.nc-page .site-header{z-index:100}
+.nc-page main{background:transparent}
+.nc-wrap{width:min(1120px,calc(100% - 2rem));margin-inline:auto}
+.nc-page h1,.nc-page h2,.nc-page h3{
+  font-family:var(--nc-display);font-weight:700;letter-spacing:-.03em;line-height:1.08;margin:0;color:#fff}
+.nc-page a{color:inherit}
+.nc-page :focus-visible{outline:3px solid var(--nc-honey);outline-offset:3px}
+.nc-kicker{margin:0 0 .45rem;color:var(--nc-honey);font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.nc-lead{margin:.7rem 0 0;color:var(--nc-muted);max-width:42rem;line-height:1.55}
+.nc-hero{padding:1.15rem 0 .4rem}
+.nc-hero h1{font-size:clamp(1.8rem,5vw,2.8rem)}
+.nc-section{padding:1.4rem 0 .3rem}
+.nc-section h2{font-size:clamp(1.25rem,2.4vw,1.65rem);font-weight:600}
+.nc-copy{margin:.7rem 0 0;color:var(--nc-muted);line-height:1.6;max-width:44rem}
+.nc-copy + .nc-copy{margin-top:.65rem}
+
+.nc-stage-card{
+  margin-top:1rem;padding:.75rem;border-radius:22px;
+  border:1px solid rgba(242,169,0,.22);
+  background:radial-gradient(circle at 80% 0,rgba(242,169,0,.12),transparent 42%),#101114;
+  box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.nc-stage-toolbar{
+  display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;margin-bottom:.7rem}
+.nc-status{
+  min-height:1.4rem;margin:.15rem 0 .55rem;color:var(--nc-honey);
+  font-size:.92rem;font-weight:600}
+.nc-stage{
+  position:relative;overflow:auto;max-width:100%;
+  border-radius:16px;background:#070709;
+  border:1px solid var(--nc-line);
+  touch-action:pan-x pan-y;
+  -webkit-overflow-scrolling:touch}
+.nc-stage.is-folded{overflow:hidden;touch-action:none}
+.nc-svg,.nc-canvas{display:block;max-width:none;margin-inline:auto}
+.nc-canvas{width:100%;height:auto;touch-action:none;cursor:grab}
+.nc-canvas:active{cursor:grabbing}
+.nc-svg[hidden],.nc-canvas[hidden],.nc-svg.is-hidden,.nc-canvas.is-hidden{display:none}
+.nc-stage.is-folded .nc-svg{display:none}
+.nc-hint{margin:.55rem 0 0;color:var(--nc-muted);font-size:.84rem}
+
+.nc-hex{cursor:pointer}
+.nc-hex polygon{
+  fill:#17181d;stroke:rgba(242,169,0,.38);stroke-width:1.4}
+.nc-hex text{visibility:hidden}
+.nc-label-layer text{
+  fill:#f4f4f5;font-family:var(--nc-display);font-weight:700;
+  pointer-events:none;text-anchor:middle;dominant-baseline:middle;
+  paint-order:stroke fill;stroke:#101114;stroke-width:3px;stroke-linejoin:round}
+.nc-label-layer text.is-chord{fill:#1a1206;stroke:#ffe7a3}
+.nc-label-layer text.is-selected{fill:#fff;stroke:#2a1c06}
+.nc-label-layer text.is-chord.is-selected{fill:#1a1206;stroke:#fff}
+.nc-hex.is-axis polygon{stroke:#fff;stroke-dasharray:3 2;stroke-width:2}
+.nc-hex.is-path polygon{stroke:#fff;stroke-width:2.2}
+.nc-hex.is-chord polygon{fill:#F2A900;stroke:#ffe7a3;stroke-width:2.8}
+.nc-hex.is-chord text{fill:#1a1206}
+.nc-hex.is-selected polygon{fill:#5a3d08;stroke:#fff;stroke-width:2.8}
+.nc-hex.is-selected text{fill:#fff}
+.nc-hex.is-chord.is-selected polygon{fill:#ffd56a;stroke:#fff;stroke-width:3}
+.nc-hex.is-chord.is-selected text{fill:#1a1206}
+.nc-hex.is-mirror polygon{fill:#1d2a22;stroke:#d7ffe8;stroke-width:2.4}
+.nc-hex:hover polygon{stroke:var(--nc-honey);stroke-width:2.4}
+.nc-hex:focus{outline:none}
+.nc-hex:focus-visible polygon{stroke:#fff;stroke-width:2.8}
+.nc-path-halo,.nc-path-line{fill:none;stroke-linecap:round;pointer-events:none}
+.nc-path-halo{stroke:#070709;stroke-width:7.5}
+.nc-path-line{stroke-width:3.6}
+.nc-path-line.fifth{stroke:#F2A900}
+.nc-path-line.majorThird{stroke:#f3f3f4}
+.nc-path-line.minorThird{stroke:#E08A12}
+.nc-axis-line{stroke:#fff;stroke-width:1.6;stroke-dasharray:5 4;pointer-events:none}
+.nc-chord-hull{fill:rgba(242,169,0,.16);stroke:#F2A900;stroke-width:2;pointer-events:none}
+
+.nc-controls{display:grid;gap:.85rem;margin-top:1rem}
+.nc-group{
+  padding:.85rem .9rem;border:1px solid var(--nc-line);border-radius:16px;background:rgba(18,19,23,.9)}
+.nc-group h2{font-size:1.02rem;margin-bottom:.55rem}
+.nc-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.nc-btn,.nc-select,.nc-range{
+  min-height:44px;border-radius:999px;font:600 .9rem/1 var(--nc-body)}
+.nc-btn{
+  appearance:none;border:1px solid var(--nc-line);background:#17181d;color:#fff;
+  padding:0 1rem;cursor:pointer}
+.nc-btn:hover{border-color:var(--nc-honey);color:var(--nc-honey)}
+.nc-btn[aria-pressed="true"],.nc-btn.is-primary{
+  background:var(--nc-honey);color:#16120a;border-color:var(--nc-honey)}
+.nc-btn[aria-pressed="true"]:hover,.nc-btn.is-primary:hover{background:#ffc133;color:#16120a}
+.nc-btn:disabled{opacity:.45;cursor:not-allowed}
+.nc-select{
+  border:1px solid var(--nc-line);background:#17181d;color:#fff;padding:0 .8rem}
+.nc-label{color:var(--nc-muted);font-size:.86rem}
+.nc-vol{display:flex;align-items:center;gap:.55rem;min-height:44px}
+.nc-range{width:min(180px,46vw);accent-color:var(--nc-honey)}
+.nc-legend{display:flex;flex-wrap:wrap;gap:.55rem 1rem;margin:.7rem 0 0;color:var(--nc-muted);font-size:.84rem}
+.nc-legend span{display:inline-flex;align-items:center;gap:.4rem}
+.nc-swatch{width:18px;height:8px;border-radius:99px;display:inline-block}
+.nc-swatch.fifth{background:#F2A900}
+.nc-swatch.major{background:#f3f3f4}
+.nc-swatch.minor{background:#E08A12}
+.nc-swatch.axis{background:repeating-linear-gradient(90deg,#fff 0 5px,transparent 5px 8px);height:3px}
+
+.nc-explain{padding:1.6rem 0 2.2rem}
+.nc-explain article{
+  margin-top:.9rem;padding:1rem 1.05rem;border:1px solid var(--nc-line);
+  border-radius:18px;background:rgba(18,19,23,.88)}
+.nc-explain h2{font-size:1.2rem}
+.nc-note{margin:1rem 0 0;color:var(--nc-muted);font-size:.9rem}
+.nc-back{display:inline-flex;align-items:center;min-height:44px;margin:0 0 .7rem;color:var(--nc-honey);font-weight:600;text-decoration:none}
+.nc-back:hover{color:#ffc133}
+
+@media (min-width:768px){
+  .nc-wrap{width:min(1120px,calc(100% - 3rem))}
+  .nc-controls{grid-template-columns:1fr 1fr}
+  .nc-stage-card{padding:1rem}
+}
+@media (min-width:1100px){
+  .nc-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  .nc-page *,.nc-page *::before,.nc-page *::after{
+    animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+html:not(.js) .nc-js-only{display:none}
