@@ -41,18 +41,14 @@
   var stackId = "everything";
   var index = 0;
   var busy = false;
-  var spinTimer = 0;
   var currentEl = null;
+  var FLIP_MS = 360;
+  var FADE_MS = 200;
 
   function stackCards() {
     return cards.filter(function (card) {
       return card.stacks.indexOf(stackId) !== -1;
     });
-  }
-
-  function cardById(id) {
-    for (var i = 0; i < cards.length; i++) if (cards[i].id === id) return cards[i];
-    return null;
   }
 
   function setBusy(on) {
@@ -62,6 +58,28 @@
     });
     stackBar.querySelectorAll("button").forEach(function (btn) {
       btn.disabled = on;
+    });
+  }
+
+  function setFocusing(on, spinning) {
+    if (reduce) {
+      root.classList.remove("is-focusing", "is-spinning");
+      return;
+    }
+    root.classList.toggle("is-focusing", !!on);
+    root.classList.toggle("is-spinning", !!spinning);
+  }
+
+  function armMotion(nodes) {
+    if (reduce) return;
+    nodes.forEach(function (node) {
+      if (node) node.style.willChange = "transform, opacity, filter";
+    });
+  }
+
+  function clearMotion() {
+    root.querySelectorAll(".hub-rolo-card, .hub-explore-dof, .hub-explore-head").forEach(function (node) {
+      node.style.willChange = "";
     });
   }
 
@@ -103,40 +121,49 @@
     var card = list[index];
     deck.innerHTML = "";
     currentEl = makeCard(card, "is-current");
+    currentEl.style.filter = "none";
     deck.appendChild(currentEl);
     updateStatus(list);
     if (announceNow) announce(card);
   }
 
   function pulse(el) {
-    if (!el) return;
+    if (!el || reduce) return;
     el.classList.remove("is-pulse");
     void el.offsetWidth;
     el.classList.add("is-pulse");
     window.setTimeout(function () { el.classList.remove("is-pulse"); }, 700);
   }
 
-  function finishFlip(nextIndex, announceNow, doPulse) {
+  function settle(nextIndex, announceNow, doPulse) {
     index = nextIndex;
     render(announceNow);
+    setFocusing(false, false);
+    root.classList.remove("is-landing");
+    clearMotion();
     if (doPulse) pulse(currentEl);
     setBusy(false);
   }
 
-  function flipTo(nextIndex, direction, announceNow, doPulse, duration) {
+  function flipTo(nextIndex, direction, announceNow, doPulse, duration, spinning) {
     var list = stackCards();
     if (!list.length || busy) return;
     nextIndex = (nextIndex + list.length) % list.length;
-    if (nextIndex === index) return;
+    if (index >= 0 && nextIndex === index) return;
+
     var outgoing = currentEl;
     var incoming = list[nextIndex];
     setBusy(true);
+    setFocusing(true, !!spinning);
+    armMotion([outgoing, root.querySelector(".hub-explore-dof"), root.querySelector(".hub-explore-head")]);
 
     var under = makeCard(incoming, "is-under");
+    if (!reduce) under.classList.add("is-arriving");
     deck.appendChild(under);
+    armMotion([under]);
 
     if (!outgoing) {
-      finishFlip(nextIndex, announceNow, doPulse);
+      settle(nextIndex, announceNow, doPulse);
       return;
     }
 
@@ -145,9 +172,9 @@
     if (reduce) outgoing.classList.add("is-fade");
     else outgoing.classList.add(direction < 0 ? "is-flip-prev" : "is-flip-next");
 
-    var wait = duration || (reduce ? 280 : 520);
+    var wait = duration || (reduce ? FADE_MS : FLIP_MS);
     window.setTimeout(function () {
-      finishFlip(nextIndex, announceNow, doPulse);
+      settle(nextIndex, announceNow, doPulse);
     }, wait);
   }
 
@@ -158,8 +185,8 @@
     flipTo(index + delta, delta, true, false);
   }
 
-  function selectStack(id, announceNow) {
-    if (busy) return;
+  function selectStack(id) {
+    if (busy || id === stackId) return;
     var current = stackCards()[index];
     stackId = id;
     stackBar.querySelectorAll("button").forEach(function (btn) {
@@ -169,8 +196,14 @@
     });
     var list = stackCards();
     var keep = current ? list.findIndex(function (card) { return card.id === current.id; }) : -1;
-    index = keep >= 0 ? keep : 0;
-    render(announceNow !== false);
+    var nextIndex = keep >= 0 ? keep : 0;
+    if (reduce) {
+      index = nextIndex;
+      render(true);
+      return;
+    }
+    index = -1;
+    flipTo(nextIndex, 1, true, false);
   }
 
   function pickRandom() {
@@ -192,7 +225,7 @@
     if (targetIndex < 0 || targetIndex === index) return;
 
     if (reduce) {
-      flipTo(targetIndex, 1, true, true, 280);
+      flipTo(targetIndex, 1, true, true, FADE_MS);
       return;
     }
 
@@ -207,6 +240,8 @@
     sequence.push(targetIndex);
 
     setBusy(true);
+    setFocusing(true, true);
+    root.classList.remove("is-landing");
     var hop = 0;
     function runHop() {
       var next = sequence[hop];
@@ -214,19 +249,26 @@
       var outgoing = currentEl;
       var incoming = list[next];
       var under = makeCard(incoming, "is-under");
+      under.classList.add("is-arriving");
       deck.appendChild(under);
+      armMotion([outgoing, under]);
       if (outgoing) {
-        outgoing.classList.remove("is-current");
+        outgoing.classList.remove("is-current", "is-soft");
+        outgoing.style.filter = "";
         outgoing.classList.add("is-flip", "is-flip-next");
       }
-      var delay = 140 + hop * 55;
-      spinTimer = window.setTimeout(function () {
-        index = next;
-        render(last);
+      if (last) root.classList.add("is-landing");
+      var delay = last ? FLIP_MS : 150 + hop * 28;
+      window.setTimeout(function () {
         if (last) {
-          pulse(currentEl);
-          setBusy(false);
+          settle(next, true, true);
         } else {
+          index = next;
+          render(false);
+          if (currentEl) {
+            currentEl.classList.add("is-soft");
+            currentEl.style.filter = "blur(14px)";
+          }
           hop += 1;
           runHop();
         }
@@ -243,7 +285,7 @@
     btn.setAttribute("aria-selected", i === 0 ? "true" : "false");
     btn.tabIndex = i === 0 ? 0 : -1;
     btn.textContent = stack.label;
-    btn.addEventListener("click", function () { selectStack(stack.id, true); });
+    btn.addEventListener("click", function () { selectStack(stack.id); });
     stackBar.appendChild(btn);
   });
   stackBar.setAttribute("role", "tablist");
@@ -312,6 +354,13 @@
   }
   stage.addEventListener("touchend", endSwipe, { passive: true });
   stage.addEventListener("touchcancel", endSwipe, { passive: true });
+
+  if (!root.querySelector(".hub-explore-dof")) {
+    var dof = document.createElement("div");
+    dof.className = "hub-explore-dof";
+    dof.setAttribute("aria-hidden", "true");
+    root.insertBefore(dof, root.firstChild);
+  }
 
   fallback.setAttribute("hidden", "");
   fallback.setAttribute("aria-hidden", "true");

@@ -1,13 +1,28 @@
 /* Homepage Rolodex explorer (preview). Replaces the divisions, live-now, and featured sections. */
 .hub-explore {
   position: relative;
+  isolation: isolate;
   padding: clamp(40px, 5vw, 72px) 0 clamp(48px, 6vw, 80px);
   border-top: 1px solid #a2c2e42b;
-  background:
-    radial-gradient(ellipse at 50% 0%, #203047, transparent 58%),
-    #09090b;
+  background: #09090b;
   color: #f6f4eb;
-  overflow-x: clip;
+  overflow: clip;
+}
+.hub-explore-dof {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 0%, #2a4060, transparent 58%),
+    #09090b;
+  opacity: 1;
+  filter: none;
+  transform: scale(1.08);
+}
+.hub-explore.is-focusing .hub-explore-dof {
+  opacity: 1;
+  filter: blur(18px) brightness(.48);
 }
 .hub-explore-anchor {
   position: absolute;
@@ -17,8 +32,18 @@
   height: 1px;
   overflow: hidden;
 }
-.hub-explore .shell { position: relative; }
-.hub-explore-head { text-align: center; max-width: 40rem; margin: 0 auto; }
+.hub-explore .shell { position: relative; z-index: 1; }
+.hub-explore-head {
+  text-align: center;
+  max-width: 40rem;
+  margin: 0 auto;
+  filter: none;
+  opacity: 1;
+}
+.hub-explore.is-focusing .hub-explore-head {
+  filter: blur(10px);
+  opacity: .34;
+}
 .hub-explore-head h2 {
   margin: 0;
   font: 730 clamp(32px, 4.6vw, 58px)/1.02 var(--body);
@@ -40,8 +65,7 @@
   padding: 0;
   list-style: none;
 }
-.hub-explore-fallback article,
-.hub-rolo-card {
+.hub-explore-fallback article {
   display: grid;
   gap: 14px;
   min-width: 0;
@@ -103,7 +127,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  margin: 0 0 22px;
+  margin: 0 0 16px;
 }
 .hub-rolo-stacks button {
   appearance: none;
@@ -128,8 +152,9 @@
   position: relative;
   width: min(100%, 720px);
   margin: 0 auto;
-  padding: 78px 10px 28px;
-  perspective: 1400px;
+  padding: 10px 10px 28px;
+  overflow: hidden;
+  perspective: 1200px;
   touch-action: pan-y;
   outline: none;
 }
@@ -140,39 +165,58 @@
 }
 .hub-rolo-edges {
   position: absolute;
-  left: 22px;
-  right: 22px;
+  left: 18px;
+  right: 18px;
   top: 18px;
-  bottom: 8px;
+  bottom: 6px;
   pointer-events: none;
 }
 .hub-rolo-edge {
   position: absolute;
   left: 0;
   right: 0;
-  height: 18px;
-  border: 1px solid rgba(242, 169, 0, .28);
-  border-radius: 0 0 12px 12px;
-  background: #1a1c22;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, .28);
+  height: 54px;
+  border: 1px solid rgba(242, 169, 0, .62);
+  border-radius: 0 0 16px 16px;
+  background:
+    linear-gradient(180deg, rgba(242, 169, 0, .16), transparent 46%),
+    #242833;
+  box-shadow: 0 10px 18px rgba(0, 0, 0, .32);
 }
-.hub-rolo-edge:nth-child(1) { bottom: 16px; transform: scaleX(.97); opacity: .95; }
-.hub-rolo-edge:nth-child(2) { bottom: 8px; transform: scaleX(.94); opacity: .8; background: #16181e; }
-.hub-rolo-edge:nth-child(3) { bottom: 0; transform: scaleX(.91); opacity: .62; background: #12141a; }
+.hub-rolo-edge:nth-child(1) {
+  bottom: 28px;
+  transform: scaleX(.97);
+  filter: blur(3.5px);
+  opacity: 1;
+}
+.hub-rolo-edge:nth-child(2) {
+  bottom: 14px;
+  transform: scaleX(.93);
+  filter: blur(7px);
+  opacity: .88;
+  background: #1c2028;
+}
+.hub-rolo-edge:nth-child(3) {
+  bottom: 0;
+  transform: scaleX(.88);
+  filter: blur(11px);
+  opacity: .72;
+  background: #161920;
+}
 
 .hub-rolo-deck {
   position: relative;
-  min-height: 392px;
+  min-height: 424px;
   transform-style: preserve-3d;
 }
 .hub-rolo-card {
   position: absolute;
-  inset: 0 0 22px;
+  inset: 0 0 48px;
   padding: 0;
   border: 0;
   background: transparent;
   box-shadow: none;
-  transform-origin: center top;
+  transform-origin: center bottom;
   transform-style: preserve-3d;
 }
 .hub-rolo-front,
@@ -204,7 +248,6 @@
   letter-spacing: .16em;
   text-transform: uppercase;
 }
-.hub-rolo-card[hidden] { display: none; }
 .hub-rolo-card.is-under { z-index: 1; }
 .hub-rolo-card.is-current { z-index: 2; }
 .hub-rolo-card.is-flip {
@@ -266,22 +309,58 @@
   white-space: nowrap;
 }
 
+html.motion-ok .hub-rolo-card.is-under {
+  transform: translateY(22px) scale(.88);
+  filter: blur(14px);
+  opacity: .5;
+}
+html.motion-ok .hub-rolo-card.is-under.is-arriving {
+  animation: hub-rolo-arrive .36s cubic-bezier(.16, .7, .2, 1) forwards;
+}
+html.motion-ok .hub-explore.is-spinning .hub-rolo-card.is-under,
+html.motion-ok .hub-explore.is-spinning .hub-rolo-card.is-under.is-arriving,
+html.motion-ok .hub-rolo-card.is-soft {
+  animation: none;
+  transform: translateY(18px) scale(.9);
+  filter: blur(14px);
+  opacity: .58;
+}
 html.motion-ok .hub-rolo-card.is-flip-next {
-  animation: hub-rolo-flip-next .52s cubic-bezier(.2, .7, .2, 1) forwards;
+  animation: hub-rolo-leave-next .36s cubic-bezier(.2, .7, .2, 1) forwards;
 }
 html.motion-ok .hub-rolo-card.is-flip-prev {
-  animation: hub-rolo-flip-prev .52s cubic-bezier(.2, .7, .2, 1) forwards;
+  animation: hub-rolo-leave-prev .36s cubic-bezier(.2, .7, .2, 1) forwards;
+}
+html.motion-ok .hub-explore.is-spinning .hub-rolo-card.is-flip-next {
+  animation-name: hub-rolo-leave-spin;
+  animation-duration: .16s;
+}
+html.motion-ok .hub-explore.is-landing .hub-rolo-card.is-under.is-arriving {
+  animation: hub-rolo-arrive .36s cubic-bezier(.16, .7, .2, 1) forwards;
+}
+html.motion-ok .hub-explore.is-landing .hub-rolo-card.is-flip-next {
+  animation-name: hub-rolo-leave-next;
+  animation-duration: .36s;
 }
 .hub-rolo-card.is-fade {
-  animation: hub-rolo-fade .28s ease forwards;
+  animation: hub-rolo-fade .2s ease forwards;
 }
-@keyframes hub-rolo-flip-next {
-  0% { transform: rotateX(0deg); }
-  100% { transform: rotateX(-180deg); }
+@keyframes hub-rolo-arrive {
+  0% { transform: translateY(22px) scale(.88); filter: blur(14px); opacity: .5; }
+  48% { transform: translateY(8px) scale(.96); filter: blur(7px); opacity: .86; }
+  100% { transform: none; filter: none; opacity: 1; }
 }
-@keyframes hub-rolo-flip-prev {
-  0% { transform: rotateX(0deg); }
-  100% { transform: rotateX(180deg); }
+@keyframes hub-rolo-leave-next {
+  0% { transform: rotateX(0deg) scale(1); filter: none; opacity: 1; }
+  100% { transform: rotateX(46deg) translateY(16px) scale(.96); filter: blur(10px); opacity: 0; }
+}
+@keyframes hub-rolo-leave-prev {
+  0% { transform: rotateX(0deg) scale(1); filter: none; opacity: 1; }
+  100% { transform: rotateX(-46deg) translateY(16px) scale(.96); filter: blur(10px); opacity: 0; }
+}
+@keyframes hub-rolo-leave-spin {
+  0% { transform: translateY(8px) scale(.96); filter: blur(12px); opacity: .8; }
+  100% { transform: rotateX(40deg) translateY(18px) scale(.94); filter: blur(16px); opacity: 0; }
 }
 @keyframes hub-rolo-fade {
   0% { opacity: 1; }
@@ -290,7 +369,7 @@ html.motion-ok .hub-rolo-card.is-flip-prev {
 
 @media (min-width: 768px) {
   .hub-explore-fallback { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hub-rolo-deck { min-height: 280px; }
+  .hub-rolo-deck { min-height: 316px; }
   .hub-rolo-front {
     grid-template-columns: 168px minmax(0, 1fr);
     align-items: center;
@@ -307,24 +386,41 @@ html.motion-ok .hub-rolo-card.is-flip-prev {
 
 @media (min-width: 1100px) {
   .hub-rolo-stage { width: min(100%, 780px); }
-  .hub-rolo-deck { min-height: 292px; }
+  .hub-rolo-deck { min-height: 328px; }
 }
 
 @media (max-width: 420px) {
   .hub-rolo-stacks { gap: 6px; }
   .hub-rolo-stacks button { padding: 0 12px; font-size: .84rem; }
-  .hub-rolo-stage { padding-top: 18px; }
-  .hub-rolo-deck { min-height: 348px; }
+  .hub-rolo-deck { min-height: 384px; }
   .hub-rolo-front { padding: 14px 14px 16px; }
   .hub-rolo-art { min-height: 112px; }
   .hub-rolo-art img { width: min(132px, 40vw); }
+  .hub-explore.is-focusing .hub-explore-head { filter: blur(12px); }
+  .hub-explore.is-focusing .hub-explore-dof { filter: blur(20px) brightness(.42); }
+  .hub-rolo-edge:nth-child(1) { filter: blur(4.5px); }
+  .hub-rolo-edge:nth-child(2) { filter: blur(8.5px); }
+  .hub-rolo-edge:nth-child(3) { filter: blur(13px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hub-explore-dof,
+  .hub-explore.is-focusing .hub-explore-dof,
+  .hub-explore.is-focusing .hub-explore-head,
+  .hub-rolo-edge,
+  .hub-rolo-card,
+  .hub-rolo-card.is-under,
+  .hub-rolo-card.is-soft,
   .hub-rolo-card.is-flip-next,
   .hub-rolo-card.is-flip-prev,
   .hub-rolo-card.is-fade,
   .hub-rolo-card.is-pulse {
     animation: none !important;
+    filter: none !important;
+    transition: none !important;
   }
+  .hub-explore.is-focusing .hub-explore-head { opacity: 1; }
+  .hub-explore.is-focusing .hub-explore-dof { opacity: 1; filter: none; }
+  .hub-rolo-card.is-under,
+  .hub-rolo-card.is-soft { opacity: 1; transform: none; }
 }
