@@ -71,21 +71,28 @@
 
 .nc-hex{cursor:pointer}
 .nc-hex polygon{
-  fill:#17181d;stroke:rgba(242,169,0,.38);stroke-width:1.4;
-  transition:fill .15s ease,stroke .15s ease}
+  fill:#17181d;stroke:rgba(242,169,0,.38);stroke-width:1.4}
 .nc-hex text{
   fill:#f4f4f5;font-family:var(--nc-display);font-weight:700;
   font-size:11px;pointer-events:none;text-anchor:middle;dominant-baseline:middle}
 .nc-hex.is-axis polygon{stroke:#fff;stroke-dasharray:3 2;stroke-width:2}
 .nc-hex.is-path polygon{stroke:#fff;stroke-width:2.2}
-.nc-hex.is-chord polygon{fill:#3a2a08;stroke:var(--nc-honey);stroke-width:2.6}
+.nc-hex.is-chord polygon{fill:#F2A900;stroke:#ffe7a3;stroke-width:2.8}
+.nc-hex.is-chord text{fill:#1a1206}
 .nc-hex.is-selected polygon{fill:#5a3d08;stroke:#fff;stroke-width:2.8}
+.nc-hex.is-selected text{fill:#fff}
+.nc-hex.is-chord.is-selected polygon{fill:#ffd56a;stroke:#fff;stroke-width:3}
+.nc-hex.is-chord.is-selected text{fill:#1a1206}
 .nc-hex.is-mirror polygon{fill:#1d2a22;stroke:#d7ffe8;stroke-width:2.4}
-.nc-hex:hover polygon,.nc-hex:focus polygon{stroke:var(--nc-honey);stroke-width:2.4}
-.nc-path-line{fill:none;stroke-width:2.2;stroke-linecap:round;pointer-events:none}
+.nc-hex:hover polygon{stroke:var(--nc-honey);stroke-width:2.4}
+.nc-hex:focus{outline:none}
+.nc-hex:focus-visible polygon{stroke:#fff;stroke-width:2.8}
+.nc-path-halo,.nc-path-line{fill:none;stroke-linecap:round;pointer-events:none}
+.nc-path-halo{stroke:#070709;stroke-width:7.5}
+.nc-path-line{stroke-width:3.6}
 .nc-path-line.fifth{stroke:#F2A900}
 .nc-path-line.majorThird{stroke:#f3f3f4}
-.nc-path-line.minorThird{stroke:#C87600}
+.nc-path-line.minorThird{stroke:#E08A12}
 .nc-axis-line{stroke:#fff;stroke-width:1.6;stroke-dasharray:5 4;pointer-events:none}
 .nc-chord-hull{fill:rgba(242,169,0,.16);stroke:#F2A900;stroke-width:2;pointer-events:none}
 
@@ -114,7 +121,7 @@
 .nc-swatch{width:18px;height:8px;border-radius:99px;display:inline-block}
 .nc-swatch.fifth{background:#F2A900}
 .nc-swatch.major{background:#f3f3f4}
-.nc-swatch.minor{background:#C87600}
+.nc-swatch.minor{background:#E08A12}
 .nc-swatch.axis{background:repeating-linear-gradient(90deg,#fff 0 5px,transparent 5px 8px);height:3px}
 
 .nc-explain{padding:1.6rem 0 2.2rem}
@@ -123,6 +130,8 @@
   border-radius:18px;background:rgba(18,19,23,.88)}
 .nc-explain h2{font-size:1.2rem}
 .nc-note{margin:1rem 0 0;color:var(--nc-muted);font-size:.9rem}
+.nc-back{display:inline-flex;align-items:center;min-height:44px;margin:0 0 .7rem;color:var(--nc-honey);font-weight:600;text-decoration:none}
+.nc-back:hover{color:#ffc133}
 
 @media (min-width:768px){
   .nc-wrap{width:min(1120px,calc(100% - 3rem))}

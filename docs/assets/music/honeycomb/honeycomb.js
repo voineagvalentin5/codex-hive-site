@@ -29,8 +29,12 @@
   var folded = false;
   var foldT = 0;
   var folding = false;
-  var rotX = 1.08;
-  var rotY = 0.42;
+  var rotX = -0.98;
+  var rotY = 0.55;
+  var torusScale = 80;
+  var torusDepth = 4.05;
+  var torusOffX = 0;
+  var torusOffY = 0;
   var dragging = false;
   var dragged = false;
   var lastX = 0;
@@ -200,12 +204,6 @@
     svg.appendChild(axisLayer);
     drawAxis(axisLayer);
 
-    var pathLayer = svgEl("g", { id: "nc-path-layer", "aria-hidden": "true" });
-    svg.appendChild(pathLayer);
-
-    var chordLayer = svgEl("g", { id: "nc-chord-layer", "aria-hidden": "true" });
-    svg.appendChild(chordLayer);
-
     for (var r = 0; r < T.ROWS; r++) {
       for (var q = 0; q < T.COLS; q++) {
         var pitch = T.pitchAt(q, r);
@@ -229,6 +227,13 @@
         hexNodes[cellKey(q, r)] = g;
       }
     }
+
+    var pathLayer = svgEl("g", { id: "nc-path-layer", "aria-hidden": "true" });
+    svg.appendChild(pathLayer);
+
+    var chordLayer = svgEl("g", { id: "nc-chord-layer", "aria-hidden": "true" });
+    svg.appendChild(chordLayer);
+
     paintSvg();
     drawPaths();
     drawChordHull();
@@ -289,6 +294,13 @@
           var a = hexCenter(q, r);
           var b = hexCenter(next.q, next.r);
           layer.appendChild(svgEl("line", {
+            class: "nc-path-halo",
+            x1: String(a.x),
+            y1: String(a.y),
+            x2: String(b.x),
+            y2: String(b.y)
+          }));
+          layer.appendChild(svgEl("line", {
             class: "nc-path-line " + key,
             x1: String(a.x),
             y1: String(a.y),
@@ -317,6 +329,7 @@
     pathWalk = { q: q, r: r };
     mirrorCells = [];
     paintSvg();
+    if (folded || folding) drawFolded();
     var pitch = T.pitchAt(q, r);
     setStatus("Selected " + T.noteSpoken(pitch) + ".");
     if (play) playPitch(pitch);
@@ -340,10 +353,25 @@
     return best;
   }
 
+  function placeChord(root, quality) {
+    return T.findChordCells(root, quality, false) || T.findChordCells(root, quality, true);
+  }
+
+  function refreshStage() {
+    paintSvg();
+    drawChordHull();
+    if (folded || folding) {
+      if (chordCells.length === 3) aimCellsAtCamera(chordCells);
+      drawFolded();
+    } else {
+      scrollChordIntoView();
+    }
+  }
+
   function playSelectedChord() {
     var root = Number(chordRootEl.value);
     var quality = chordQualityEl.value;
-    var cells = T.findChordCells(root, quality, folded);
+    var cells = placeChord(root, quality);
     if (!cells) {
       setStatus("That chord could not be placed on the honeycomb.");
       return;
@@ -351,9 +379,11 @@
     chordCells = cells;
     mirrorCells = [];
     selected = { q: cells[0].q, r: cells[0].r };
-    paintSvg();
-    drawChordHull();
-    scrollChordIntoView();
+    pathWalk = { q: cells[0].q, r: cells[0].r };
+    if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("nc-hex")) {
+      document.activeElement.blur();
+    }
+    refreshStage();
     playChord(T.chordPitches(root, quality));
     setStatus("Playing " + T.chordName(root, quality) + ": " +
       T.chordPitches(root, quality).map(T.noteSpoken).join(", ") +
@@ -377,26 +407,29 @@
       if (foundRoot != null) {
         chordRootEl.value = String(foundRoot);
         chordQualityEl.value = nextQuality;
-        chordCells = T.findChordCells(foundRoot, nextQuality, folded) || [];
+        chordCells = placeChord(foundRoot, nextQuality) || [];
+        if (chordCells.length) {
+          selected = { q: chordCells[0].q, r: chordCells[0].r };
+          pathWalk = { q: chordCells[0].q, r: chordCells[0].r };
+        }
         label = T.chordName(root, quality) + " mirrors to " + T.chordName(foundRoot, nextQuality);
       } else {
         label = "Mirrored chord";
       }
+      mirrorCells = [];
     } else {
       var current = T.pitchAt(selected.q, selected.r);
       pitches = [T.reflect(current)];
       var dest = nearestCellWithPitch(pitches[0], selected);
       if (dest) selected = dest;
       chordCells = [];
+      mirrorCells = dest ? [dest] : [];
       label = T.noteSpoken(current) + " mirrors to " + T.noteSpoken(pitches[0]);
     }
-    mirrorCells = [];
-    pitches.forEach(function (p) {
-      var cell = nearestCellWithPitch(p, selected);
-      if (cell) mirrorCells.push(cell);
-    });
-    paintSvg();
-    drawChordHull();
+    refreshStage();
+    if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("nc-hex")) {
+      document.activeElement.blur();
+    }
     if (pitches.length === 3) playChord(pitches);
     else playPitch(pitches[0]);
     setStatus(label + ". Reflection keeps D and A-flat in place.");
@@ -418,6 +451,7 @@
     pathWalk = next;
     selected = next;
     paintSvg();
+    if (folded || folding) drawFolded();
     playPitch(T.pitchAt(next.q, next.r));
     setStatus("Path step: " + T.noteSpoken(T.pitchAt(next.q, next.r)) + " along the " + T.PATHS[key].label.toLowerCase() + ".");
   }
@@ -433,8 +467,8 @@
   }
 
   function torusPoint(u, v) {
-    var R = 1.42;
-    var tube = 0.7;
+    var R = 1.78;
+    var tube = 0.56;
     var theta = u * Math.PI * 2;
     var phi = v * Math.PI * 2;
     return {
@@ -445,14 +479,187 @@
   }
 
   function project(pt, width, height) {
-    var depth = 6.2;
-    var scale = Math.min(width, height) * 0.22;
-    var f = depth / (depth - pt.z);
+    var f = torusDepth / (torusDepth - pt.z);
     return {
-      x: width / 2 + pt.x * scale * f,
-      y: height / 2 + pt.y * scale * f,
+      x: torusOffX + pt.x * torusScale * f,
+      y: torusOffY + pt.y * torusScale * f,
       z: pt.z
     };
+  }
+
+  function fitTorusScale(width, height) {
+    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (var iu = 0; iu < 56; iu++) {
+      for (var iv = 0; iv < 18; iv++) {
+        var tor = torusPoint(iu / 56, iv / 18);
+        var spun = rotatePoint(tor.x, tor.y, tor.z);
+        var f = torusDepth / (torusDepth - spun.z);
+        var px = spun.x * f;
+        var py = spun.y * f;
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (py < minY) minY = py;
+        if (py > maxY) maxY = py;
+      }
+    }
+    var pad = 22;
+    torusScale = Math.min((width - pad * 2) / Math.max(0.001, maxX - minX), (height - pad * 2) / Math.max(0.001, maxY - minY));
+    torusOffX = width / 2 - ((minX + maxX) / 2) * torusScale;
+    torusOffY = height / 2 - ((minY + maxY) / 2) * torusScale;
+  }
+
+  function cellNormal(q, r) {
+    var theta = ((q + 0.5) / T.COLS) * Math.PI * 2;
+    var phi = ((r + 0.5) / T.ROWS) * Math.PI * 2;
+    return rotatePoint(Math.cos(phi) * Math.cos(theta), Math.sin(phi), Math.cos(phi) * Math.sin(theta));
+  }
+
+  function foldedFacesForAim(cssW, cssH) {
+    fitTorusScale(cssW, cssH);
+    var faces = [];
+    for (var r = 0; r < T.ROWS; r++) {
+      for (var q = 0; q < T.COLS; q++) {
+        var c = hexCenter(q, r);
+        var flatPts = hexPoints(c.x, c.y, size + 0.35);
+        var verts = [];
+        var zSum = 0;
+        for (var i = 0; i < flatPts.length; i++) {
+          var dq = (flatPts[i][0] - c.x) / (size * SQRT3) - ((flatPts[i][1] - c.y) / (size * 1.5)) / 2;
+          var dr = (flatPts[i][1] - c.y) / (size * 1.5);
+          var tor = torusPoint((q + dq) / T.COLS, (r + dr) / T.ROWS);
+          var spun = rotatePoint(tor.x, tor.y, tor.z);
+          var pr = project(spun, cssW, cssH);
+          verts.push(pr);
+          zSum += pr.z;
+        }
+        var cx = 0, cy = 0;
+        verts.forEach(function (p) { cx += p.x; cy += p.y; });
+        faces.push({
+          q: q,
+          r: r,
+          verts: verts,
+          z: zSum / verts.length,
+          cx: cx / verts.length,
+          cy: cy / verts.length,
+          front: cellNormal(q, r).z > 0.02
+        });
+      }
+    }
+    faces.sort(function (a, b) { return a.z - b.z; });
+    return faces;
+  }
+
+  function faceProbe(face) {
+    if (pointInPoly(face.cx, face.cy, face.verts)) return { x: face.cx, y: face.cy };
+    for (var i = 0; i < face.verts.length; i++) {
+      var x = face.cx * 0.45 + face.verts[i].x * 0.55;
+      var y = face.cy * 0.45 + face.verts[i].y * 0.55;
+      if (pointInPoly(x, y, face.verts)) return { x: x, y: y };
+    }
+    return { x: face.cx, y: face.cy };
+  }
+
+  function holeOpening(cssW, cssH) {
+    fitTorusScale(cssW, cssH);
+    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (var i = 0; i < 36; i++) {
+      var tor = torusPoint(i / 36, 0.5);
+      var spun = rotatePoint(tor.x, tor.y, tor.z);
+      var pr = project(spun, cssW, cssH);
+      if (pr.x < minX) minX = pr.x;
+      if (pr.x > maxX) maxX = pr.x;
+      if (pr.y < minY) minY = pr.y;
+      if (pr.y > maxY) maxY = pr.y;
+    }
+    return Math.min(maxX - minX, maxY - minY);
+  }
+
+  function chordViewScore(cells, cssW, cssH) {
+    var faces = foldedFacesForAim(cssW, cssH);
+    var seen = 0;
+    var spanSum = 0;
+    for (var c = 0; c < cells.length; c++) {
+      var face = null;
+      for (var i = 0; i < faces.length; i++) {
+        if (faces[i].q === cells[c].q && faces[i].r === cells[c].r) face = faces[i];
+      }
+      if (!face) continue;
+      var probe = faceProbe(face);
+      var top = null;
+      for (var j = faces.length - 1; j >= 0; j--) {
+        if (pointInPoly(probe.x, probe.y, faces[j].verts)) { top = faces[j]; break; }
+      }
+      var span = Math.hypot(face.verts[0].x - face.verts[3].x, face.verts[0].y - face.verts[3].y);
+      if (top && top.q === face.q && top.r === face.r && span > 14) {
+        seen += 1;
+        spanSum += span;
+      }
+    }
+    var hole = holeOpening(cssW, cssH);
+    var holeNeed = Math.min(cssW, cssH) * 0.18;
+    var holeScore = hole >= holeNeed ? 400 + hole : hole;
+    var tilt = Math.abs(rotX);
+    var depthCue = tilt > 0.72 && tilt < 1.22 ? 180 : 0;
+    return seen * 2000 + holeScore + depthCue + spanSum * 0.15;
+  }
+
+  function aimCellsAtCamera(cells) {
+    if (!cells || !cells.length || !stage) return;
+    var cssW = stage.clientWidth || 640;
+    var cssH = Math.max(340, Math.min(560, Math.round(cssW * 0.78)));
+    var bestX = rotX;
+    var bestY = rotY;
+    var bestScore = -Infinity;
+    for (var ix = 0; ix <= 28; ix++) {
+      rotX = -1.28 + ix * 0.09;
+      for (var iy = 0; iy < 60; iy++) {
+        rotY = (iy / 60) * Math.PI * 2;
+        var score = chordViewScore(cells, cssW, cssH);
+        if (score > bestScore) {
+          bestScore = score;
+          bestX = rotX;
+          bestY = rotY;
+        }
+      }
+    }
+    rotX = bestX;
+    rotY = bestY;
+  }
+
+  function mixChannel(a, b, t) {
+    return Math.round(a + (b - a) * t);
+  }
+
+  function faceFill(light, front, selectedHere, chordHere, depthT) {
+    var near = depthT == null ? 1 : depthT;
+    if (selectedHere) return "#ffe08a";
+    if (chordHere) return near > 0.45 ? "#F2A900" : "#b87c08";
+    if (!front) {
+      var dim = (0.04 + light * 0.1) * (0.35 + near * 0.4);
+      return "rgb(" + mixChannel(4, 18, dim) + "," + mixChannel(4, 13, dim) + "," + mixChannel(6, 10, dim) + ")";
+    }
+    var glow = Math.max(0, Math.min(1, light * (0.12 + near * 0.88)));
+    return "rgb(" + mixChannel(12, 228, glow) + "," + mixChannel(10, 154, glow) + "," + mixChannel(8, 28, glow) + ")";
+  }
+
+  function faceIsVisible(face, faces) {
+    var probe = faceProbe(face);
+    for (var j = faces.length - 1; j >= 0; j--) {
+      if (pointInPoly(probe.x, probe.y, faces[j].verts)) {
+        return faces[j].q === face.q && faces[j].r === face.r;
+      }
+    }
+    return false;
+  }
+
+  function drawFaceLabel(ctx, face, chordHere, selectedHere) {
+    var span = Math.hypot(face.verts[0].x - face.verts[3].x, face.verts[0].y - face.verts[3].y);
+    if (span < 18) return;
+    ctx.fillStyle = chordHere || selectedHere ? "#1a1206" : "#fff";
+    ctx.font = "700 " + Math.max(10, Math.min(16, Math.round(span * 0.32))) + "px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(T.noteName(face.pitch), face.cx, face.cy);
   }
 
   function flatCanvasPoint(x, y, box, cssW, cssH) {
@@ -485,7 +692,7 @@
     var ctx = canvas.getContext("2d");
     var dpr = Math.max(1, window.devicePixelRatio || 1);
     var cssW = stage.clientWidth;
-    var cssH = Math.max(280, Math.min(520, Math.round(cssW * 0.72)));
+    var cssH = Math.max(340, Math.min(560, Math.round(cssW * 0.78)));
     canvas.style.width = cssW + "px";
     canvas.style.height = cssH + "px";
     canvas.width = Math.round(cssW * dpr);
@@ -494,6 +701,16 @@
     ctx.clearRect(0, 0, cssW, cssH);
     ctx.fillStyle = "#070709";
     ctx.fillRect(0, 0, cssW, cssH);
+    fitTorusScale(cssW, cssH);
+    if (foldT > 0.2) {
+      ctx.save();
+      ctx.globalAlpha = 0.28 * foldT;
+      ctx.fillStyle = "#000";
+      ctx.beginPath();
+      ctx.ellipse(cssW / 2, cssH - 28, Math.min(cssW, cssH) * 0.32, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     var box = bounds();
     projected = [];
@@ -530,43 +747,87 @@
           area: signedArea(verts),
           front: true
         });
-        var theta = ((q + 0.5) / T.COLS) * Math.PI * 2;
-        var phi = ((r + 0.5) / T.ROWS) * Math.PI * 2;
-        var normal = rotatePoint(Math.cos(phi) * Math.cos(theta), Math.sin(phi), Math.cos(phi) * Math.sin(theta));
-        faces[faces.length - 1].front = normal.z > -0.05;
+        var normal = cellNormal(q, r);
+        var light = Math.max(0, normal.x * -0.28 + normal.y * -0.22 + normal.z * 0.9);
+        faces[faces.length - 1].front = normal.z > 0.02;
+        faces[faces.length - 1].light = light;
+        faces[faces.length - 1].nx = normal.x;
+        faces[faces.length - 1].ny = normal.y;
+        faces[faces.length - 1].nz = normal.z;
       }
     }
     faces.sort(function (a, b) { return a.z - b.z; });
+    var zMin = faces[0].z;
+    var zMax = faces[faces.length - 1].z;
     faces.forEach(function (face) {
-      if (foldT > 0.55 && !face.front) return;
+      var selectedHere = face.q === selected.q && face.r === selected.r;
+      var chordHere = inList(chordCells, face.q, face.r);
+      var mirrorHere = inList(mirrorCells, face.q, face.r);
+      var depthT = (face.z - zMin) / Math.max(0.001, zMax - zMin);
       ctx.beginPath();
       ctx.moveTo(face.verts[0].x, face.verts[0].y);
       for (var i = 1; i < face.verts.length; i++) ctx.lineTo(face.verts[i].x, face.verts[i].y);
       ctx.closePath();
-      var selectedHere = face.q === selected.q && face.r === selected.r;
-      var chordHere = inList(chordCells, face.q, face.r);
-      var mirrorHere = inList(mirrorCells, face.q, face.r);
-      ctx.fillStyle = selectedHere ? "#5a3d08" : chordHere ? "#3a2a08" : mirrorHere ? "#1d2a22" : "#17181d";
+      ctx.globalAlpha = face.front || chordHere || selectedHere || foldT < 0.72 ? 1 : 0.28;
+      ctx.fillStyle = faceFill(face.light || 0, face.front, selectedHere, chordHere || mirrorHere, depthT);
       ctx.fill();
-      ctx.lineWidth = selectedHere || chordHere ? 2.4 : 1.2;
-      ctx.strokeStyle = selectedHere ? "#fff" : chordHere ? "#F2A900" : isAxis(face.pitch) ? "#fff" : "rgba(242,169,0,.55)";
+      ctx.lineWidth = selectedHere || chordHere ? 3.2 : face.front ? 1.45 : 0.9;
+      ctx.strokeStyle = selectedHere || chordHere ? "#fff" : isAxis(face.pitch) ? (face.front ? "#fff" : "rgba(255,255,255,.35)") : face.front ? "rgba(242,169,0,.82)" : "rgba(242,169,0,.2)";
       if (isAxis(face.pitch)) ctx.setLineDash([4, 3]);
       else ctx.setLineDash([]);
       ctx.stroke();
       ctx.setLineDash([]);
       var cx = 0, cy = 0;
       face.verts.forEach(function (p) { cx += p.x; cy += p.y; });
-      cx /= face.verts.length;
-      cy /= face.verts.length;
-      var span = Math.hypot(face.verts[0].x - face.verts[3].x, face.verts[0].y - face.verts[3].y);
-      if (span > 16) {
-        ctx.fillStyle = "#fff";
-        ctx.font = "700 " + Math.max(9, Math.min(14, Math.round(span * 0.28))) + "px Inter, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(T.noteName(face.pitch), cx, cy);
-      }
+      face.cx = cx / face.verts.length;
+      face.cy = cy / face.verts.length;
+      ctx.globalAlpha = 1;
       projected.push(face);
+    });
+    drawFoldedPaths(ctx);
+    projected.forEach(function (face) {
+      var selectedHere = face.q === selected.q && face.r === selected.r;
+      var chordHere = inList(chordCells, face.q, face.r);
+      if (!faceIsVisible(face, projected)) return;
+      if (!(face.front || chordHere || selectedHere)) return;
+      drawFaceLabel(ctx, face, chordHere, selectedHere);
+    });
+  }
+
+  function drawFoldedPaths(ctx) {
+    if (foldT < 0.85) return;
+    var byKey = {};
+    projected.forEach(function (face) {
+      byKey[cellKey(face.q, face.r)] = face;
+    });
+    Object.keys(T.PATHS).forEach(function (key) {
+      if (!pathOn[key]) return;
+      var color = key === "fifth" ? "#F2A900" : key === "majorThird" ? "#f4f4f5" : "#C87600";
+      for (var r = 0; r < T.ROWS; r++) {
+        for (var q = 0; q < T.COLS; q++) {
+          var next = T.stepFrom(q, r, key, 1, true);
+          if (!next) continue;
+          var a = byKey[cellKey(q, r)];
+          var b = byKey[cellKey(next.q, next.r)];
+          if (!a || !b || a.cx == null || b.cx == null) continue;
+          if (!a.front || !b.front) continue;
+          var dist = Math.hypot(a.cx - b.cx, a.cy - b.cy);
+          if (dist > Math.min(canvas.clientWidth, canvas.clientHeight) * 0.22) continue;
+          ctx.beginPath();
+          ctx.moveTo(a.cx, a.cy);
+          ctx.lineTo(b.cx, b.cy);
+          ctx.strokeStyle = "rgba(7,7,9,.9)";
+          ctx.lineWidth = 7;
+          ctx.lineCap = "round";
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(a.cx, a.cy);
+          ctx.lineTo(b.cx, b.cy);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3.6;
+          ctx.stroke();
+        }
+      }
     });
   }
 
@@ -579,13 +840,22 @@
 
   function scrollChordIntoView() {
     if (!chordCells.length || folded || !stage) return;
-    var cell = chordCells[0];
-    var node = hexNodes[cellKey(cell.q, cell.r)];
-    if (!node) return;
-    var box = node.getBoundingClientRect();
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    var found = false;
+    chordCells.forEach(function (cell) {
+      var node = hexNodes[cellKey(cell.q, cell.r)];
+      if (!node) return;
+      var box = node.getBoundingClientRect();
+      found = true;
+      if (box.left < minX) minX = box.left;
+      if (box.top < minY) minY = box.top;
+      if (box.right > maxX) maxX = box.right;
+      if (box.bottom > maxY) maxY = box.bottom;
+    });
+    if (!found) return;
     var stageBox = stage.getBoundingClientRect();
-    stage.scrollLeft += box.left + box.width / 2 - (stageBox.left + stageBox.width / 2);
-    stage.scrollTop += box.top + box.height / 2 - (stageBox.top + stageBox.height / 2);
+    stage.scrollLeft += (minX + maxX) / 2 - (stageBox.left + stageBox.width / 2);
+    stage.scrollTop += (minY + maxY) / 2 - (stageBox.top + stageBox.height / 2);
   }
 
   function pointInPoly(x, y, verts) {
@@ -601,7 +871,10 @@
 
   function hitFolded(x, y) {
     for (var i = projected.length - 1; i >= 0; i--) {
-      if (pointInPoly(x, y, projected[i].verts)) return projected[i];
+      if (projected[i].front && pointInPoly(x, y, projected[i].verts)) return projected[i];
+    }
+    for (var j = projected.length - 1; j >= 0; j--) {
+      if (pointInPoly(x, y, projected[j].verts)) return projected[j];
     }
     return null;
   }
@@ -621,15 +894,28 @@
         : "Tap a cell to hear its note. On a narrow screen, swipe the honeycomb sideways. Page scrolling still works.";
     }
     if (next) {
+      setStatus(chordCells.length === 3
+        ? "Folding the honeycomb into a donut. The lit chord will stay in view."
+        : "Folding the honeycomb into a donut. Drag to turn it.");
       showNode(svg, false);
       showNode(canvas, true);
-      animateFold(1);
+      animateFold(1, function () {
+        if (chordCells.length === 3) aimCellsAtCamera(chordCells);
+        drawFolded();
+        setStatus(chordCells.length === 3
+          ? "The donut is folded. The three chord notes are in view. Drag to turn it."
+          : "The honeycomb is folded into a donut. Drag to turn it, or tap a cell to hear it.");
+      });
       if (stage && stage.scrollIntoView) stage.scrollIntoView({ block: "nearest" });
     } else {
+      setStatus("Unfolding the honeycomb.");
       animateFold(0, function () {
         showNode(canvas, false);
         showNode(svg, true);
         buildSvg();
+        setStatus(chordCells.length === 3
+          ? "The honeycomb is flat again. The current chord is still lit."
+          : "The honeycomb is flat again. Tap a cell to hear its note.");
       });
     }
   }
@@ -733,6 +1019,7 @@
       pathOn[key] = !pathOn[key];
       btn.setAttribute("aria-pressed", pathOn[key] ? "true" : "false");
       drawPaths();
+      if (folded || folding) drawFolded();
       setStatus((pathOn[key] ? "Showing " : "Hiding ") + T.PATHS[key].label.toLowerCase() + " paths.");
     });
   });

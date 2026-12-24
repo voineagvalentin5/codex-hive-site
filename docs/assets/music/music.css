@@ -136,6 +136,13 @@
   font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .hbr-soon img,.hbr-soon .hbr-type{filter:saturate(.86) brightness(.92)}
 
+.hbr-comb{
+  display:block;padding:1.15rem 1.1rem 1.2rem;border-radius:20px;
+  border:1px solid rgba(242,169,0,.28);text-decoration:none;
+  background:radial-gradient(circle at 100% 0,rgba(242,169,0,.16),transparent 42%),#14151a}
+.hbr-comb p{margin:.55rem 0 0;color:var(--hbr-muted);line-height:1.55;max-width:38rem}
+.hbr-comb .hbr-play{margin-top:1rem}
+.hbr-comb:hover{border-color:var(--hbr-honey)}
 .hbr-close{padding:2rem 0 2.4rem}
 .hbr-close-box{
   padding:1.25rem 1.15rem;border-radius:20px;border:1px solid rgba(242,169,0,.28);
