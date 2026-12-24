@@ -204,6 +204,7 @@
 }
 /* Music-page styling for the shared depth carousel. Shared carousel files stay unchanged. */
 .hbr-page .hbr-carousel{--dc-slide:min(68vw,280px);margin:1rem 0 0}
+.hbr-page .hbr-carousel .depth-carousel-track{touch-action:pan-y}
 .hbr-page .hbr-carousel .depth-carousel-head{align-items:center;margin-bottom:.4rem}
 .hbr-carousel-title{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex:1 1 16rem}
 .hbr-page .hbr-carousel .depth-carousel-copy{color:var(--hbr-muted)}
@@ -211,7 +212,11 @@
   border-color:rgba(255,255,255,.18);background:#14151a;color:#fff}
 .hbr-page .hbr-carousel .depth-carousel-status{color:var(--hbr-muted)}
 .hbr-page .hbr-carousel .depth-carousel-slide{
-  background:#121317;color:#fff;border-color:rgba(255,255,255,.14)}
+  background:#121317;color:#fff;border-color:rgba(255,255,255,.14);
+  scroll-snap-stop:always}
+.hbr-page .hbr-carousel .depth-carousel-slide.is-active{
+  border-color:#F2A900;
+  box-shadow:0 0 0 1px #F2A900,0 16px 36px rgba(0,0,0,.4)}
 .hbr-page .hbr-carousel .depth-carousel-media{
   aspect-ratio:1;background:#0b0c0f;border-bottom-color:rgba(255,255,255,.08)}
 .hbr-page .hbr-carousel .depth-carousel-media img{
@@ -219,7 +224,11 @@
 .hbr-page .hbr-carousel .depth-carousel-body h3{
   text-transform:none;font-weight:600;letter-spacing:-.02em;font-size:1.05rem}
 .hbr-page .hbr-carousel .depth-carousel-body p{color:var(--hbr-muted)}
-.hbr-page .hbr-carousel .depth-carousel-dot span{background:#5c6168}
+.hbr-page .hbr-carousel .depth-carousel-dot span{background:#5c6168;width:8px;height:8px}
+.hbr-page .hbr-carousel .depth-carousel-dot[aria-current="true"] span,
+.hbr-page .hbr-carousel .depth-carousel-dot[aria-current="true"]:hover span,
+.hbr-page .hbr-carousel .depth-carousel-dot[aria-current="true"]:focus-visible span{
+  width:14px;height:14px;border-radius:3px;background:#F2A900;transform:none}
 .hbr-slide-play{
   align-self:flex-start;min-height:44px;min-width:44px;margin-top:.35rem;padding:0 1rem;
   border:0;border-radius:999px;background:var(--hbr-honey);color:#16120a;

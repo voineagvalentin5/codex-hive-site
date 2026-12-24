@@ -194,4 +194,84 @@
   }
   window.addEventListener("resize", syncChrome);
   if (cookie) cookie.addEventListener("click", function () { setTimeout(syncChrome, 0); });
+
+  /* Phone swipes: Chrome can fling past the next snap point even with
+     scroll-snap-stop:always. Keep one gesture to one song on this page only. */
+  (function limitSwipe() {
+    var root = document.querySelector(".hbr-carousel");
+    if (!root) return;
+    var track = root.querySelector(".depth-carousel-track");
+    if (!track) return;
+    var startX = 0;
+    var startY = 0;
+    var startScroll = 0;
+    var startIndex = 0;
+    var tracking = false;
+    var horizontal = false;
+
+    function slideList() {
+      return [].slice.call(track.querySelectorAll(".depth-carousel-slide"));
+    }
+
+    function leftFor(index) {
+      var list = slideList();
+      index = Math.max(0, Math.min(list.length - 1, index));
+      var slide = list[index];
+      return slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2;
+    }
+
+    function go(index) {
+      var list = slideList();
+      index = Math.max(0, Math.min(list.length - 1, index));
+      track.scrollTo({ left: leftFor(index), behavior: "auto" });
+    }
+
+    track.addEventListener("touchstart", function (event) {
+      if (!event.touches[0]) return;
+      tracking = true;
+      horizontal = false;
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+      startScroll = track.scrollLeft;
+      startIndex = Number(root.getAttribute("data-active") || 0);
+    }, { passive: true });
+
+    track.addEventListener("touchmove", function (event) {
+      if (!tracking || !event.touches[0]) return;
+      var dx = event.touches[0].clientX - startX;
+      var dy = event.touches[0].clientY - startY;
+      if (!horizontal) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dy) >= Math.abs(dx)) {
+          tracking = false;
+          return;
+        }
+        horizontal = true;
+      }
+      event.preventDefault();
+      var min = leftFor(startIndex - 1);
+      var max = leftFor(startIndex + 1);
+      var next = startScroll - dx;
+      if (next < min) next = min;
+      if (next > max) next = max;
+      track.scrollLeft = next;
+    }, { passive: false });
+
+    function finish(event) {
+      if (!tracking && !horizontal) return;
+      var touch = event.changedTouches && event.changedTouches[0];
+      var dx = touch ? touch.clientX - startX : 0;
+      var dy = touch ? touch.clientY - startY : 0;
+      var target = startIndex;
+      if (horizontal && Math.abs(dx) >= 28 && Math.abs(dx) > Math.abs(dy)) {
+        target = dx < 0 ? startIndex + 1 : startIndex - 1;
+      }
+      tracking = false;
+      horizontal = false;
+      go(target);
+    }
+
+    track.addEventListener("touchend", finish, { passive: true });
+    track.addEventListener("touchcancel", finish, { passive: true });
+  })();
 })();
