@@ -1,4 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
+import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from "./surface.js";
 
 (function () {
   "use strict";
@@ -49,6 +50,16 @@ import * as THREE from "./vendor/three.module.min.js";
   var viewTilt = 0;
   var torusT = 0;
   var insideT = 0;
+  var surf = { part: 0, sink: 0, close: 0, horn: 0, second: false, inside: false };
+  var surfT = 0;
+  var threadReveal = 0;
+  var surfEl = 38;
+  var surfYaw = 24;
+  var surfDist = 112;
+  var surfLook = [0, 0, 0];
+  var surfFov = 34;
+  var dragEl = 0;
+  var dragYaw = 0;
   var stayInside = false;
   var showThreads = false;
   var showCentreThreads = false;
@@ -105,15 +116,13 @@ import * as THREE from "./vendor/three.module.min.js";
     "Major chord rows step along the fifths, then minor rows step along the fourths.",
     "Threads join equal notes between the fifths and fourths, in opposite order.",
     "The other mirrored pairs light in turn. Every spoke stays lit in its own colour.",
-    "The centre sinks into a funnel, and a second star shows underneath with its spokes reversed.",
+    "The centre sinks into a funnel, and a second star shows underneath.",
     "Threads join the same notes on the two stars. Then both surfaces bend into a torus.",
     "Inside the torus, the spoke circles curve around the view, mirrored around D."
   ];
 
   var PAIR_ORDER = [[1, 11], [2, 10], [3, 9], [4, 8], [6, 0]];
 
-  var TORUS_R = 11.2;
-  var TORUS_TUBE = 3.85;
   var STAR_RIM = 36.2;
 
   function setStatus(text) {
@@ -224,7 +233,6 @@ import * as THREE from "./vendor/three.module.min.js";
   var bottomSpokeMesh = null;
   var spokeLines = null;
   var centreMesh = null;
-  var tubeMesh = null;
   var threadLines = null;
   var centreThreadLines = null;
   var insideLight = null;
@@ -232,6 +240,14 @@ import * as THREE from "./vendor/three.module.min.js";
   var topShell = null;
   var bottomShell = null;
   var shellIndex = null;
+  var surfUnder = null;
+  var surfBody = null;
+  var surfLit = null;
+  var surfBasis = null;
+  var keyLight = null;
+  var fillLight = null;
+  var underLight = null;
+  var ambientLight = null;
   var labelCanvas = null;
   var labelCtx = null;
   var raycaster = new THREE.Raycaster();
@@ -240,13 +256,14 @@ import * as THREE from "./vendor/three.module.min.js";
   var color = new THREE.Color();
   var webglOk = false;
 
-  function hexGeometry() {
+  function hexGeometry(radius) {
     var shape = new THREE.Shape();
     var i;
+    var rad = radius == null ? 0.9 : radius;
     for (i = 0; i < 6; i++) {
       var a = Math.PI / 180 * (60 * i);
-      var x = Math.cos(a) * 0.9;
-      var y = Math.sin(a) * 0.9;
+      var x = Math.cos(a) * rad;
+      var y = Math.sin(a) * rad;
       if (i === 0) shape.moveTo(x, y);
       else shape.lineTo(x, y);
     }
@@ -275,7 +292,7 @@ import * as THREE from "./vendor/three.module.min.js";
 
   function initGL() {
     try {
-      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
     } catch (err) {
       renderer = null;
     }
@@ -284,16 +301,17 @@ import * as THREE from "./vendor/three.module.min.js";
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(32, 1, 0.1, 800);
-    scene.add(new THREE.AmbientLight(0xfff6ea, 0.86));
-    var key = new THREE.DirectionalLight(0xffffff, 1.05);
-    key.position.set(6, 10, 14);
-    scene.add(key);
-    var fill = new THREE.DirectionalLight(0x9ec4ff, 0.28);
-    fill.position.set(-8, -4, 6);
-    scene.add(fill);
-    var under = new THREE.DirectionalLight(0xffe2b0, 0.55);
-    under.position.set(2, -6, -10);
-    scene.add(under);
+    ambientLight = new THREE.AmbientLight(0xfff6ea, 0.86);
+    scene.add(ambientLight);
+    keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+    keyLight.position.set(6, 10, 14);
+    scene.add(keyLight);
+    fillLight = new THREE.DirectionalLight(0x9ec4ff, 0.28);
+    fillLight.position.set(-8, -4, 6);
+    scene.add(fillLight);
+    underLight = new THREE.DirectionalLight(0xffe2b0, 0.55);
+    underLight.position.set(2, -6, -10);
+    scene.add(underLight);
     insideLight = new THREE.PointLight(0xfff1d2, 0, 18, 1.4);
     scene.add(insideLight);
     topLit = makeInstances(cells.length, false);
@@ -317,15 +335,6 @@ import * as THREE from "./vendor/three.module.min.js";
     var centreGeo = hexGeometry();
     centreMesh = new THREE.Mesh(centreGeo, new THREE.MeshLambertMaterial({ color: 0x1a140c, side: THREE.DoubleSide }));
     scene.add(centreMesh);
-    tubeMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(TORUS_R, TORUS_TUBE * 0.955, 48, 128),
-      new THREE.MeshLambertMaterial({ color: 0x8d5a2c, side: THREE.FrontSide })
-    );
-    tubeMesh.material.polygonOffset = true;
-    tubeMesh.material.polygonOffsetFactor = 1;
-    tubeMesh.material.polygonOffsetUnits = 1;
-    tubeMesh.visible = false;
-    scene.add(tubeMesh);
     threadLines = new THREE.LineSegments(
       new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0xffe08a, depthTest: false })
@@ -358,6 +367,32 @@ import * as THREE from "./vendor/three.module.min.js";
     bottomShell.visible = false;
     scene.add(topShell);
     scene.add(bottomShell);
+    var surfCount = cells.length * 2;
+    surfUnder = new THREE.InstancedMesh(
+      hexGeometry(1.04),
+      new THREE.MeshLambertMaterial({ color: 0x17110b, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }),
+      surfCount
+    );
+    surfBody = new THREE.InstancedMesh(
+      hexGeometry(0.93),
+      new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
+      surfCount
+    );
+    surfLit = new THREE.InstancedMesh(
+      hexGeometry(0.9),
+      new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+      surfCount
+    );
+    surfUnder.frustumCulled = false;
+    surfBody.frustumCulled = false;
+    surfLit.frustumCulled = false;
+    surfUnder.visible = false;
+    surfBody.visible = false;
+    surfLit.visible = false;
+    scene.add(surfUnder);
+    scene.add(surfBody);
+    scene.add(surfLit);
+    surfBasis = new THREE.Matrix4();
     labelCanvas = document.createElement("canvas");
     labelCanvas.className = "nc-labels";
     labelCanvas.setAttribute("aria-hidden", "true");
@@ -455,10 +490,6 @@ import * as THREE from "./vendor/three.module.min.js";
     var x = second ? -cell._x : cell._x;
     var y = cell._y;
     var z = 0;
-    var joinFade = 1 - smooth(Math.min(1, torusT / 0.42));
-    if (second && (openT > 0 || viewTilt > 0 || showSecond)) {
-      y -= 40 * Math.max(openT, viewTilt * 0.9, showSecond ? 0.45 : 0) * joinFade;
-    }
     if (!second && foldAngle > 0 && cell._x < -0.001) {
       var turn = Math.min(Math.PI, foldAngle);
       var c = Math.cos(turn);
@@ -468,173 +499,29 @@ import * as THREE from "./vendor/three.module.min.js";
       z += 14 * s;
       z += 2.4 * (1 - c);
     }
-    if (openT > 0 || viewTilt > 0 || (second && showSecond)) {
-      var rho = Math.hypot(cell._x, cell._y);
-      var u = Math.max(0, Math.min(1, rho / STAR_RIM));
-      var bowl = (1 - u) * (1 - u);
-      if (!second) {
-        z = -openT * 42 * bowl;
-      } else {
-        z = -50 - openT * 4 - openT * 10 * bowl;
-      }
-    }
     return { x: x, y: y, z: z };
   }
 
-  function funnelNormal(cell, second, flat) {
-    var face = second ? -1 : 1;
-    if (openT <= 0.001) return { nx: 0, ny: 0, nz: face };
-    var rho = Math.hypot(flat.x, flat.y);
-    if (rho < 0.2) return { nx: 0, ny: 0, nz: face };
-    var u = Math.max(0, Math.min(1, rho / STAR_RIM));
-    var dzdrho = second
-      ? -openT * 24 * (1 - u) / STAR_RIM
-      : openT * 84 * (1 - u) / STAR_RIM;
-    var nx = -dzdrho * flat.x / rho;
-    var ny = -dzdrho * flat.y / rho;
-    var nz = face;
-    var len = Math.hypot(nx, ny, nz) || 1;
-    return { nx: nx / len, ny: ny / len, nz: nz / len };
-  }
-
-  function torusAngles(cell, second) {
-    var x = second ? -cell._x : cell._x;
-    var theta = Math.atan2(cell._y, x);
-    var phi = second
-      ? Math.PI + Math.PI * (cell.ring / 12)
-      : Math.PI * ((12 - cell.ring) / 12);
-    return { theta: theta, phi: phi, t: cell.ring };
-  }
-
-  function torusPoint(theta, phi, tube) {
-    var rad = tube == null ? TORUS_TUBE : tube;
-    var ring = TORUS_R + rad * Math.cos(phi);
-    return {
-      x: ring * Math.cos(theta),
-      y: ring * Math.sin(theta),
-      z: rad * Math.sin(phi)
-    };
-  }
-
-  function torusNormal(theta, phi) {
-    return {
-      x: Math.cos(phi) * Math.cos(theta),
-      y: Math.cos(phi) * Math.sin(theta),
-      z: Math.sin(phi)
-    };
-  }
-
-  function torusTile(cell, second) {
-    var ang = torusAngles(cell, second);
-    var ringR = Math.max(1.6, TORUS_R + TORUS_TUBE * Math.cos(ang.phi));
-    var aroundCount = Math.max(12, 12 * Math.max(1, cell.ring));
-    var around = (Math.PI * 2 * ringR) / aroundCount;
-    var across = TORUS_TUBE * (Math.PI / 12);
-    var cover = insideT > 0.2 ? 1.08 : 1.34;
-    var sx = Math.max(0.62, Math.min(1.55, (around * cover) / 1.42));
-    var sy = Math.max(0.62, Math.min(1.48, (across * cover) / 1.48));
-    return { ang: ang, sx: sx, sy: sy };
-  }
-
-  function funnelPose(cell, second) {
+  function rawPose(cell, second) {
     var flat = starPoint(cell, second);
-    var fn = funnelNormal(cell, second, flat);
+    var face = second ? -1 : 1;
+    var nx = 0, ny = 0, nz = face;
+    var foldT = 0;
     if (!second && foldAngle > 0 && cell._x < -0.001) {
       var turn = Math.min(Math.PI, foldAngle);
-      fn = { nx: Math.sin(turn), ny: 0, nz: Math.cos(turn) };
+      nx = Math.sin(turn);
+      nz = Math.cos(turn);
+      foldT = 1;
     }
     return {
       x: flat.x, y: flat.y, z: flat.z,
-      nx: fn.nx, ny: fn.ny, nz: fn.nz,
+      nx: nx, ny: ny, nz: nz,
       tx: 1, ty: 0, tz: 0,
       scale: 1, sx: 1, sy: 1,
       theta: Math.atan2(flat.y, flat.x || 0.0001),
       torusBlend: 0,
       refined: 0,
-      foldT: (!second && foldAngle > 0 && cell._x < -0.001) ? 1 : 0
-    };
-  }
-
-  function closedPose(cell, second) {
-    var ang = torusAngles(cell, second);
-    var tube = insideT > 0.02 ? TORUS_TUBE * (1 - 0.04 * insideT) : TORUS_TUBE * 1.004;
-    var tor = torusPoint(ang.theta, ang.phi, tube);
-    var n = torusNormal(ang.theta, ang.phi);
-    if (insideT > 0.02) {
-      n.x = -n.x;
-      n.y = -n.y;
-      n.z = -n.z;
-    }
-    var tile = torusTile(cell, second);
-    return {
-      x: tor.x, y: tor.y, z: tor.z,
-      nx: n.x, ny: n.y, nz: n.z,
-      tx: -Math.sin(ang.theta),
-      ty: Math.cos(ang.theta),
-      tz: 0,
-      scale: 1,
-      sx: tile.sx,
-      sy: tile.sy,
-      theta: ang.theta,
-      phi: ang.phi,
-      torusBlend: 1,
-      refined: 0,
-      foldT: 0
-    };
-  }
-
-  function angleDelta(from, to) {
-    var d = to - from;
-    while (d > Math.PI) d -= Math.PI * 2;
-    while (d < -Math.PI) d += Math.PI * 2;
-    return d;
-  }
-
-  function rawPose(cell, second) {
-    var start = funnelPose(cell, second);
-    var t = Math.max(0, Math.min(1, torusT));
-    if (t <= 0) return start;
-    var end = closedPose(cell, second);
-    var ang = torusAngles(cell, second);
-    var curl = smooth(Math.min(1, t / 0.58));
-    var close = smooth(Math.max(0, (t - 0.5) / 0.5));
-    var rho0 = Math.hypot(start.x, start.y);
-    var theta0 = Math.atan2(start.y, start.x || 0.0001);
-    var rim = Math.min(1, rho0 / STAR_RIM);
-    var toward = second ? 1 : -1;
-    var zCurl = start.z + toward * 18 * curl * rim * rim;
-    zCurl += (-24 - zCurl) * curl * (1 - rim) * 0.55;
-    var rhoCurl = rho0 * (1 - 0.08 * curl * rim);
-    var rho1 = Math.hypot(end.x, end.y);
-    var rho = rhoCurl + (rho1 - rhoCurl) * close;
-    var z = zCurl + (end.z - zCurl) * close;
-    var theta = theta0 + angleDelta(theta0, ang.theta) * close;
-    var phi0 = second ? Math.PI : 0;
-    var phi = phi0 + angleDelta(phi0, ang.phi) * close;
-    var n = torusNormal(theta, phi);
-    var blendN = Math.max(curl * 0.55, close);
-    var nx = start.nx * (1 - blendN) + n.x * blendN;
-    var ny = start.ny * (1 - blendN) + n.y * blendN;
-    var nz = start.nz * (1 - blendN) + n.z * blendN;
-    var nlen = Math.hypot(nx, ny, nz) || 1;
-    return {
-      x: Math.cos(theta) * rho,
-      y: Math.sin(theta) * rho,
-      z: z,
-      nx: nx / nlen,
-      ny: ny / nlen,
-      nz: nz / nlen,
-      tx: -Math.sin(theta),
-      ty: Math.cos(theta),
-      tz: 0,
-      scale: 1,
-      sx: (1 + 0.28 * Math.sin(Math.PI * t)) * (1 + ((end.sx || 1) - 1) * close),
-      sy: (1 + 0.28 * Math.sin(Math.PI * t)) * (1 + ((end.sy || 1) - 1) * close),
-      theta: theta,
-      phi: phi,
-      torusBlend: Math.max(curl, close),
-      refined: 0,
-      foldT: 0
+      foldT: foldT
     };
   }
 
@@ -644,81 +531,11 @@ import * as THREE from "./vendor/three.module.min.js";
     return cached || rawPose(cell, second);
   }
 
-  function neighborPose(cell, second, dq, dr) {
-    var other = T.cellAt(cell.q + dq, cell.r + dr);
-    if (!other || other.ring > grownRings) return null;
-    return poseOf(other, second);
-  }
-
-  function refinePose(cell, second, pose) {
-    if (pose.foldT) return pose;
-    var a = null;
-    var b = null;
-    var i;
-    for (i = 0; i < 6; i++) {
-      var next = neighborPose(cell, second, T.DIRS[i][0], T.DIRS[i][1]);
-      if (!next) continue;
-      if (!a) a = next;
-      else {
-        b = next;
-        break;
-      }
-    }
-    if (!a || !b) return pose;
-    var ax = a.x - pose.x;
-    var ay = a.y - pose.y;
-    var az = a.z - pose.z;
-    var bx = b.x - pose.x;
-    var by = b.y - pose.y;
-    var bz = b.z - pose.z;
-    var nx = ay * bz - az * by;
-    var ny = az * bx - ax * bz;
-    var nz = ax * by - ay * bx;
-    var len = Math.hypot(nx, ny, nz);
-    if (len < 1e-5) return pose;
-    nx /= len;
-    ny /= len;
-    nz /= len;
-    if (torusT > 0.55) {
-      var outward = pose.nx * nx + pose.ny * ny + pose.nz * nz;
-      if (outward < 0) {
-        nx = -nx;
-        ny = -ny;
-        nz = -nz;
-      }
-    } else {
-      var face = second ? -1 : 1;
-      if (nz * face < 0) {
-        nx = -nx;
-        ny = -ny;
-        nz = -nz;
-      }
-    }
-    pose.nx = nx;
-    pose.ny = ny;
-    pose.nz = nz;
-    pose.tx = ax;
-    pose.ty = ay;
-    pose.tz = az;
-    if (torusT < 0.08) {
-      pose.sx = 1;
-      pose.sy = 1;
-    }
-    pose.refined = 1;
-    return pose;
-  }
-
   function rebuildPoses() {
     var i;
     for (i = 0; i < cells.length; i++) {
       poseTop[i] = rawPose(cells[i], false);
       poseBot[i] = rawPose(cells[i], true);
-    }
-    if (foldAngle < 0.02 && torusT > 0.55 && torusT < 0.98) {
-      for (i = 0; i < cells.length; i++) {
-        refinePose(cells[i], false, poseTop[i]);
-        refinePose(cells[i], true, poseBot[i]);
-      }
     }
   }
 
@@ -767,7 +584,7 @@ import * as THREE from "./vendor/three.module.min.js";
   }
 
   function spokeHue(cell, second) {
-    return SPOKE_COLOR[second ? T.oppositeSpoke(cell.spoke) : cell.spoke];
+    return SPOKE_COLOR[cell.spoke];
   }
 
   function cellColor(cell, second) {
@@ -986,50 +803,12 @@ import * as THREE from "./vendor/three.module.min.js";
     return Math.max(distH, distW) * 1.06;
   }
 
-  function funnelCamera(tilt) {
-    var flatDist = fitDistance(38.2 / zoom);
-    var flatCam = new THREE.Vector3(-panX * 0.02 / zoom, panY * 0.02 / zoom, flatDist);
-    var bowlDist = fitDistance(70);
-    var bowlCam = new THREE.Vector3(bowlDist * 0.1, bowlDist * 0.22, bowlDist * 0.96);
-    var pos = new THREE.Vector3().lerpVectors(flatCam, bowlCam, smooth(tilt));
-    var look = new THREE.Vector3(0, -24 * tilt, -18 * tilt);
-    return { pos: pos, look: look };
-  }
-
   function updateCamera() {
-    var tiltNow = Math.max(viewTilt, openT) * (1 - smooth(Math.min(1, torusT / 0.82)));
-    var tilt = tiltNow;
-    camera.fov = 32 + 8 * tiltNow;
+    camera.fov = 32;
     camera.up.set(0, 1, 0);
     camera.near = 0.1;
     camera.updateProjectionMatrix();
     var flatDist = fitDistance(38.2 / zoom);
-    var torusHalf = TORUS_R + TORUS_TUBE + 1.8;
-    var torusDist = fitDistance(torusHalf);
-    if (insideT > 0.001 && torusT > 0.75) {
-      var outside = new THREE.Vector3(
-        Math.sin(0.62 + rotY * 0.2) * torusDist * 0.7,
-        Math.sin(0.78 + rotX * 0.12) * torusDist * 0.86,
-        Math.cos(0.7) * torusDist * 0.78
-      );
-      var mix = smooth(insideT);
-      var holePos = new THREE.Vector3(0, 0, 5.4);
-      var holeLook = new THREE.Vector3(0, 0, -6.5);
-      var pos = outside.clone().lerp(holePos, mix);
-      var look = new THREE.Vector3(0, 0, 0).lerp(holeLook, mix);
-      camera.position.copy(pos);
-      camera.up.set(0, 1, 0);
-      camera.lookAt(look);
-      camera.fov = 36 + 48 * mix;
-      camera.near = 0.08;
-      camera.updateProjectionMatrix();
-      if (insideLight) {
-        insideLight.intensity = 3.2 * mix;
-        insideLight.distance = 28;
-        insideLight.position.copy(camera.position);
-      }
-      return;
-    }
     if (insideLight) insideLight.intensity = 0;
     if (foldAngle > 0.001) {
       var foldDist = fitDistance(44 / zoom);
@@ -1043,37 +822,6 @@ import * as THREE from "./vendor/three.module.min.js";
         foldDist * (0.96 - 0.22 * swing)
       );
       camera.lookAt(-2 * swing, 0, 7 * swing);
-      return;
-    }
-    var funnel = funnelCamera(Math.max(tilt, torusT > 0.001 ? openT : 0));
-    if (showCentreThreads && torusT < 0.02) {
-      var threadCam = funnelCamera(1);
-      camera.fov = 40;
-      camera.updateProjectionMatrix();
-      camera.position.copy(threadCam.pos);
-      camera.lookAt(threadCam.look);
-      return;
-    }
-    if (torusT > 0.001) {
-      var bend = torusT;
-      var yaw = 0.58 + rotY * 0.28;
-      var elev = 0.72 + rotX * 0.14;
-      var torusCam = new THREE.Vector3(
-        Math.sin(yaw) * torusDist * 0.72,
-        Math.sin(elev) * torusDist * 0.9,
-        Math.cos(elev) * torusDist * 0.86
-      );
-      var leave = smooth(bend);
-      var camTarget = new THREE.Vector3().lerpVectors(funnel.pos, torusCam, leave);
-      camera.fov = 38;
-      camera.updateProjectionMatrix();
-      camera.position.copy(camTarget);
-      camera.lookAt(new THREE.Vector3().lerpVectors(funnel.look, new THREE.Vector3(0, 0, 0), leave));
-      return;
-    }
-    if (tilt > 0.001) {
-      camera.position.copy(funnel.pos);
-      camera.lookAt(funnel.look);
       return;
     }
     camera.position.set(-panX * 0.02 / zoom, panY * 0.02 / zoom, flatDist);
@@ -1096,6 +844,7 @@ import * as THREE from "./vendor/three.module.min.js";
     labelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     labelCtx.clearRect(0, 0, viewW, viewH);
     var show = (zoom > 1.18 && torusT < 0.25 && openT < 0.2) || insideT > 0.55;
+    if (surfaceActive() && !surf.inside) return;
     if (!show) return;
     labelCtx.textAlign = "center";
     labelCtx.textBaseline = "middle";
@@ -1164,9 +913,171 @@ import * as THREE from "./vendor/three.module.min.js";
     });
   }
 
+  function surfaceActive() {
+    return step >= 8;
+  }
+
+  function setSurfaceLights(on) {
+    if (!ambientLight) return;
+    if (on) {
+      ambientLight.color.set(0xffffff);
+      ambientLight.intensity = 1.1;
+      keyLight.intensity = 1.6;
+      keyLight.position.set(-10, -20, 40);
+      fillLight.intensity = 0;
+      underLight.intensity = 0;
+    } else {
+      ambientLight.color.set(0xfff6ea);
+      ambientLight.intensity = 0.86;
+      keyLight.intensity = 1.05;
+      keyLight.position.set(6, 10, 14);
+      fillLight.intensity = 0.28;
+      underLight.intensity = 0.55;
+    }
+  }
+
+  function viewSurface(el, yaw, dist, look, fov) {
+    var e = el * Math.PI / 180;
+    var w = yaw * Math.PI / 180;
+    var scale = camera.aspect < 1 ? 1 / camera.aspect : 1;
+    camera.fov = fov;
+    camera.near = 0.1;
+    camera.position.set(
+      Math.sin(w) * Math.cos(e) * dist * scale,
+      -Math.cos(w) * Math.cos(e) * dist * scale,
+      Math.sin(e) * dist * scale
+    );
+    camera.position.x += look[0];
+    camera.position.y += look[1];
+    camera.position.z += look[2];
+    camera.up.set(-Math.sin(w) * Math.sin(e), Math.cos(w) * Math.sin(e), Math.cos(e));
+    camera.lookAt(look[0], look[1], look[2]);
+    camera.updateProjectionMatrix();
+  }
+
+  function surfacePoint(cell, second) {
+    var x = second ? -cell._x : cell._x;
+    var p = surfaceFrame(x, cell._y, second, surf, 0).p;
+    return { x: p[0], y: p[1], z: p[2] };
+  }
+
+  function placeSurface() {
+    var i = 0;
+    var hideZero = new THREE.Matrix4().makeScale(0, 0, 0);
+    var closed = surf.close > 0.999;
+    var side = closed && !surf.inside ? THREE.FrontSide : THREE.DoubleSide;
+    surfUnder.material.side = side;
+    surfBody.material.side = side;
+    surfLit.material.side = side;
+    [false, true].forEach(function (second) {
+      cells.forEach(function (cell) {
+        var x = second ? -cell._x : cell._x;
+        var show = !second || surf.second;
+        var hide = !show || (second && cell.ring === 12 && surf.close > 0.97);
+        var f = surfaceFrame(x, cell._y, second, surf, 0);
+        if (hide) {
+          surfUnder.setMatrixAt(i, hideZero);
+          surfBody.setMatrixAt(i, hideZero);
+          surfLit.setMatrixAt(i, hideZero);
+        } else {
+          surfBasis.makeBasis(
+            new THREE.Vector3(f.X[0], f.X[1], f.X[2]),
+            new THREE.Vector3(f.Y[0], f.Y[1], f.Y[2]),
+            new THREE.Vector3(f.n[0], f.n[1], f.n[2])
+          ).setPosition(f.p[0], f.p[1], f.p[2]);
+          surfUnder.setMatrixAt(i, surfBasis);
+          surfBody.setMatrixAt(i, surfBasis);
+          if (cell.spoke < 0 || !spokeOn[cell.spoke]) surfLit.setMatrixAt(i, hideZero);
+          else surfLit.setMatrixAt(i, surfBasis);
+        }
+        var tint = x < -0.05 ? "#6b4a26" : x > 0.05 ? "#34465f" : "#5a5348";
+        surfBody.setColorAt(i, color.set(tint));
+        if (cell.spoke >= 0) surfLit.setColorAt(i, color.set(SPOKE_COLOR[cell.spoke]));
+        i += 1;
+      });
+    });
+    [surfUnder, surfBody, surfLit].forEach(function (mesh) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.visible = true;
+    });
+  }
+
+  function hideFlatMeshes() {
+    topLit.visible = false;
+    bottomLit.visible = false;
+    topFlat.visible = false;
+    bottomFlat.visible = false;
+    spokeMesh.visible = false;
+    bottomSpokeMesh.visible = false;
+    centreMesh.visible = false;
+    topShell.visible = false;
+    bottomShell.visible = false;
+    spokeLines.visible = false;
+    mirrorLine.visible = false;
+  }
+
+  function drawSurfaceThreads() {
+    var pairs = [];
+    if (showCentreThreads && threadReveal > 0) {
+      var j, k;
+      for (j = 0; j < 12; j++) {
+        if (j !== 7 && threadReveal < 0.34) continue;
+        if (j !== 7 && threadReveal < 0.34 + ((j + 1) / 12) * 0.66) continue;
+        for (k = 2; k <= 12; k += 4) {
+          var top = T.spokeCell(j, k);
+          if (top) pairs.push([surfacePoint(top, false), surfacePoint(top, true)]);
+        }
+      }
+    }
+    setLinePositions(centreThreadLines, pairs);
+    setLinePositions(threadLines, []);
+  }
+
+  function drawSurface() {
+    setSurfaceLights(true);
+    placeSurface();
+    hideFlatMeshes();
+    drawSurfaceThreads();
+    if (surf.inside) {
+      camera.fov = 86;
+      camera.near = 0.1;
+      camera.up.set(0, 0, 1);
+      camera.position.set(0, surfaceLerp(-27, -22, insideT), 0);
+      camera.lookAt(0, 0, 0);
+      camera.updateProjectionMatrix();
+    } else if (surf.close >= 1) {
+      viewSurface(surfEl + dragEl, surfYaw + dragYaw, surfDist, surfLook, surfFov);
+    } else if (step === 8) {
+      var tilt = surfaceSmooth(surfT / 0.4);
+      viewSurface(surfaceLerp(90, 27, tilt), 0, surfaceLerp(132, 142, tilt), [0, 0, 0], 34);
+    } else {
+      var bend = surfaceSmooth(surf.close);
+      viewSurface(surfaceLerp(27, 38, bend), surfaceLerp(0, 24, bend), surfaceLerp(142, 112, bend), [0, 0, 0], 34);
+    }
+    renderer.render(scene, camera);
+    drawLabels();
+    canvas.dataset.step = String(step);
+    canvas.dataset.open = surf.sink.toFixed(2);
+    canvas.dataset.torus = surf.close.toFixed(2);
+    canvas.dataset.inside = insideT.toFixed(2);
+    canvas.dataset.cam = [camera.position.x, camera.position.y, camera.position.z].map(function (n) { return n.toFixed(1); }).join(",");
+    needsDraw = false;
+  }
+
   function draw() {
     if (!webglOk) return;
     fitCanvas(false);
+    if (surfaceActive()) {
+      drawSurface();
+      return;
+    }
+    setSurfaceLights(false);
+    if (surfUnder) {
+      surfUnder.visible = false;
+      surfBody.visible = false;
+      surfLit.visible = false;
+    }
     rebuildPoses();
     updateCamera();
     var useFlat = insideT > 0.35;
@@ -1218,10 +1129,6 @@ import * as THREE from "./vendor/three.module.min.js";
       updateShell(topShell, false);
       if (bottomShell.visible) updateShell(bottomShell, true);
     }
-    tubeMesh.visible = torusT > 0.92 || insideT > 0.15;
-    tubeMesh.material.side = insideT > 0.2 ? THREE.BackSide : THREE.FrontSide;
-    tubeMesh.scale.setScalar(insideT > 0.2 ? 1.02 : 0.978);
-    if (tubeMesh.material) tubeMesh.material.color.set(insideT > 0.2 ? 0xc4924e : 0x6a4220);
     if (scene) {
       scene.traverse(function (obj) {
         if (obj.isAmbientLight) obj.intensity = insideT > 0.2 ? 1.9 : 0.86;
@@ -1491,41 +1398,68 @@ import * as THREE from "./vendor/three.module.min.js";
   function runOpen() {
     showSecond = true;
     allSpokes(true);
-    setStatus("The view tilts into 3D.");
-    animateValue(0, 1, reduceMotion ? 0 : 1400, function (v) { viewTilt = v; }, function () {
+    showMirror = false;
+    surf = { part: 0, sink: 0, close: 0, horn: 0, second: false, inside: false };
+    surfT = 0;
+    dragEl = 0;
+    dragYaw = 0;
+    setStatus("The view tilts, and the two stars part.");
+    animateValue(0, 1, reduceMotion ? 0 : 4500, function (v) {
+      surfT = v;
+      var tilt = surfaceSmooth(v / 0.4);
+      surf.part = tilt;
+      surf.sink = surfaceSmooth((v - 0.3) / 0.5);
+      surf.second = tilt > 0.02;
+      if (v < 0.4) setStatus("The view tilts, and the two stars part.");
+      else setStatus("The centre sinks into a funnel, and the second star shows underneath.");
+    }, function () {
       if (step !== 8) return;
-      setStatus("The centre sinks into a funnel, and a second star shows underneath with its spokes reversed.");
-      animateValue(0, 1, reduceMotion ? 0 : 3800, function (v) { openT = v; });
+      surfT = 1;
+      surf.part = 1;
+      surf.sink = 1;
+      surf.second = true;
+      setStatus("The centre has sunk into a funnel, and the second star is underneath.");
+      requestDraw();
     }, true);
   }
 
   function runTorus() {
     showSecond = true;
-    openT = 1;
+    showMirror = false;
+    surf = { part: 1, sink: 1, close: 0, horn: 0, second: true, inside: false };
+    surfT = 0;
+    threadReveal = 0;
     showCentreThreads = true;
-    torusT = 0;
-    setStatus("Threads join the same notes on the two stars.");
+    dragEl = 0;
+    dragYaw = 0;
+    setStatus("Honey fifths threads join the same notes on the two stars.");
     requestDraw();
-    later(function () {
+    animateValue(0, 1, reduceMotion ? 0 : 2500, function (v) {
+      threadReveal = v;
+      if (v < 0.34) setStatus("Honey fifths threads join the same notes on the two stars.");
+      else setStatus("The other threads join the same notes on the two stars.");
+    }, function () {
       if (step !== 9) return;
       showCentreThreads = false;
+      threadReveal = 0;
       setStatus("The two stars bend and join, at the rim and through the centre.");
       requestDraw();
-      animateValue(0, 1, reduceMotion ? 0 : 6000, function (v) {
-        torusT = v;
-        if (v < 0.34) setStatus("The rims of both stars curl toward each other.");
-        else if (v < 0.72) setStatus("The centres draw together and the surfaces join at the rim and through the centre.");
+      animateValue(0, 1, reduceMotion ? 0 : 5000, function (v) {
+        surf.close = v;
+        if (v < 0.45) setStatus("The rims of both stars curl toward each other.");
+        else if (v < 0.85) setStatus("The centres draw together and the surfaces join at the rim and through the centre.");
         else setStatus("The joined surfaces are settling into a torus.");
       }, function () {
         if (step !== 9) return;
-        showCentreThreads = false;
-        torusT = 1;
+        surf.close = 1;
+        surfEl = 38;
+        surfYaw = 24;
+        surfDist = 112;
         setStatus("The pair is a torus. Each spoke is one circle around the tube.");
         if (hintEl) hintEl.textContent = "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
         requestDraw();
       }, true);
-      if (hintEl) hintEl.textContent = "The two star surfaces are bending and joining, at the rim and through the centre.";
-    }, reduceMotion ? 0 : 2400);
+    }, true);
   }
 
   function runInside() {
@@ -1570,6 +1504,19 @@ import * as THREE from "./vendor/three.module.min.js";
     showSecond = step >= 8;
     openT = step >= 9 ? 1 : 0;
     torusT = step >= 10 ? 1 : 0;
+    dragEl = 0;
+    dragYaw = 0;
+    threadReveal = 0;
+    surfT = step >= 9 ? 1 : 0;
+    if (step >= 10) surf = { part: 1, sink: 1, close: 1, horn: 0, second: true, inside: false };
+    else if (step === 9) surf = { part: 1, sink: 1, close: 0, horn: 0, second: true, inside: false };
+    else if (step === 8) surf = { part: 0, sink: 0, close: 0, horn: 0, second: false, inside: false };
+    else surf = { part: 0, sink: 0, close: 0, horn: 0, second: false, inside: false };
+    if (step >= 9) {
+      surfEl = step >= 10 ? 38 : 27;
+      surfYaw = step >= 10 ? 24 : 0;
+      surfDist = step >= 10 ? 112 : 142;
+    }
     rotX = step >= 9 ? 0.95 : 0.55;
     rotY = 0.7;
     allSpokes(step === 0 || step === 1 || step === 2 || step >= 7);
@@ -1604,7 +1551,12 @@ import * as THREE from "./vendor/three.module.min.js";
       torusT = 1;
       openT = 1;
       showSecond = true;
-      runInside();
+      surf = { part: 1, sink: 1, close: 1, horn: 0, second: true, inside: false };
+      surfEl = 38;
+      surfYaw = 24;
+      surfDist = 112;
+      setStatus("The pair is a torus. Each spoke is one circle around the tube.");
+      requestDraw();
     }
   }
 
@@ -1760,7 +1712,7 @@ import * as THREE from "./vendor/three.module.min.js";
       if (list.length === 2) {
         dragMode = "pinch";
         lastPinch = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
-      } else if (torusT > 0.5 && insideT < 0.5) dragMode = "turn";
+      } else if (step >= 9 && surf.close > 0.98 && !surf.inside) dragMode = "turn";
       else if (zoom > 1.02) dragMode = "pan";
       else dragMode = "maybe";
     });
@@ -1778,9 +1730,9 @@ import * as THREE from "./vendor/three.module.min.js";
         return;
       }
       if (dragMode === "turn" && moved) {
-        rotY += (event.clientX - prev.x) * 0.01;
-        rotX += (event.clientY - prev.y) * 0.01;
-        rotX = Math.max(-1.1, Math.min(1.1, rotX));
+        dragYaw += (event.clientX - prev.x) * 0.35;
+        dragEl -= (event.clientY - prev.y) * 0.25;
+        dragEl = Math.max(-24, Math.min(40, dragEl));
         requestDraw();
         event.preventDefault();
         return;
