@@ -250,6 +250,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   var ambientLight = null;
   var labelCanvas = null;
   var labelCtx = null;
+  var fadeEl = null;
+  var surfaceLabels = [];
   var raycaster = new THREE.Raycaster();
   var pointerNdc = new THREE.Vector2();
   var dummy = new THREE.Object3D();
@@ -398,6 +400,10 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     labelCanvas.setAttribute("aria-hidden", "true");
     stage.appendChild(labelCanvas);
     labelCtx = labelCanvas.getContext("2d");
+    fadeEl = document.createElement("div");
+    fadeEl.setAttribute("aria-hidden", "true");
+    fadeEl.style.cssText = "position:absolute;inset:0;background:#070709;opacity:0;pointer-events:none;z-index:3";
+    stage.appendChild(fadeEl);
     canvas.addEventListener("webglcontextlost", function (event) {
       event.preventDefault();
       webglOk = false;
@@ -838,6 +844,49 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     };
   }
 
+  function drawInsideLabels() {
+    if (!labelCtx) return;
+    var dpr = viewDpr || 1;
+    labelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    labelCtx.clearRect(0, 0, viewW, viewH);
+    labelCtx.textAlign = "center";
+    labelCtx.textBaseline = "middle";
+    labelCtx.fillStyle = "#070709";
+    var i;
+    for (i = 0; i < surfaceLabels.length; i++) {
+      var item = surfaceLabels[i];
+      var v = new THREE.Vector3(item.p[0], item.p[1], item.p[2]).project(camera);
+      var e = new THREE.Vector3(item.p[0] + item.X[0] * 0.5, item.p[1] + item.X[1] * 0.5, item.p[2] + item.X[2] * 0.5).project(camera);
+      var e2 = new THREE.Vector3(item.p[0] + item.Y[0] * 0.5, item.p[1] + item.Y[1] * 0.5, item.p[2] + item.Y[2] * 0.5).project(camera);
+      var px = Math.min(
+        Math.hypot((e.x - v.x) * viewW / 2, (e.y - v.y) * viewH / 2),
+        Math.hypot((e2.x - v.x) * viewW / 2, (e2.y - v.y) * viewH / 2)
+      ) * 0.8;
+      if (v.z > 1 || px < 5.5) continue;
+      labelCtx.font = "700 " + Math.min(px, 40) + "px sans-serif";
+      labelCtx.fillText(item.name, (v.x + 1) * viewW / 2, (1 - v.y) * viewH / 2);
+    }
+  }
+
+  function fadeStage(to, ms, done) {
+    if (!fadeEl || reduceMotion || ms <= 0) {
+      if (fadeEl) fadeEl.style.opacity = String(to);
+      if (done) done();
+      return;
+    }
+    var token = animToken;
+    var from = Number(fadeEl.style.opacity || 0);
+    var t0 = performance.now();
+    function frame(now) {
+      if (token !== animToken) return;
+      var t = Math.min(1, (now - t0) / ms);
+      fadeEl.style.opacity = String(from + (to - from) * t);
+      if (t < 1) requestAnimationFrame(frame);
+      else if (done) done();
+    }
+    requestAnimationFrame(frame);
+  }
+
   function drawLabels() {
     if (!labelCtx) return;
     var dpr = viewDpr || 1;
@@ -966,6 +1015,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     var hideZero = new THREE.Matrix4().makeScale(0, 0, 0);
     var closed = surf.close > 0.999;
     var side = closed && !surf.inside ? THREE.FrontSide : THREE.DoubleSide;
+    surfaceLabels = [];
     surfUnder.material.side = side;
     surfBody.material.side = side;
     surfLit.material.side = side;
@@ -988,7 +1038,10 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
           surfUnder.setMatrixAt(i, surfBasis);
           surfBody.setMatrixAt(i, surfBasis);
           if (cell.spoke < 0 || !spokeOn[cell.spoke]) surfLit.setMatrixAt(i, hideZero);
-          else surfLit.setMatrixAt(i, surfBasis);
+          else {
+            surfLit.setMatrixAt(i, surfBasis);
+            if (surf.inside) surfaceLabels.push({ p: f.p, X: f.X, Y: f.Y, name: T.noteName(cell.pitch) });
+          }
         }
         var tint = x < -0.05 ? "#6b4a26" : x > 0.05 ? "#34465f" : "#5a5348";
         surfBody.setColorAt(i, color.set(tint));
@@ -1056,7 +1109,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       viewSurface(surfaceLerp(27, 38, bend), surfaceLerp(0, 24, bend), surfaceLerp(142, 112, bend), [0, 0, 0], 34);
     }
     renderer.render(scene, camera);
-    drawLabels();
+    if (surf.inside) drawInsideLabels();
+    else drawLabels();
     canvas.dataset.step = String(step);
     canvas.dataset.open = surf.sink.toFixed(2);
     canvas.dataset.torus = surf.close.toFixed(2);
@@ -1465,27 +1519,52 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   function runInside() {
     stayInside = false;
     if (stayBtn) stayBtn.hidden = false;
-    setStatus(STEP_COPY[10]);
-    if (hintEl) hintEl.textContent = "The camera is moving into the hole. Stay inside keeps this view.";
-    setStatus("The camera is moving into the hole, looking at the spoke circles.");
-    animateValue(0, 1, reduceMotion ? 0 : 1800, function (v) { insideT = v; }, function () {
+    surf = { part: 1, sink: 1, close: 1, horn: 0, second: true, inside: false };
+    insideT = 0;
+    surfEl = 38;
+    surfYaw = 24;
+    surfDist = 112;
+    setStatus("The view fades, then the camera moves inside the tube.");
+    if (hintEl) hintEl.textContent = "Stay inside keeps this view. Otherwise the camera comes back out.";
+    requestDraw();
+    fadeStage(1, reduceMotion ? 0 : 250, function () {
       if (step !== 10) return;
-      setStatus("Inside the hole. The spoke circles curve around the view, mirrored around D.");
-      if (hintEl) hintEl.textContent = "Stay inside keeps this view. Otherwise the camera comes back out.";
-      if (stayInside) return;
-      later(function () {
-        if (step !== 10 || stayInside) return;
-        leaveInside();
-      }, reduceMotion ? 0 : 7200);
+      surf.horn = 1;
+      surf.inside = true;
+      insideT = 0;
+      requestDraw();
+      fadeStage(0, reduceMotion ? 0 : 250, function () {
+        if (step !== 10) return;
+        setStatus("Inside the tube. The spoke circles curve around the view, mirrored around D.");
+        animateValue(0, 1, reduceMotion ? 0 : 6000, function (v) { insideT = v; }, function () {
+          if (step !== 10) return;
+          insideT = 1;
+          if (stayInside) return;
+          later(function () {
+            if (step !== 10 || stayInside) return;
+            leaveInside();
+          }, reduceMotion ? 0 : 2000);
+        }, true);
+      });
     });
   }
 
   function leaveInside() {
     if (stayBtn) stayBtn.hidden = true;
-    animateValue(insideT, 0, reduceMotion ? 0 : 1800, function (v) { insideT = v; }, function () {
+    fadeStage(1, reduceMotion ? 0 : 250, function () {
       if (step !== 10) return;
-      setStatus("Back outside the torus. Drag to turn it by hand.");
-      if (hintEl) hintEl.textContent = "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
+      surf.horn = 0;
+      surf.inside = false;
+      insideT = 0;
+      surfEl = 38;
+      surfYaw = 24;
+      surfDist = 112;
+      requestDraw();
+      fadeStage(0, reduceMotion ? 0 : 250, function () {
+        if (step !== 10) return;
+        setStatus("Back outside the torus. Drag to turn it by hand.");
+        if (hintEl) hintEl.textContent = "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
+      });
     });
   }
 
@@ -1499,6 +1578,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     foldAngle = 0;
     viewTilt = 0;
     insideT = 0;
+    if (fadeEl) fadeEl.style.opacity = "0";
     stayInside = false;
     if (stayBtn) stayBtn.hidden = true;
     showSecond = step >= 8;
@@ -1547,17 +1627,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     if (step === 7) revealPairs();
     if (step === 8) runOpen();
     if (step === 9) runTorus();
-    if (step === 10) {
-      torusT = 1;
-      openT = 1;
-      showSecond = true;
-      surf = { part: 1, sink: 1, close: 1, horn: 0, second: true, inside: false };
-      surfEl = 38;
-      surfYaw = 24;
-      surfDist = 112;
-      setStatus("The pair is a torus. Each spoke is one circle around the tube.");
-      requestDraw();
-    }
+    if (step === 10) runInside();
   }
 
   function stopPlay() {
