@@ -385,8 +385,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     scene.add(bottomShell);
     var surfCount = cells.length * 2;
     surfUnder = new THREE.InstancedMesh(
-      hexGeometry(1.04),
-      new THREE.MeshLambertMaterial({ color: 0x17110b, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }),
+      hexGeometry(1.14),
+      new THREE.MeshLambertMaterial({ color: 0x17110b, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 40 }),
       surfCount
     );
     surfBody = new THREE.InstancedMesh(
@@ -396,7 +396,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     );
     surfLit = new THREE.InstancedMesh(
       hexGeometry(0.9),
-      new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+      new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 }),
       surfCount
     );
     surfUnder.frustumCulled = false;
@@ -930,9 +930,10 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       depthWrite: false,
       depthTest: true,
       polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -6
+      polygonOffsetFactor: 0,
+      polygonOffsetUnits: -8
     });
+    mat.forceSinglePass = true;
     mat.toneMapped = false;
     mat.onBeforeCompile = function (shader) {
       shader.uniforms.atlas = { value: letterTexture };
@@ -947,19 +948,15 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
           "vec3 letterN = normalize(mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0));",
           "vec3 letterP = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;",
           "float letterFacing = dot(cameraPosition - letterP, normalize(mat3(modelMatrix) * letterN));",
-          "transformed.z += letterFacing < 0.0 ? -0.02 : 0.02;",
+          "transformed.z += letterFacing < 0.0 ? -0.06 : 0.06;",
           "#endif"
         ].join("\n")
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <project_vertex>",
-        "#include <project_vertex>\ngl_Position.z -= 0.002 * gl_Position.w;"
       );
       shader.fragmentShader = "uniform sampler2D atlas;\nvarying float vPitch;\nvarying vec2 vLetterUv;\n" + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <map_fragment>",
         [
-          "float glyph = vPitch;",
+          "float glyph = floor(vPitch + 0.5);",
           "float col = mod(glyph, 4.0);",
           "float row = floor(glyph / 4.0);",
           "vec2 local = vLetterUv;",
@@ -970,7 +967,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
         ].join("\n")
       );
     };
-    mat.customProgramCacheKey = function () { return "note-letter-atlas-lift"; };
+    mat.customProgramCacheKey = function () { return "note-letter-atlas-lift-2"; };
     var mesh = new THREE.InstancedMesh(geo, mat, count);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
@@ -1050,7 +1047,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     var w = yaw * Math.PI / 180;
     var scale = camera.aspect < 1 ? 1 / camera.aspect : 1;
     camera.fov = fov;
-    camera.near = 0.1;
+    camera.near = 20;
     camera.position.set(
       Math.sin(w) * Math.cos(e) * dist * scale,
       -Math.cos(w) * Math.cos(e) * dist * scale,
@@ -1073,8 +1070,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   function placeSurface() {
     var i = 0;
     var hideZero = new THREE.Matrix4().makeScale(0, 0, 0);
-    var closed = surf.close > 0.999;
-    var side = closed && !surf.inside ? THREE.FrontSide : THREE.DoubleSide;
+    var side = THREE.DoubleSide;
     surfUnder.material.side = side;
     surfBody.material.side = side;
     surfLit.material.side = side;
@@ -1100,10 +1096,10 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
             new THREE.Vector3(f.n[0], f.n[1], f.n[2])
           ).setPosition(f.p[0], f.p[1], f.p[2]);
           surfUnder.setMatrixAt(i, surfBasis);
-          surfBody.setMatrixAt(i, surfBasis);
           letterSurf.setMatrixAt(i, surfBasis);
-          if (cell.spoke < 0 || !spokeOn[cell.spoke]) surfLit.setMatrixAt(i, hideZero);
-          else surfLit.setMatrixAt(i, surfBasis);
+          var lit = cell.spoke >= 0 && spokeOn[cell.spoke];
+          surfBody.setMatrixAt(i, lit ? hideZero : surfBasis);
+          surfLit.setMatrixAt(i, lit ? surfBasis : hideZero);
         }
         letterSurf.setColorAt(i, color.set(letterInk(cell, second)));
         var tint = x < -0.05 ? "#6b4a26" : x > 0.05 ? "#34465f" : "#5a5348";
