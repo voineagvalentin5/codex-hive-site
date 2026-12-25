@@ -248,10 +248,14 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   var fillLight = null;
   var underLight = null;
   var ambientLight = null;
-  var labelCanvas = null;
-  var labelCtx = null;
   var fadeEl = null;
-  var surfaceLabels = [];
+  var letterTop = null;
+  var letterBottom = null;
+  var letterSurf = null;
+  var letterAtlas = null;
+  var letterTexture = null;
+  var letterMatrix = new THREE.Matrix4();
+  var hideLetter = new THREE.Matrix4().makeScale(0, 0, 0);
   var raycaster = new THREE.Raycaster();
   var pointerNdc = new THREE.Vector2();
   var dummy = new THREE.Object3D();
@@ -395,11 +399,21 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     scene.add(surfBody);
     scene.add(surfLit);
     surfBasis = new THREE.Matrix4();
-    labelCanvas = document.createElement("canvas");
-    labelCanvas.className = "nc-labels";
-    labelCanvas.setAttribute("aria-hidden", "true");
-    stage.appendChild(labelCanvas);
-    labelCtx = labelCanvas.getContext("2d");
+    buildLetterAtlas();
+    letterTop = makeLetterMesh(cells.length);
+    letterBottom = makeLetterMesh(cells.length);
+    letterSurf = makeLetterMesh(cells.length * 2);
+    letterBottom.visible = false;
+    letterSurf.visible = false;
+    scene.add(letterTop);
+    scene.add(letterBottom);
+    scene.add(letterSurf);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        buildLetterAtlas();
+        requestDraw();
+      });
+    }
     fadeEl = document.createElement("div");
     fadeEl.setAttribute("aria-hidden", "true");
     fadeEl.style.cssText = "position:absolute;inset:0;background:#070709;opacity:0;pointer-events:none;z-index:3";
@@ -421,12 +435,6 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     viewDpr = dpr;
     canvas.style.width = size.cssW + "px";
     canvas.style.height = size.cssH + "px";
-    if (labelCanvas) {
-      labelCanvas.style.width = size.cssW + "px";
-      labelCanvas.style.height = size.cssH + "px";
-      labelCanvas.width = Math.round(size.cssW * dpr);
-      labelCanvas.height = Math.round(size.cssH * dpr);
-    }
     if (renderer) {
       renderer.setPixelRatio(dpr);
       renderer.setSize(size.cssW, size.cssH, false);
@@ -834,38 +842,110 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     camera.lookAt(-panX * 0.02 / zoom, panY * 0.02 / zoom, 0);
   }
 
-  function projectLabel(pose) {
-    var v = new THREE.Vector3(pose.x, pose.y, pose.z).project(camera);
-    return {
-      x: (v.x * 0.5 + 0.5) * viewW,
-      y: (-v.y * 0.5 + 0.5) * viewH,
-      z: v.z,
-      visible: v.z < 1
-    };
+  function buildLetterAtlas() {
+    var cell = 128;
+    var cols = 4;
+    var rows = 3;
+    if (!letterAtlas) {
+      letterAtlas = document.createElement("canvas");
+      letterAtlas.width = cols * cell;
+      letterAtlas.height = rows * cell;
+    }
+    var ctx = letterAtlas.getContext("2d");
+    ctx.clearRect(0, 0, letterAtlas.width, letterAtlas.height);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "700 64px Inter, sans-serif";
+    var i;
+    for (i = 0; i < 12; i++) {
+      var name = T.noteName(i);
+      var col = i % cols;
+      var row = Math.floor(i / cols);
+      ctx.fillText(name, col * cell + cell / 2, row * cell + cell / 2 + 2);
+    }
+    if (!letterTexture) {
+      letterTexture = new THREE.CanvasTexture(letterAtlas);
+      letterTexture.generateMipmaps = true;
+      letterTexture.minFilter = THREE.LinearMipmapLinearFilter;
+      letterTexture.magFilter = THREE.LinearFilter;
+      letterTexture.anisotropy = renderer ? renderer.capabilities.getMaxAnisotropy() : 1;
+      letterTexture.colorSpace = THREE.SRGBColorSpace;
+    } else {
+      letterTexture.needsUpdate = true;
+    }
   }
 
-  function drawInsideLabels() {
-    if (!labelCtx) return;
-    var dpr = viewDpr || 1;
-    labelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    labelCtx.clearRect(0, 0, viewW, viewH);
-    labelCtx.textAlign = "center";
-    labelCtx.textBaseline = "middle";
-    labelCtx.fillStyle = "#070709";
+  function makeLetterMesh(count) {
+    var geo = new THREE.PlaneGeometry(1.25, 1.25);
+    var pitch = new Float32Array(count);
     var i;
-    for (i = 0; i < surfaceLabels.length; i++) {
-      var item = surfaceLabels[i];
-      var v = new THREE.Vector3(item.p[0], item.p[1], item.p[2]).project(camera);
-      var e = new THREE.Vector3(item.p[0] + item.X[0] * 0.5, item.p[1] + item.X[1] * 0.5, item.p[2] + item.X[2] * 0.5).project(camera);
-      var e2 = new THREE.Vector3(item.p[0] + item.Y[0] * 0.5, item.p[1] + item.Y[1] * 0.5, item.p[2] + item.Y[2] * 0.5).project(camera);
-      var px = Math.min(
-        Math.hypot((e.x - v.x) * viewW / 2, (e.y - v.y) * viewH / 2),
-        Math.hypot((e2.x - v.x) * viewW / 2, (e2.y - v.y) * viewH / 2)
-      ) * 0.8;
-      if (v.z > 1 || px < 5.5) continue;
-      labelCtx.font = "700 " + Math.min(px, 40) + "px sans-serif";
-      labelCtx.fillText(item.name, (v.x + 1) * viewW / 2, (1 - v.y) * viewH / 2);
+    for (i = 0; i < count; i++) pitch[i] = T.glyphIndex(cells[i % cells.length].pitch);
+    geo.setAttribute("pitchIndex", new THREE.InstancedBufferAttribute(pitch, 1));
+    var mat = new THREE.MeshBasicMaterial({
+      map: letterTexture,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -6
+    });
+    mat.toneMapped = false;
+    mat.onBeforeCompile = function (shader) {
+      shader.uniforms.atlas = { value: letterTexture };
+      shader.vertexShader = "attribute float pitchIndex;\nvarying float vPitch;\nvarying vec2 vLetterUv;\n" + shader.vertexShader;
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvPitch = pitchIndex;\nvLetterUv = uv;"
+      );
+      shader.fragmentShader = "uniform sampler2D atlas;\nvarying float vPitch;\nvarying vec2 vLetterUv;\n" + shader.fragmentShader;
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        [
+          "float glyph = vPitch;",
+          "float col = mod(glyph, 4.0);",
+          "float row = floor(glyph / 4.0);",
+          "vec2 local = vLetterUv;",
+          "if (!gl_FrontFacing) local.x = 1.0 - local.x;",
+          "vec2 atlasUv = vec2((col + local.x) / 4.0, 1.0 - (row + 1.0 - local.y) / 3.0);",
+          "vec4 glyphSample = texture2D(atlas, atlasUv);",
+          "diffuseColor.a *= glyphSample.a;"
+        ].join("\n")
+      );
+    };
+    mat.customProgramCacheKey = function () { return "note-letter-atlas"; };
+    var mesh = new THREE.InstancedMesh(geo, mat, count);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 6;
+    mesh.raycast = function () {};
+    return mesh;
+  }
+
+  function letterInk(cell, second) {
+    return glowColor(cell, second) ? "#070709" : "#efe3cc";
+  }
+
+  function placeFlatLetters(mesh, body, spokes, second) {
+    var i;
+    for (i = 0; i < cells.length; i++) {
+      var cell = cells[i];
+      if (cell.ring > grownRings) {
+        mesh.setMatrixAt(i, hideLetter);
+      } else if (glowColor(cell, second)) {
+        spokes.getMatrixAt(i, letterMatrix);
+        mesh.setMatrixAt(i, letterMatrix);
+      } else {
+        body.getMatrixAt(i, letterMatrix);
+        mesh.setMatrixAt(i, letterMatrix);
+      }
+      mesh.setColorAt(i, color.set(letterInk(cell, second)));
     }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.visible = true;
   }
 
   function fadeStage(to, ms, done) {
@@ -885,81 +965,6 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       else if (done) done();
     }
     requestAnimationFrame(frame);
-  }
-
-  function drawLabels() {
-    if (!labelCtx) return;
-    var dpr = viewDpr || 1;
-    labelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    labelCtx.clearRect(0, 0, viewW, viewH);
-    var show = (zoom > 1.18 && torusT < 0.25 && openT < 0.2) || insideT > 0.55;
-    if (surfaceActive() && !surf.inside) return;
-    if (!show) return;
-    labelCtx.textAlign = "center";
-    labelCtx.textBaseline = "middle";
-    var placed = [];
-    function paint(cell, second, p, fontPx) {
-      var name = T.noteName(cell.pitch);
-      labelCtx.font = "700 " + fontPx + "px Inter, sans-serif";
-      var tw = labelCtx.measureText(name).width;
-      labelCtx.fillStyle = "rgba(7,7,9,0.78)";
-      labelCtx.beginPath();
-      if (labelCtx.roundRect) labelCtx.roundRect(p.x - tw / 2 - 4, p.y - fontPx * 0.62, tw + 8, fontPx * 1.24, 5);
-      else labelCtx.rect(p.x - tw / 2 - 4, p.y - fontPx * 0.62, tw + 8, fontPx * 1.24);
-      labelCtx.fill();
-      labelCtx.lineWidth = 3;
-      labelCtx.strokeStyle = "#070709";
-      labelCtx.strokeText(name, p.x, p.y);
-      labelCtx.fillStyle = "#fffaf2";
-      labelCtx.fillText(name, p.x, p.y);
-    }
-    if (insideT > 0.55) {
-      var picks = [];
-      cells.forEach(function (cell) {
-        if (cell.ring > grownRings) return;
-        [false, true].forEach(function (second) {
-          var pose = cellPose(cell, second);
-          var p = projectLabel(pose);
-          if (!p.visible) return;
-          var distCam = Math.hypot(pose.x - camera.position.x, pose.y - camera.position.y, pose.z - camera.position.z);
-          if (cell.spoke < 0) return;
-          if (!p.visible) return;
-          var facing = pose.nx * (camera.position.x - pose.x) + pose.ny * (camera.position.y - pose.y) + pose.nz * (camera.position.z - pose.z);
-          if (facing < -0.35) return;
-          if (distCam > 14 || distCam < 1.2) return;
-          if (p.x < 18 || p.y < 16 || p.x > viewW - 18 || p.y > viewH - 16) return;
-          picks.push({ cell: cell, p: p, dist: distCam, second: second });
-        });
-      });
-      picks.sort(function (a, b) { return a.dist - b.dist; });
-      var kept = 0;
-      picks.forEach(function (item) {
-        if (kept >= 18) return;
-        var n;
-        for (n = 0; n < placed.length; n++) {
-          if (Math.hypot(placed[n].x - item.p.x, placed[n].y - item.p.y) < 26) return;
-        }
-        placed.push(item.p);
-        paint(item.cell, item.second, item.p, 16);
-        kept += 1;
-      });
-      return;
-    }
-    var fontPx = Math.max(11, Math.min(15, Math.round(8 + zoom * 1.6)));
-    var gap = Math.max(22, fontPx * 1.85);
-    cells.forEach(function (cell) {
-      if (cell.ring > grownRings || zoom < 1.18) return;
-      var pose = cellPose(cell, false);
-      var p = projectLabel(pose);
-      if (!p.visible) return;
-      if (p.x < 8 || p.y < 8 || p.x > viewW - 8 || p.y > viewH - 8) return;
-      var n;
-      for (n = 0; n < placed.length; n++) {
-        if (Math.hypot(placed[n].x - p.x, placed[n].y - p.y) < gap) return;
-      }
-      placed.push(p);
-      paint(cell, false, p, fontPx);
-    });
   }
 
   function surfaceActive() {
@@ -1015,7 +1020,6 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     var hideZero = new THREE.Matrix4().makeScale(0, 0, 0);
     var closed = surf.close > 0.999;
     var side = closed && !surf.inside ? THREE.FrontSide : THREE.DoubleSide;
-    surfaceLabels = [];
     surfUnder.material.side = side;
     surfBody.material.side = side;
     surfLit.material.side = side;
@@ -1029,6 +1033,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
           surfUnder.setMatrixAt(i, hideZero);
           surfBody.setMatrixAt(i, hideZero);
           surfLit.setMatrixAt(i, hideZero);
+          letterSurf.setMatrixAt(i, hideZero);
         } else {
           surfBasis.makeBasis(
             new THREE.Vector3(f.X[0], f.X[1], f.X[2]),
@@ -1037,19 +1042,18 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
           ).setPosition(f.p[0], f.p[1], f.p[2]);
           surfUnder.setMatrixAt(i, surfBasis);
           surfBody.setMatrixAt(i, surfBasis);
+          letterSurf.setMatrixAt(i, surfBasis);
           if (cell.spoke < 0 || !spokeOn[cell.spoke]) surfLit.setMatrixAt(i, hideZero);
-          else {
-            surfLit.setMatrixAt(i, surfBasis);
-            if (surf.inside) surfaceLabels.push({ p: f.p, X: f.X, Y: f.Y, name: T.noteName(cell.pitch) });
-          }
+          else surfLit.setMatrixAt(i, surfBasis);
         }
+        letterSurf.setColorAt(i, color.set(letterInk(cell, second)));
         var tint = x < -0.05 ? "#6b4a26" : x > 0.05 ? "#34465f" : "#5a5348";
         surfBody.setColorAt(i, color.set(tint));
         if (cell.spoke >= 0) surfLit.setColorAt(i, color.set(SPOKE_COLOR[cell.spoke]));
         i += 1;
       });
     });
-    [surfUnder, surfBody, surfLit].forEach(function (mesh) {
+    [surfUnder, surfBody, surfLit, letterSurf].forEach(function (mesh) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.visible = true;
@@ -1068,6 +1072,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     bottomShell.visible = false;
     spokeLines.visible = false;
     mirrorLine.visible = false;
+    if (letterTop) letterTop.visible = false;
+    if (letterBottom) letterBottom.visible = false;
   }
 
   function drawSurfaceThreads() {
@@ -1109,8 +1115,6 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       viewSurface(surfaceLerp(27, 38, bend), surfaceLerp(0, 24, bend), surfaceLerp(142, 112, bend), [0, 0, 0], 34);
     }
     renderer.render(scene, camera);
-    if (surf.inside) drawInsideLabels();
-    else drawLabels();
     canvas.dataset.step = String(step);
     canvas.dataset.open = surf.sink.toFixed(2);
     canvas.dataset.torus = surf.close.toFixed(2);
@@ -1131,6 +1135,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       surfUnder.visible = false;
       surfBody.visible = false;
       surfLit.visible = false;
+      if (letterSurf) letterSurf.visible = false;
     }
     rebuildPoses();
     updateCamera();
@@ -1142,6 +1147,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     bottomFlat.visible = false;
     placeMesh(topMesh, false, false);
     placeMesh(spokeMesh, true, false);
+    placeFlatLetters(letterTop, topMesh, spokeMesh, false);
     var showBottom = showSecond && (openT > 0.04 || viewTilt > 0.28 || torusT > 0.001);
     bottomMesh = useFlat ? bottomFlat : bottomLit;
     bottomMesh.visible = showBottom;
@@ -1149,7 +1155,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     if (showBottom) {
       placeMesh(bottomMesh, false, true);
       placeMesh(bottomSpokeMesh, true, true);
-    }
+      placeFlatLetters(letterBottom, bottomMesh, bottomSpokeMesh, true);
+    } else if (letterBottom) letterBottom.visible = false;
     centreMesh.visible = torusT < 0.15 && openT < 0.2;
     centreMesh.position.set(0, 0, 0.05);
     var solid = torusT > 0.78 && insideT < 0.15;
@@ -1220,7 +1227,6 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       mirrorLine.visible = true;
     } else mirrorLine.visible = false;
     renderer.render(scene, camera);
-    drawLabels();
     var label = selected ? T.noteSpoken(selected.pitch) : "D";
     canvas.setAttribute("aria-label", "Note star. Selected " + label + ". Use arrow keys to move, Enter to hear, plus and minus to zoom.");
     canvas.dataset.fold = foldAngle.toFixed(2);

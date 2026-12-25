@@ -40,6 +40,10 @@
     return NOTE_NAMES[mod(n, 12)];
   }
 
+  function glyphIndex(pitch) {
+    return mod(pitch, 12);
+  }
+
   function noteSpoken(n) {
     return NOTE_SPOKEN[mod(n, 12)];
   }
@@ -311,6 +315,7 @@
     NOTE_SPOKEN: NOTE_SPOKEN,
     mod: mod,
     noteName: noteName,
+    glyphIndex: glyphIndex,
     noteSpoken: noteSpoken,
     reflect: reflect,
     cellKey: cellKey,

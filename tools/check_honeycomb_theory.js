@@ -130,6 +130,17 @@ for (var i = 0; i < 144; i++) {
 }
 assert(rimMismatch > 0, "rim cells i and -i do not all share a note name");
 
+assert(typeof theory.glyphIndex === "function", "renderer glyph index is exported");
+cells.forEach(function (cell) {
+  var topIndex = theory.glyphIndex(cell.pitch);
+  var bottomIndex = theory.glyphIndex(cell.pitch);
+  assert(topIndex === theory.mod(cell.pitch, 12), "top cell " + cell.q + "," + cell.r + " glyph index");
+  assert(bottomIndex === topIndex, "second star cell " + cell.q + "," + cell.r + " uses the same glyph index");
+  assert(theory.NOTE_NAMES[topIndex] === theory.noteName(cell.pitch), "top cell glyph is " + theory.noteName(cell.pitch));
+  assert(theory.NOTE_NAMES[bottomIndex] === theory.noteName(cell.pitch), "second star glyph is " + theory.noteName(cell.pitch));
+});
+assert(cells.length === 936, "glyph check covers 936 cells on each star");
+
 if (failed) {
   console.error(failed + " failed, " + passed + " passed");
   process.exit(1);
