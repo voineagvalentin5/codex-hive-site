@@ -49,11 +49,16 @@
   margin-top:1rem;padding:.75rem;border-radius:22px;
   border:1px solid rgba(242,169,0,.22);
   background:radial-gradient(circle at 80% 0,rgba(242,169,0,.12),transparent 42%),#101114;
-  box-shadow:0 18px 40px rgba(0,0,0,.35)}
+  box-shadow:0 18px 40px rgba(0,0,0,.35);
+  display:flex;flex-direction:column}
 .nc-stage-toolbar{
   display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-bottom:.45rem}
-.nc-stepper,.nc-zoomer{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.nc-stepper,.nc-zoomer,.nc-mode{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
 .nc-btn.nc-compact{min-width:44px;padding:0 .7rem}
+.nc-numbers{margin:.15rem 0 .55rem}
+.nc-numbers .nc-row{margin:.35rem 0 0}
+.nc-numbers .nc-copy{margin:.45rem 0 0;max-width:none}
+.nc-numbers[hidden]{display:none}
 .nc-labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .nc-status{
   min-height:1.4rem;margin:.15rem 0 .55rem;color:var(--nc-honey);
@@ -155,12 +160,23 @@
   .nc-section h2{font-size:1.05rem}
   .nc-stage-card{margin-top:.4rem;padding:.45rem}
   .nc-stage-toolbar{gap:.3rem;margin-bottom:.3rem}
-  .nc-stepper,.nc-zoomer{flex-wrap:nowrap}
+  .nc-stepper,.nc-zoomer,.nc-mode{flex-wrap:nowrap}
   .nc-stage-toolbar{display:grid;grid-template-columns:1fr;gap:.3rem}
-  .nc-stepper,.nc-zoomer{display:flex}
+  .nc-stepper,.nc-zoomer,.nc-mode{display:flex}
+  .nc-numbers .nc-btn.nc-compact{min-width:44px;padding:0 .55rem}
   .nc-play-extra{display:none}
   .nc-status{margin:.1rem 0 .3rem;font-size:.82rem;min-height:2.2rem}
   .nc-btn,.nc-select,.nc-range{min-height:44px}
+  .nc-stage-card > .nc-stage-toolbar{order:1}
+  .nc-stage-card > .nc-status{order:2}
+  .nc-stage-card > .nc-stage{order:3}
+  .nc-stage-card > .nc-hint{order:4}
+  .nc-stage-card > .nc-numbers{order:5;margin:.35rem 0 .2rem}
+  .nc-stage-card > .nc-soundbar{order:6}
+  .nc-stage-card > .nc-legend{order:7}
+  .nc-numbers .nc-row{margin:.25rem 0 0;gap:.3rem}
+  .nc-numbers .nc-copy{margin:.3rem 0 0;font-size:.8rem;line-height:1.35}
+  .nc-hint{margin:.35rem 0 0;font-size:.78rem}
 }
 @media (min-width:768px){
   .nc-wrap{width:min(1120px,calc(100% - 3rem))}

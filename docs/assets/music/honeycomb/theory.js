@@ -307,6 +307,122 @@
     return tips;
   }
 
+  /* Clock number is the ring index mod 12, shown 1 to 12. Index 0 and the centre D read as 12. */
+  function clockNumber(index) {
+    var n = mod(index, 12);
+    return n === 0 ? 12 : n;
+  }
+
+  function cellClock(cell) {
+    if (!cell) return 12;
+    return clockNumber(cell.index);
+  }
+
+  /* Running count n = 6k(k-1) + i, with i = 1..12k and index 0 counted as 12k. Centre is outside the count. */
+  function ringCountIndex(cell) {
+    var span = 12 * cell.ring;
+    return cell.index === 0 ? span : cell.index;
+  }
+
+  function runningCount(cell) {
+    if (!cell) return 0;
+    return 6 * cell.ring * (cell.ring - 1) + ringCountIndex(cell);
+  }
+
+  function isPrime(n) {
+    var x = Math.floor(Number(n));
+    if (x < 2) return false;
+    if (x === 2 || x === 3) return true;
+    if (x % 2 === 0 || x % 3 === 0) return false;
+    var d;
+    for (d = 5; d * d <= x; d += 6) {
+      if (x % d === 0 || x % (d + 2) === 0) return false;
+    }
+    return true;
+  }
+
+  function primesUpTo(limit) {
+    var out = [];
+    var n;
+    for (n = 2; n <= limit; n++) {
+      if (isPrime(n)) out.push(n);
+    }
+    return out;
+  }
+
+  /* Powers of 2: tile label = 2^i mod 13, i = ring index mod 12. D and index 0 read as 1. */
+  function powerOfTwo(index) {
+    var i = mod(index, 12);
+    var value = 1;
+    var t;
+    for (t = 0; t < i; t++) value = (value * 2) % 13;
+    return value;
+  }
+
+  function cellPower(cell) {
+    if (!cell) return 1;
+    return powerOfTwo(cell.index);
+  }
+
+  function timesTableSpoke(n) {
+    var table = Math.floor(Number(n));
+    if (table === 12) return 0;
+    if (table >= 1 && table <= 11) return table;
+    return -1;
+  }
+
+  function crossSpokes() {
+    return [3, 6, 9, 0];
+  }
+
+  function powerSpokes() {
+    return [1, 5, 7, 11];
+  }
+
+  function spokeClock(j, k) {
+    return clockNumber(j * k);
+  }
+
+  function timesTableSequence(n) {
+    var spoke = timesTableSpoke(n);
+    var seq = [];
+    var k;
+    if (spoke < 0) return seq;
+    for (k = 1; k <= 12; k++) seq.push(spokeClock(spoke, k));
+    return seq;
+  }
+
+  function timesTablePeriod(n) {
+    var seq = timesTableSequence(n);
+    var p;
+    var i;
+    if (!seq.length) return 0;
+    for (p = 1; p <= 12; p++) {
+      if (12 % p !== 0) continue;
+      var ok = true;
+      for (i = 0; i < 12; i++) {
+        if (seq[i] !== seq[i % p]) ok = false;
+      }
+      if (ok) return p;
+    }
+    return 12;
+  }
+
+  function timesTableCaption(n) {
+    var table = Math.floor(Number(n));
+    var seq = timesTableSequence(table);
+    var period = timesTablePeriod(table);
+    if (table === 12) return "Times table 12 lights the line that is always 12.";
+    if (period > 0 && period < 12) {
+      return "Times table " + table + " lights the line that reads " + seq.slice(0, period).join(", ") + ", then repeats.";
+    }
+    return "Times table " + table + " lights the line that reads " + seq.join(", ") + ".";
+  }
+
+  function lineSum(a, b, k) {
+    return spokeClock(a, k) + spokeClock(b, k);
+  }
+
   return {
     RINGS: RINGS,
     DIRS: DIRS,
@@ -341,6 +457,22 @@
     oppositeSpoke: oppositeSpoke,
     midiForPitch: midiForPitch,
     freqForPitch: freqForPitch,
-    starTips: starTips
+    starTips: starTips,
+    clockNumber: clockNumber,
+    cellClock: cellClock,
+    ringCountIndex: ringCountIndex,
+    runningCount: runningCount,
+    isPrime: isPrime,
+    primesUpTo: primesUpTo,
+    powerOfTwo: powerOfTwo,
+    cellPower: cellPower,
+    timesTableSpoke: timesTableSpoke,
+    crossSpokes: crossSpokes,
+    powerSpokes: powerSpokes,
+    spokeClock: spokeClock,
+    timesTableSequence: timesTableSequence,
+    timesTablePeriod: timesTablePeriod,
+    timesTableCaption: timesTableCaption,
+    lineSum: lineSum
   };
 });
