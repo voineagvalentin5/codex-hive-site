@@ -1,89 +1,167 @@
-/* Note Comb theory — original Tonnetz helpers for the honeycomb page.
-   Pitch classes: C=0 … B=11. Lattice: pitch(q, r) = (7q + 4r) mod 12. */
+/* Note Comb theory — chromatic star rings.
+   Pitch classes: C=0 … B=11. The empty centre stands for D.
+   Flat-top hexes. Ring k winds the chromatic scale clockwise and starts on D. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.NoteCombTheory = factory();
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  var COLS = 12;
-  var ROWS = 6;
+  var RINGS = 12;
+  var SQRT3 = Math.sqrt(3);
   var NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
   var NOTE_SPOKEN = [
     "C", "C-sharp", "D", "E-flat", "E", "F", "F-sharp", "G", "A-flat", "A", "B-flat", "B"
   ];
-  var HEX_DIRS = [
-    [1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]
+  /* Clockwise from straight up on a flat-top grid. */
+  var DIRS = [
+    [0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]
   ];
-  var PATHS = {
-    fifth: { dq: 1, dr: 0, step: 7, label: "Fifths" },
-    majorThird: { dq: 0, dr: 1, step: 4, label: "Major thirds" },
-    minorThird: { dq: 1, dr: -1, step: 3, label: "Minor thirds" }
-  };
+  var SPOKES = [
+    { j: 0, name: "Octave", short: "Octave", pair: 0, step: 0 },
+    { j: 1, name: "Chromatic", short: "Semitone", pair: 11, step: 1 },
+    { j: 2, name: "Whole tones", short: "Whole tone", pair: 10, step: 2 },
+    { j: 3, name: "Minor thirds", short: "Minor third", pair: 9, step: 3 },
+    { j: 4, name: "Major thirds", short: "Major third", pair: 8, step: 4 },
+    { j: 5, name: "Fourths", short: "Fourth", pair: 7, step: 5 },
+    { j: 6, name: "Tritone", short: "Tritone", pair: 6, step: 6 },
+    { j: 7, name: "Fifths", short: "Fifth", pair: 5, step: 7 },
+    { j: 8, name: "Major thirds, other way", short: "Major third", pair: 4, step: 8 },
+    { j: 9, name: "Minor thirds, other way", short: "Minor third", pair: 3, step: 9 },
+    { j: 10, name: "Whole tones, other way", short: "Whole tone", pair: 2, step: 10 },
+    { j: 11, name: "Chromatic, other way", short: "Semitone", pair: 1, step: 11 }
+  ];
 
   function mod(n, m) {
     return ((n % m) + m) % m;
-  }
-
-  function pitchAt(q, r) {
-    return mod(7 * q + 4 * r, 12);
-  }
-
-  function wrapCoord(q, r) {
-    return { q: mod(q, COLS), r: mod(r, ROWS) };
-  }
-
-  function reflect(n) {
-    return mod(4 - n, 12);
   }
 
   function noteName(n) {
     return NOTE_NAMES[mod(n, 12)];
   }
 
+  function glyphIndex(pitch) {
+    return mod(pitch, 12);
+  }
+
   function noteSpoken(n) {
     return NOTE_SPOKEN[mod(n, 12)];
   }
 
-  function cellId(q, r) {
+  function reflect(n) {
+    return mod(4 - n, 12);
+  }
+
+  function cellKey(q, r) {
     return q + "," + r;
   }
 
-  function parseId(id) {
-    var parts = String(id).split(",");
-    return { q: Number(parts[0]), r: Number(parts[1]) };
+  function hexCenter(q, r, size) {
+    var s = size == null ? 1 : size;
+    return {
+      x: s * 1.5 * q,
+      y: s * SQRT3 * (r + q / 2)
+    };
   }
 
-  function neighbors(q, r, wrap) {
-    var out = [];
-    for (var i = 0; i < HEX_DIRS.length; i++) {
-      var nq = q + HEX_DIRS[i][0];
-      var nr = r + HEX_DIRS[i][1];
-      if (wrap) {
-        var w = wrapCoord(nq, nr);
-        out.push(w);
-      } else if (nq >= 0 && nq < COLS && nr >= 0 && nr < ROWS) {
-        out.push({ q: nq, r: nr });
+  function add(a, b, scale) {
+    var k = scale == null ? 1 : scale;
+    return { q: a.q + b[0] * k, r: a.r + b[1] * k };
+  }
+
+  function ringWalk(k) {
+    var cells = [];
+    var s;
+    for (s = 0; s < 6; s++) {
+      var start = { q: DIRS[s][0] * k, r: DIRS[s][1] * k };
+      var midDir = DIRS[(s + 1) % 6];
+      var end = { q: DIRS[(s + 1) % 6][0] * k, r: DIRS[(s + 1) % 6][1] * k };
+      var step;
+      var q = start.q;
+      var r = start.r;
+      for (step = 0; step < k; step++) {
+        cells.push({ q: q, r: r });
+        q += midDir[0];
+        r += midDir[1];
+      }
+      var back = DIRS[(s + 5) % 6];
+      /* From the tip k*(e_s + e_{s+1}) to k*e_{s+1} is k steps of -e_s. */
+      var tipQ = k * (DIRS[s][0] + DIRS[(s + 1) % 6][0]);
+      var tipR = k * (DIRS[s][1] + DIRS[(s + 1) % 6][1]);
+      q = tipQ;
+      r = tipR;
+      for (step = 0; step < k; step++) {
+        cells.push({ q: q, r: r });
+        q -= DIRS[s][0];
+        r -= DIRS[s][1];
+      }
+      if (q !== end.q || r !== end.r) {
+        throw new Error("ring walk missed the next corner");
       }
     }
-    return out;
+    return cells;
   }
 
-  function touches(a, b, wrap) {
-    var list = neighbors(a.q, a.r, wrap);
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].q === b.q && list[i].r === b.r) return true;
+  var starCache = null;
+  var byKey = null;
+  var byRingIndex = null;
+
+  function buildStar() {
+    if (starCache) return starCache;
+    var cells = [];
+    byKey = {};
+    byRingIndex = {};
+    var k;
+    for (k = 1; k <= RINGS; k++) {
+      var walk = ringWalk(k);
+      var i;
+      for (i = 0; i < walk.length; i++) {
+        var cell = {
+          q: walk[i].q,
+          r: walk[i].r,
+          ring: k,
+          index: i,
+          pitch: mod(2 + i, 12),
+          spoke: i % k === 0 ? i / k : -1
+        };
+        cells.push(cell);
+        byKey[cellKey(cell.q, cell.r)] = cell;
+        byRingIndex[k + ":" + i] = cell;
+      }
     }
-    return false;
+    starCache = cells;
+    return cells;
   }
 
-  function mutuallyTouching(cells, wrap) {
-    if (!cells || cells.length !== 3) return false;
-    return (
-      touches(cells[0], cells[1], wrap) &&
-      touches(cells[1], cells[2], wrap) &&
-      touches(cells[2], cells[0], wrap)
-    );
+  function starCells() {
+    return buildStar();
+  }
+
+  function cellAt(q, r) {
+    buildStar();
+    return byKey[cellKey(q, r)] || null;
+  }
+
+  function ringCell(k, i) {
+    buildStar();
+    var n = 12 * k;
+    return byRingIndex[k + ":" + mod(i, n)] || null;
+  }
+
+  function spokeCell(j, k) {
+    if (k < 1 || k > RINGS) return null;
+    return ringCell(k, j * k);
+  }
+
+  function mirrorCell(cell) {
+    if (!cell) return null;
+    var n = 12 * cell.ring;
+    return ringCell(cell.ring, n - cell.index);
+  }
+
+  function pitchAt(q, r) {
+    var cell = cellAt(q, r);
+    return cell ? cell.pitch : null;
   }
 
   function chordPitches(root, quality) {
@@ -96,82 +174,121 @@
     return noteName(root) + (quality === "minor" ? " minor" : " major");
   }
 
-  function allCells() {
-    var cells = [];
-    for (var r = 0; r < ROWS; r++) {
-      for (var q = 0; q < COLS; q++) {
-        cells.push({ q: q, r: r, pitch: pitchAt(q, r) });
-      }
+  function neighbors(q, r) {
+    var out = [];
+    var i;
+    for (i = 0; i < 6; i++) {
+      var cell = cellAt(q + DIRS[i][0], r + DIRS[i][1]);
+      if (cell) out.push(cell);
     }
-    return cells;
+    return out;
   }
 
-  function findChordCells(root, quality, wrap) {
-    var wanted = chordPitches(root, quality);
-    var cells = allCells();
-    var best = null;
-    var bestScore = Infinity;
-    var cq = (COLS - 1) / 2;
-    var cr = (ROWS - 1) / 2;
-
-    for (var i = 0; i < cells.length; i++) {
-      if (cells[i].pitch !== wanted[0]) continue;
-      var nbs = neighbors(cells[i].q, cells[i].r, wrap);
-      for (var a = 0; a < nbs.length; a++) {
-        if (pitchAt(nbs[a].q, nbs[a].r) !== wanted[1]) continue;
-        for (var b = 0; b < nbs.length; b++) {
-          if (a === b) continue;
-          if (pitchAt(nbs[b].q, nbs[b].r) !== wanted[2]) continue;
-          var trio = [
-            { q: cells[i].q, r: cells[i].r },
-            { q: nbs[a].q, r: nbs[a].r },
-            { q: nbs[b].q, r: nbs[b].r }
-          ];
-          if (!mutuallyTouching(trio, wrap)) continue;
-          var score = 0;
-          for (var t = 0; t < 3; t++) {
-            score += Math.abs(trio[t].q - cq) + Math.abs(trio[t].r - cr);
-          }
-          if (score < bestScore) {
-            bestScore = score;
-            best = trio;
-          }
+  function majorRowAt(k) {
+    var fifth = spokeCell(7, k);
+    if (!fifth) return null;
+    var nbs = neighbors(fifth.q, fifth.r);
+    var i;
+    for (i = 0; i < nbs.length; i++) {
+      var a = nbs[i];
+      var b = null;
+      var n;
+      for (n = 0; n < nbs.length; n++) {
+        if (nbs[n].q === fifth.q - (a.q - fifth.q) && nbs[n].r === fifth.r - (a.r - fifth.r)) {
+          b = nbs[n];
+          break;
         }
       }
+      if (!b) continue;
+      var rootPitch = mod(fifth.pitch - 7, 12);
+      var thirdPitch = mod(rootPitch + 4, 12);
+      var root = null;
+      var third = null;
+      if (a.pitch === rootPitch && b.pitch === thirdPitch) {
+        root = a;
+        third = b;
+      } else if (b.pitch === rootPitch && a.pitch === thirdPitch) {
+        root = b;
+        third = a;
+      }
+      if (!root) continue;
+      var spoke6 = spokeCell(6, k);
+      var towardSix = spoke6
+        ? Math.hypot(root.q - spoke6.q, root.r - spoke6.r) <= Math.hypot(third.q - spoke6.q, third.r - spoke6.r)
+        : true;
+      if (!towardSix) continue;
+      return {
+        ring: k,
+        root: root,
+        fifth: fifth,
+        third: third,
+        quality: "major",
+        rootPitch: root.pitch,
+        pitches: [root.pitch, third.pitch, fifth.pitch]
+      };
     }
-    return best;
+    return null;
   }
 
-  function stepFrom(q, r, pathKey, dir, wrap) {
-    var path = PATHS[pathKey];
-    if (!path) return null;
-    var nq = q + path.dq * dir;
-    var nr = r + path.dr * dir;
-    if (wrap) return wrapCoord(nq, nr);
-    if (nq < 0 || nq >= COLS || nr < 0 || nr >= ROWS) return null;
-    return { q: nq, r: nr };
+  function mirrorRow(row) {
+    if (!row) return null;
+    var root = mirrorCell(row.root);
+    var fifth = mirrorCell(row.fifth);
+    var third = mirrorCell(row.third);
+    return {
+      ring: row.ring,
+      root: root,
+      fifth: fifth,
+      third: third,
+      quality: "minor",
+      rootPitch: reflect(row.fifth.pitch),
+      pitches: [root.pitch, third.pitch, fifth.pitch],
+      fromMajor: row.rootPitch
+    };
   }
 
-  function torusJoinsMatch() {
-    var q;
-    var r;
-    for (r = 0; r < ROWS; r++) {
-      if (pitchAt(0, r) !== pitchAt(COLS, r)) return false;
-    }
-    for (q = 0; q < COLS; q++) {
-      if (pitchAt(q, 0) !== pitchAt(q, ROWS)) return false;
-    }
-    return true;
+  function majorRows() {
+    var rows = [];
+    var k;
+    for (k = 1; k < RINGS; k++) rows.push(majorRowAt(k));
+    return rows;
   }
 
-  function allNotesPresent() {
-    var seen = {};
-    var cells = allCells();
-    for (var i = 0; i < cells.length; i++) seen[cells[i].pitch] = true;
-    for (var n = 0; n < 12; n++) {
-      if (!seen[n]) return false;
+  function minorRows() {
+    return majorRows().map(mirrorRow);
+  }
+
+  function threadPairs() {
+    var pairs = [];
+    var k;
+    for (k = 1; k < RINGS; k++) {
+      var left = spokeCell(7, k);
+      var right = spokeCell(5, RINGS - k);
+      pairs.push({
+        fifths: left,
+        fourths: right,
+        pitch: left.pitch
+      });
     }
-    return true;
+    return pairs;
+  }
+
+  function cellsWithPitch(pitch) {
+    var want = mod(pitch, 12);
+    return starCells().filter(function (cell) { return cell.pitch === want; });
+  }
+
+  function findChordRows(root, quality) {
+    var rows = quality === "minor" ? minorRows() : majorRows();
+    return rows.filter(function (row) { return row && row.rootPitch === mod(root, 12); });
+  }
+
+  function torusNote(j, t) {
+    return mod(2 + j * t, 12);
+  }
+
+  function oppositeSpoke(j) {
+    return mod(12 - j, 12);
   }
 
   function midiForPitch(pitch, octave) {
@@ -180,36 +297,50 @@
   }
 
   function freqForPitch(pitch, octave) {
-    var midi = midiForPitch(pitch, octave);
-    return 440 * Math.pow(2, (midi - 69) / 12);
+    return 440 * Math.pow(2, (midiForPitch(pitch, octave) - 69) / 12);
+  }
+
+  function starTips() {
+    var tips = [];
+    var j;
+    for (j = 1; j < 12; j += 2) tips.push(spokeCell(j, RINGS));
+    return tips;
   }
 
   return {
-    COLS: COLS,
-    ROWS: ROWS,
+    RINGS: RINGS,
+    DIRS: DIRS,
+    SPOKES: SPOKES,
     NOTE_NAMES: NOTE_NAMES,
     NOTE_SPOKEN: NOTE_SPOKEN,
-    HEX_DIRS: HEX_DIRS,
-    PATHS: PATHS,
     mod: mod,
-    pitchAt: pitchAt,
-    wrapCoord: wrapCoord,
-    reflect: reflect,
     noteName: noteName,
+    glyphIndex: glyphIndex,
     noteSpoken: noteSpoken,
-    cellId: cellId,
-    parseId: parseId,
-    neighbors: neighbors,
-    touches: touches,
-    mutuallyTouching: mutuallyTouching,
+    reflect: reflect,
+    cellKey: cellKey,
+    hexCenter: hexCenter,
+    ringWalk: ringWalk,
+    starCells: starCells,
+    cellAt: cellAt,
+    ringCell: ringCell,
+    spokeCell: spokeCell,
+    mirrorCell: mirrorCell,
+    pitchAt: pitchAt,
     chordPitches: chordPitches,
     chordName: chordName,
-    allCells: allCells,
-    findChordCells: findChordCells,
-    stepFrom: stepFrom,
-    torusJoinsMatch: torusJoinsMatch,
-    allNotesPresent: allNotesPresent,
+    neighbors: neighbors,
+    majorRowAt: majorRowAt,
+    mirrorRow: mirrorRow,
+    majorRows: majorRows,
+    minorRows: minorRows,
+    threadPairs: threadPairs,
+    cellsWithPitch: cellsWithPitch,
+    findChordRows: findChordRows,
+    torusNote: torusNote,
+    oppositeSpoke: oppositeSpoke,
     midiForPitch: midiForPitch,
-    freqForPitch: freqForPitch
+    freqForPitch: freqForPitch,
+    starTips: starTips
   };
 });

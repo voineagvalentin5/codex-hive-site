@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Note Comb | Codex Hive Labs</title><meta name="description" content="A playable honeycomb of musical notes. Tap a cell to hear it, light a chord, mirror it, and fold the honeycomb into a donut."><meta property="og:site_name" content="Codex Hive Labs"><meta property="og:title" content="Note Comb | Codex Hive Labs"><meta property="og:description" content="A playable honeycomb of musical notes. Tap a cell to hear it, light a chord, mirror it, and fold the honeycomb into a donut."><meta property="og:type" content="website"><meta property="og:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><meta property="og:locale" content="en_US"><meta property="og:url" content="https://codex-hive.com/music/honeycomb/"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Note Comb | Codex Hive Labs"><meta name="twitter:description" content="A playable honeycomb of musical notes. Tap a cell to hear it, light a chord, mirror it, and fold the honeycomb into a donut."><meta name="twitter:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><link rel="canonical" href="https://codex-hive.com/music/honeycomb/"><link rel="icon" href="/assets/logo-header.png"><meta name="theme-color" content="#101114"><script>document.documentElement.classList.add("js");try{if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("motion-ok")}catch(e){}</script><link rel="stylesheet" href="/assets/cohesion/cohesion.css?v=20261222"><link rel="stylesheet" href="/assets/hub/hub.css?v=5"><link rel="preload" href="/assets/music/fonts/InterDisplay-Bold.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/music/honeycomb/honeycomb.css?v=8"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Note Comb | Codex Hive Labs</title><meta name="description" content="A playable star of musical notes. Tap a cell to hear it, light a chord, mirror it, and follow the fold into a torus."><meta property="og:site_name" content="Codex Hive Labs"><meta property="og:title" content="Note Comb | Codex Hive Labs"><meta property="og:description" content="A playable star of musical notes. Tap a cell to hear it, light a chord, mirror it, and follow the fold into a torus."><meta property="og:type" content="website"><meta property="og:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><meta property="og:locale" content="en_US"><meta property="og:url" content="https://codex-hive.com/music/honeycomb/"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Note Comb | Codex Hive Labs"><meta name="twitter:description" content="A playable star of musical notes. Tap a cell to hear it, light a chord, mirror it, and follow the fold into a torus."><meta name="twitter:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><link rel="canonical" href="https://codex-hive.com/music/honeycomb/"><link rel="icon" href="/assets/logo-header.png"><meta name="theme-color" content="#101114"><script>document.documentElement.classList.add("js");try{if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("motion-ok")}catch(e){}</script><link rel="stylesheet" href="/assets/cohesion/cohesion.css?v=20261222"><link rel="stylesheet" href="/assets/hub/hub.css?v=5"><link rel="preload" href="/assets/music/fonts/InterDisplay-Bold.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/music/honeycomb/honeycomb.css?v=43"></head>
 <body class="hub-compact nc-page">
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="progress" aria-hidden="true"><span></span></div>
@@ -65,29 +65,49 @@
     <a class="nc-back" href="/music/">Back to Hive Buzz Records</a>
     <p class="nc-kicker">Hive music map</p>
     <h1>Note Comb</h1>
-    <p class="nc-lead">A honeycomb of musical notes you can tap, hear, mirror, and fold into a donut. Musicians and mathematicians have long mapped notes this way.</p>
+    <p class="nc-lead">A six-pointed star of notes you can tap, hear, mirror, and fold.</p>
   </div>
 
   <section class="nc-wrap nc-section" aria-labelledby="play-title">
-    <h2 id="play-title">Play the honeycomb</h2>
+    <h2 id="play-title">Play the star</h2>
     <div class="nc-stage-card">
       <div class="nc-stage-toolbar">
+        <button class="nc-btn is-primary" id="nc-start" type="button">Start the play-through</button>
+        <div class="nc-stepper">
+          <button class="nc-btn nc-compact" id="nc-back" type="button">Back</button>
+          <button class="nc-btn nc-compact" id="nc-pause" type="button">Pause</button>
+          <button class="nc-btn nc-compact" id="nc-next" type="button">Next</button>
+          <button class="nc-btn nc-compact nc-play-extra" id="nc-play" type="button">Play</button>
+        </div>
+        <div class="nc-zoomer">
+          <button class="nc-btn nc-compact" id="nc-zoom-in" type="button" aria-label="Zoom in">+</button>
+          <button class="nc-btn nc-compact" id="nc-zoom-out" type="button" aria-label="Zoom out">−</button>
+          <button class="nc-btn nc-compact" id="nc-zoom-reset" type="button">Whole star</button>
+          <button class="nc-btn nc-compact" id="nc-stay" type="button" hidden>Stay inside</button>
+        </div>
+      </div>
+      <p class="nc-status" id="nc-status" role="status" aria-live="polite">The whole star is in view, with every spoke lit. Tap a cell to hear it.</p>
+      <div class="nc-stage" id="nc-stage">
+        <canvas class="nc-canvas nc-js-only" id="nc-canvas" aria-label="Six-pointed star of musical notes"></canvas>
+        <div class="nc-fallback" id="nc-fallback" hidden>
+          <p>The star needs drawing support. The centre stands for D, and the spokes are listed here.</p>
+        </div>
+      </div>
+      <p class="nc-hint" id="nc-hint">The whole star is in view. Each hexagon carries its note name. Tap a cell to hear it. Page scrolling still works.</p>
+      <div class="nc-stage-toolbar nc-soundbar">
         <label class="nc-vol" for="nc-volume">Volume
           <input class="nc-range" id="nc-volume" type="range" min="0" max="1" step="0.05" value="0.7">
         </label>
         <button class="nc-btn" id="nc-mute" type="button" aria-pressed="false">Mute</button>
       </div>
-      <p class="nc-status" id="nc-status" role="status" aria-live="polite">Tap a honeycomb cell to hear its note. Sound starts after you tap.</p>
-      <div class="nc-stage" id="nc-stage">
-        <svg class="nc-svg nc-js-only" id="nc-svg" role="group" aria-label="Honeycomb of musical notes"></svg>
-        <canvas class="nc-canvas nc-js-only" id="nc-canvas" hidden aria-label="Folded note donut. Drag to turn. Tap a cell to hear it."></canvas>
-      </div>
-      <p class="nc-hint" id="nc-hint">Tap a cell to hear its note. On a narrow screen, swipe the honeycomb sideways. Page scrolling still works.</p>
-      <div class="nc-legend" aria-hidden="true">
-        <span><i class="nc-swatch axis"></i> Dashed white cells sit on the D / A-flat mirror line</span>
-        <span><i class="nc-swatch fifth"></i> Honey lines: fifths</span>
-        <span><i class="nc-swatch major"></i> White lines: major thirds</span>
-        <span><i class="nc-swatch minor"></i> Amber lines: minor thirds</span>
+      <div class="nc-legend">
+        <span><i class="nc-swatch fifth"></i> Solid swatch, honey cells: fifths</span>
+        <span><i class="nc-swatch fourth"></i> Dashed swatch, blue cells: fourths</span>
+        <span><i class="nc-swatch major"></i> Long-dash swatch, green cells: major thirds</span>
+        <span><i class="nc-swatch minor"></i> Dotted swatch, violet cells: minor thirds</span>
+        <span><i class="nc-swatch whole"></i> Dash-dot swatch, orange cells: whole tones</span>
+        <span><i class="nc-swatch semi"></i> Short-dash swatch, teal cells: chromatic steps</span>
+        <span><i class="nc-swatch axis"></i> Solid white swatch: octave and tritone on the mirror line</span>
       </div>
     </div>
 
@@ -110,14 +130,19 @@
         <div class="nc-row">
           <button class="nc-btn" id="nc-mirror" type="button">Mirror across D / A-flat</button>
         </div>
-        <p class="nc-copy">A major chord becomes a minor chord. D and A-flat stay where they are.</p>
+        <p class="nc-copy">The mirror is the vertical line through the centre. A major chord becomes a minor chord. D and A-flat stay on that line.</p>
       </div>
       <div class="nc-group">
-        <h2>Paths</h2>
+        <h2>Spokes</h2>
         <div class="nc-row">
-          <button class="nc-btn" type="button" data-path="fifth" aria-pressed="false">Fifths</button>
-          <button class="nc-btn" type="button" data-path="majorThird" aria-pressed="false">Major thirds</button>
-          <button class="nc-btn" type="button" data-path="minorThird" aria-pressed="false">Minor thirds</button>
+          <button class="nc-btn" type="button" data-spoke="7" aria-pressed="true">Fifths</button>
+          <button class="nc-btn" type="button" data-spoke="5" aria-pressed="true">Fourths</button>
+          <button class="nc-btn" type="button" data-spoke="4" aria-pressed="true">Major thirds</button>
+          <button class="nc-btn" type="button" data-spoke="3" aria-pressed="true">Minor thirds</button>
+          <button class="nc-btn" type="button" data-spoke="1" aria-pressed="true">Chromatic</button>
+          <button class="nc-btn" type="button" data-spoke="2" aria-pressed="true">Whole tones</button>
+          <button class="nc-btn" type="button" data-spoke="0" aria-pressed="true">Octave</button>
+          <button class="nc-btn" type="button" data-spoke="6" aria-pressed="true">Tritone</button>
           <button class="nc-btn" id="nc-walk" type="button">Hear next step</button>
         </div>
       </div>
@@ -126,37 +151,33 @@
         <div class="nc-row">
           <button class="nc-btn" id="nc-fold" type="button" aria-pressed="false">Fold into a donut</button>
         </div>
-        <p class="nc-copy">The left edge meets the right edge, and the top meets the bottom, because those edges hold the same notes.</p>
+        <p class="nc-copy">Two stars can close into a torus. The spokes match where they meet. Cells between the spokes generally do not.</p>
       </div>
     </div>
     <noscript>
-      <p class="nc-copy">This honeycomb needs JavaScript to play notes, light chords, and fold. The short explanations below still describe the map.</p>
+      <p class="nc-copy">This star needs JavaScript to play notes, light chords, and fold. The short explanations below still describe the map.</p>
     </noscript>
   </section>
 
   <section class="nc-wrap nc-explain" aria-labelledby="learn-title">
     <h2 id="learn-title">How to read the Note Comb</h2>
     <article>
-      <h2>Notes in a honeycomb</h2>
-      <p class="nc-copy">Each cell is one note name, such as C or G. The same name shows up more than once, the way the same letter can appear in more than one honeycomb cell. Tap a cell to hear a soft tone. Sound waits until you tap, and you can turn the volume down or mute it.</p>
+      <h2>Notes in a star</h2>
+      <p class="nc-copy">The centre is empty and stands for D. Around it, each ring adds the chromatic scale in order, starting on D straight above the centre. Twelve rings make 936 note cells. Tap a cell to hear it. Zoom in when the letters are too small to read.</p>
     </article>
     <article>
-      <h2>Chords are three touching cells</h2>
-      <p class="nc-copy">A chord is three notes played together. On this map, those three notes sit in three cells that all touch, like a tiny triangle of honeycomb. Choose a chord and the three cells light up while you hear them.</p>
+      <h2>Chords and the mirror</h2>
+      <p class="nc-copy">Along the fifths spoke, a major chord is a straight row of three cells: the root, the fifth on the spoke, and the third. The first row is D major. Choose any chord and every cell with those notes lights up. Where a row exists, one row is brighter. The vertical mirror turns those major rows into minor rows on the fourths spoke.</p>
     </article>
     <article>
-      <h2>The mirror line</h2>
-      <p class="nc-copy">D and A-flat sit on a mirror line, marked with dashed white edges. Mirror flips the selected note or chord across that line and plays what you get. Flip a major chord and it becomes a minor chord. Flip twice and you are back where you started.</p>
+      <h2>Spokes</h2>
+      <p class="nc-copy">Each spoke rises by the same step on every ring. Fifths and fourths are mirror images, and so are the other pairs. Odd spokes end on the star tips. Even spokes end in the notches. Every spoke ends on D at the outer ring. Turn a spoke off, or use Hear next step to walk it one note at a time.</p>
     </article>
     <article>
-      <h2>Three kinds of steps</h2>
-      <p class="nc-copy">You can draw the paths that musicians use as steps. A fifth is a strong skip, like C to G. A major third and a minor third are smaller skips. Turn a path on, then use Hear next step to walk it one note at a time.</p>
+      <h2>Closing into a torus</h2>
+      <p class="nc-copy">A second star can sit under the first, with every spoke running the other way. The centres can close and the pair can be drawn as a torus, with each spoke as one circle around the tube. The spokes match in note name where the two stars meet. The cells between the spokes generally do not. This is one way of arranging notes that can be closed into a torus.</p>
     </article>
-    <article>
-      <h2>Folding into a donut</h2>
-      <p class="nc-copy">If you curl the honeycomb so matching edges meet, it becomes a donut shape called a torus. Drag to turn it. Notes stay tappable. Unfold when you want the flat honeycomb again. This is a teaching map of a well-known musical pattern.</p>
-    </article>
-    <p class="nc-note">Note Comb is an original Codex Hive Labs page. It uses ordinary music-theory names and intervals.</p>
+    <p class="nc-note">The star arrangement and its fold are after classical guitarist Áureo Puerta Carreño. Note Comb is an original Codex Hive Labs page and uses ordinary music-theory names.</p>
   </section>
 </main>
 
@@ -190,7 +211,7 @@
   </div>
 </footer>
 <script src="/assets/cohesion/cohesion.js?v=20261222" defer></script>
-<script src="/assets/music/honeycomb/theory.js?v=4" defer></script>
-<script src="/assets/music/honeycomb/honeycomb.js?v=12" defer></script>
+<script src="/assets/music/honeycomb/theory.js?v=9" defer></script>
+<script type="module" src="/assets/music/honeycomb/honeycomb.js?v=122"></script>
 </body>
 </html>
