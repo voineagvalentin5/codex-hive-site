@@ -817,17 +817,17 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     var flatDist = fitDistance(38.2 / zoom);
     if (insideLight) insideLight.intensity = 0;
     if (foldAngle > 0.001) {
-      var foldDist = fitDistance(44 / zoom);
+      var foldDist = fitDistance(45 / zoom);
       var swing = Math.sin(Math.min(foldAngle, Math.PI));
-      camera.fov = 34;
+      camera.fov = 32;
       camera.up.set(0, 1, 0);
       camera.updateProjectionMatrix();
       camera.position.set(
-        -foldDist * (0.08 + 0.58 * swing),
-        foldDist * (0.16 + 0.22 * swing),
-        foldDist * (0.96 - 0.22 * swing)
+        -foldDist * (0.06 + 0.30 * swing),
+        foldDist * (0.08 + 0.10 * swing),
+        foldDist * (0.99 - 0.08 * swing)
       );
-      camera.lookAt(-2 * swing, 0, 7 * swing);
+      camera.lookAt(-2.2 * swing, 0, 1.6 * swing);
       return;
     }
     camera.position.set(-panX * 0.02 / zoom, panY * 0.02 / zoom, flatDist);
@@ -1433,19 +1433,19 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     foldAngle = 0;
     requestDraw();
     setStatus("The fifths half turns over the mirror.");
-    animateValue(0, Math.PI, reduceMotion ? 0 : 6400, function (v) { foldAngle = v; }, function () {
+    animateValue(0, Math.PI, reduceMotion ? 0 : 2600, function (v) { foldAngle = v; }, function () {
       if (step !== 4) return;
       setStatus("The fifths now lie on the other side of the mirror.");
       later(function () {
         if (step !== 4) return;
         setStatus("The star opens flat again.");
-        animateValue(Math.PI, 0, reduceMotion ? 0 : 2800, function (v) { foldAngle = v; }, function () {
+        animateValue(Math.PI, 0, reduceMotion ? 0 : 1800, function (v) { foldAngle = v; }, function () {
           if (step !== 4) return;
           spokeOn[5] = true;
           requestDraw();
           setStatus("The fourths spoke is the reflection of the fifths, lit in blue beside the honey fifths.");
         }, true);
-      }, reduceMotion ? 0 : 500);
+      }, reduceMotion ? 0 : 600);
     }, true);
   }
 
@@ -1641,12 +1641,12 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     if (reduceMotion) return 1800;
     if (step === 1) return 5200;
     if (step === 3) return 5200;
-    if (step === 4) return 16800;
+    if (step === 4) return 5600;
     if (step === 5) return 24600;
     if (step === 7) return 7000;
-    if (step === 8) return 8600;
-    if (step === 9) return 13200;
-    if (step === 10) return 14200;
+    if (step === 8) return 5000;
+    if (step === 9) return 8200;
+    if (step === 10) return 9800;
     return 4800;
   }
 
