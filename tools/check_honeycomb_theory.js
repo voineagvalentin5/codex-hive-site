@@ -205,6 +205,20 @@ for (j = 1; j <= 12; j++) {
     reading.push(shown);
   }
   if (j === 3) assert(reading.join(" ") === "3 6 9 12 3 6 9 12 3 6 9 12", "spoke 3 reads 3, 6, 9, 12 and repeats");
+  if (j === 5) assert(reading.join(" ") === "5 10 3 8 1 6 11 4 9 2 7 12", "times table 5 reads the full 12-step line");
+  if (j === 12) assert(reading.join(" ") === "12 12 12 12 12 12 12 12 12 12 12 12", "times table 12 is always 12");
+  assert(theory.timesTableSequence(j).join(" ") === reading.join(" "), "times table " + j + " sequence matches spoke clocks");
+  var caption = theory.timesTableCaption(j);
+  if (j === 3) assert(caption === "Times table 3 lights the line that reads 3, 6, 9, 12, then repeats.", "times table 3 caption");
+  else if (j === 5) assert(caption === "Times table 5 lights the line that reads 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7, 12.", "times table 5 caption");
+  else if (j === 12) assert(caption === "Times table 12 lights the line that is always 12.", "times table 12 caption");
+  else if (theory.timesTablePeriod(j) < 12) {
+    assert(caption.indexOf("then repeats") !== -1, "times table " + j + " caption names the repeating cycle");
+    assert(caption.indexOf(theory.timesTableSequence(j).slice(0, theory.timesTablePeriod(j)).join(", ")) !== -1, "times table " + j + " caption uses the generated cycle");
+  } else {
+    assert(caption === "Times table " + j + " lights the line that reads " + reading.join(", ") + ".", "times table " + j + " caption lists all 12 readings");
+  }
+  assert(caption.indexOf("and repeats") === -1 || j === 3, "times table " + j + " caption does not claim a short repeat unless the line cycles");
 }
 
 assert(sameSet(theory.crossSpokes(), [0, 3, 6, 9]), "3 · 6 · 9 lights spokes 3, 6, 9 and 12");
@@ -245,6 +259,19 @@ theory.powerSpokes().forEach(function (line) {
     assert(!!seen[nCount], "line " + line + " passes through power " + nCount);
   }
 });
+
+assert(!theory.isPrime(1), "1 is not prime");
+assert(theory.cellClock(counts[1]) === 1, "running count 1 sits at clock 1");
+
+for (j = 0; j < 12; j++) {
+  var pair = theory.oppositeSpoke(j);
+  for (k = 1; k <= 12; k++) {
+    var sum = theory.lineSum(j, pair, k);
+    assert(sum === 12 || sum === 24, "line " + (j === 0 ? 12 : j) + " and line " + (pair === 0 ? 12 : pair) + " add to 12 or 24 on ring " + k);
+  }
+}
+assert(theory.lineSum(5, 7, 1) === 12, "line 5 and line 7 add to 12 on ring 1");
+assert(theory.lineSum(5, 7, 12) === 24, "line 5 and line 7 add to 24 on ring 12");
 
 if (failed) {
   console.error(failed + " failed, " + passed + " passed");

@@ -383,6 +383,46 @@
     return clockNumber(j * k);
   }
 
+  function timesTableSequence(n) {
+    var spoke = timesTableSpoke(n);
+    var seq = [];
+    var k;
+    if (spoke < 0) return seq;
+    for (k = 1; k <= 12; k++) seq.push(spokeClock(spoke, k));
+    return seq;
+  }
+
+  function timesTablePeriod(n) {
+    var seq = timesTableSequence(n);
+    var p;
+    var i;
+    if (!seq.length) return 0;
+    for (p = 1; p <= 12; p++) {
+      if (12 % p !== 0) continue;
+      var ok = true;
+      for (i = 0; i < 12; i++) {
+        if (seq[i] !== seq[i % p]) ok = false;
+      }
+      if (ok) return p;
+    }
+    return 12;
+  }
+
+  function timesTableCaption(n) {
+    var table = Math.floor(Number(n));
+    var seq = timesTableSequence(table);
+    var period = timesTablePeriod(table);
+    if (table === 12) return "Times table 12 lights the line that is always 12.";
+    if (period > 0 && period < 12) {
+      return "Times table " + table + " lights the line that reads " + seq.slice(0, period).join(", ") + ", then repeats.";
+    }
+    return "Times table " + table + " lights the line that reads " + seq.join(", ") + ".";
+  }
+
+  function lineSum(a, b, k) {
+    return spokeClock(a, k) + spokeClock(b, k);
+  }
+
   return {
     RINGS: RINGS,
     DIRS: DIRS,
@@ -429,6 +469,10 @@
     timesTableSpoke: timesTableSpoke,
     crossSpokes: crossSpokes,
     powerSpokes: powerSpokes,
-    spokeClock: spokeClock
+    spokeClock: spokeClock,
+    timesTableSequence: timesTableSequence,
+    timesTablePeriod: timesTablePeriod,
+    timesTableCaption: timesTableCaption,
+    lineSum: lineSum
   };
 });
