@@ -1,3 +1,5 @@
+import * as THREE from "./vendor/three.module.min.js";
+
 (function () {
   "use strict";
 
@@ -15,39 +17,47 @@
   var muteBtn = document.getElementById("nc-mute");
   var foldBtn = document.getElementById("nc-fold");
   var playBtn = document.getElementById("nc-play");
+  var stayBtn = document.getElementById("nc-stay");
   var reduceMotion = false;
   try {
     reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch (e) {}
 
-  var canvasOk = !!(canvas && canvas.getContext && canvas.getContext("2d"));
   var cells = T.starCells();
-  cells.forEach(function (cell) {
-    cell._c = T.hexCenter(cell.q, cell.r);
+  var cellSlot = {};
+  cells.forEach(function (cell, slot) {
+    var c = T.hexCenter(cell.q, cell.r);
+    cell._x = c.x;
+    cell._y = -c.y;
+    cellSlot[cell.q + ":" + cell.r] = slot;
   });
-  var boundsCache = null;
-  var frameTf = null;
-  var frameCssW = 0;
-  var frameCssH = 0;
+  var poseTop = [];
+  var poseBot = [];
+
   var selected = T.spokeCell(0, 1);
   var chordPitchesOn = null;
   var featuredRow = null;
+  var softRows = [];
+  var activeRow = null;
+  var rowOnly = false;
   var spokeOn = [true, true, true, true, true, true, true, true, true, true, true, true];
   var showMirror = false;
   var tintHalves = false;
   var grownRings = 12;
-  var foldAcross = 0;
+  var foldAngle = 0;
   var openT = 0;
+  var viewTilt = 0;
   var torusT = 0;
-  var inside = false;
+  var insideT = 0;
+  var stayInside = false;
   var showThreads = false;
   var showCentreThreads = false;
-  var litChordStep = -1;
-  var rotX = -0.85;
-  var rotY = 0.4;
+  var showSecond = false;
   var zoom = 1;
   var panX = 0;
   var panY = 0;
+  var rotX = 0.42;
+  var rotY = 0.55;
   var audioCtx = null;
   var master = null;
   var muted = false;
@@ -63,33 +73,27 @@
   var playTimer = 0;
   var walkSpoke = 7;
   var walkRing = 1;
+  var stepTimers = [];
+  var chordTimers = [];
+  var animToken = 0;
+  var needsDraw = true;
   var viewW = 0;
   var viewH = 0;
   var viewDpr = 0;
-  var torusScale = 80;
-  var torusOffX = 0;
-  var torusOffY = 0;
-  var torusDepth = 4.8;
-  var torusAnim = 0;
-  var foldAnim = 0;
-  var openAnim = 0;
-  var pairTimer = 0;
-  var insideTimer = 0;
-  var chordTimers = [];
 
-  var SPOKE_STYLE = [
-    { color: "#F4F1E8", dash: [], width: 2.4 },
-    { color: "#7DCCC4", dash: [], width: 2 },
-    { color: "#E0B15A", dash: [], width: 2 },
-    { color: "#E08A12", dash: [2, 3], width: 2 },
-    { color: "#F7F1DE", dash: [7, 4], width: 2 },
-    { color: "#F6D27A", dash: [8, 3, 2, 3], width: 2.2 },
-    { color: "#FFFFFF", dash: [4, 3], width: 2.2 },
-    { color: "#F2A900", dash: [], width: 3 },
-    { color: "#F7F1DE", dash: [2, 3], width: 2 },
-    { color: "#E08A12", dash: [7, 4], width: 2 },
-    { color: "#E0B15A", dash: [7, 4], width: 2 },
-    { color: "#7DCCC4", dash: [7, 4], width: 2 }
+  var SPOKE_COLOR = [
+    "#FFFFFF",
+    "#2EE6C7",
+    "#FF7A1A",
+    "#C084FC",
+    "#7DCE6A",
+    "#3D8BFF",
+    "#FFFFFF",
+    "#F2A900",
+    "#7DCE6A",
+    "#C084FC",
+    "#FF7A1A",
+    "#2EE6C7"
   ];
 
   var STEP_COPY = [
@@ -97,22 +101,20 @@
     "The star grows ring by ring from the empty centre.",
     "The vertical D / A-flat line appears, and the two halves take different tints.",
     "The fifths spoke lights and plays from the centre to the tip.",
-    "The star folds across the mirror. The fourths spoke is the reflection of the fifths.",
-    "Major chords step along the fifths, then reflect into minor chords along the fourths.",
+    "The fifths half turns over the mirror, then the star opens flat with the fourths beside the fifths.",
+    "Major chord rows step along the fifths, then minor rows step along the fourths.",
     "Threads join equal notes between the fifths and fourths, in opposite order.",
     "The other mirrored pairs light in turn. Every spoke stays lit in its own colour.",
-    "The centre sinks and opens, showing a second star whose spokes run the other way.",
-    "Threads join the same notes between the two centres. The centres close, and the pair becomes a round torus. Each spoke is one circle around the tube.",
-    "A view from inside the torus, with the circles mirrored around D."
+    "The centre sinks into a funnel, and a second star shows underneath with its spokes reversed.",
+    "Threads join the same notes on the two stars. Then both surfaces bend into a torus.",
+    "Inside the torus, the spoke circles curve around the view, mirrored around D."
   ];
 
-  var PAIR_ORDER = [
-    [1, 11],
-    [2, 10],
-    [3, 9],
-    [4, 8],
-    [6, 0]
-  ];
+  var PAIR_ORDER = [[1, 11], [2, 10], [3, 9], [4, 8], [6, 0]];
+
+  var TORUS_R = 11.2;
+  var TORUS_TUBE = 3.85;
+  var STAR_RIM = 36.2;
 
   function setStatus(text) {
     if (statusEl) statusEl.textContent = text;
@@ -185,513 +187,1119 @@
     for (var i = 0; i < pitches.length; i++) playPitch(pitches[i], i * 0.03, 0.7, 0.7);
   }
 
+  function later(fn, ms) {
+    var id = setTimeout(fn, ms);
+    stepTimers.push(id);
+    return id;
+  }
+
+  function clearStepTimers() {
+    stepTimers.forEach(function (id) { clearTimeout(id); });
+    stepTimers = [];
+    chordTimers.forEach(function (id) { clearTimeout(id); });
+    chordTimers = [];
+    animToken += 1;
+  }
+
   function stageSize() {
     var cssW = Math.max(280, stage.clientWidth || 320);
     var top = stage.getBoundingClientRect().top;
-    var avail = Math.max(240, window.innerHeight - top - 12);
-    var cssH = Math.max(240, Math.min(cssW * 1.02, avail, 620));
+    var phone = window.innerWidth <= 480;
+    var reserve = phone ? 8 : 12;
+    var avail = Math.max(220, window.innerHeight - top - reserve);
+    var cssH = phone ? Math.min(cssW, Math.max(280, avail - 58)) : Math.max(280, Math.min(cssW * 0.92, avail, 640));
     return { cssW: cssW, cssH: cssH };
+  }
+
+  var renderer = null;
+  var scene = null;
+  var camera = null;
+  var topMesh = null;
+  var bottomMesh = null;
+  var topLit = null;
+  var bottomLit = null;
+  var topFlat = null;
+  var bottomFlat = null;
+  var spokeMesh = null;
+  var bottomSpokeMesh = null;
+  var spokeLines = null;
+  var centreMesh = null;
+  var tubeMesh = null;
+  var threadLines = null;
+  var centreThreadLines = null;
+  var insideLight = null;
+  var mirrorLine = null;
+  var topShell = null;
+  var bottomShell = null;
+  var shellIndex = null;
+  var labelCanvas = null;
+  var labelCtx = null;
+  var raycaster = new THREE.Raycaster();
+  var pointerNdc = new THREE.Vector2();
+  var dummy = new THREE.Object3D();
+  var color = new THREE.Color();
+  var webglOk = false;
+
+  function hexGeometry() {
+    var shape = new THREE.Shape();
+    var i;
+    for (i = 0; i < 6; i++) {
+      var a = Math.PI / 180 * (60 * i);
+      var x = Math.cos(a) * 0.9;
+      var y = Math.sin(a) * 0.9;
+      if (i === 0) shape.moveTo(x, y);
+      else shape.lineTo(x, y);
+    }
+    shape.closePath();
+    return new THREE.ShapeGeometry(shape);
+  }
+
+  function makeInstances(count, basic) {
+    var mat = basic
+      ? new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+      : new THREE.MeshLambertMaterial({
+        color: 0xffffff,
+        side: THREE.DoubleSide
+      });
+    var mesh = new THREE.InstancedMesh(hexGeometry(), mat, count);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    return mesh;
+  }
+
+  var axisZ = new THREE.Vector3(0, 0, 1);
+  var axisY = new THREE.Vector3(0, 1, 0);
+  var normalScratch = new THREE.Vector3();
+  var linePos = {};
+  var lineCol = {};
+
+  function initGL() {
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+    } catch (err) {
+      renderer = null;
+    }
+    if (!renderer || !renderer.getContext()) return false;
+    renderer.setClearColor(0x070709, 1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(32, 1, 0.1, 800);
+    scene.add(new THREE.AmbientLight(0xfff6ea, 0.86));
+    var key = new THREE.DirectionalLight(0xffffff, 1.05);
+    key.position.set(6, 10, 14);
+    scene.add(key);
+    var fill = new THREE.DirectionalLight(0x9ec4ff, 0.28);
+    fill.position.set(-8, -4, 6);
+    scene.add(fill);
+    var under = new THREE.DirectionalLight(0xffe2b0, 0.55);
+    under.position.set(2, -6, -10);
+    scene.add(under);
+    insideLight = new THREE.PointLight(0xfff1d2, 0, 18, 1.4);
+    scene.add(insideLight);
+    topLit = makeInstances(cells.length, false);
+    bottomLit = makeInstances(cells.length, false);
+    topFlat = makeInstances(cells.length, true);
+    bottomFlat = makeInstances(cells.length, true);
+    topMesh = topLit;
+    bottomMesh = bottomLit;
+    spokeMesh = makeInstances(cells.length, true);
+    bottomSpokeMesh = makeInstances(cells.length, true);
+    bottomMesh.visible = false;
+    bottomSpokeMesh.visible = false;
+    scene.add(topLit);
+    scene.add(bottomLit);
+    scene.add(topFlat);
+    scene.add(bottomFlat);
+    topFlat.visible = false;
+    bottomFlat.visible = false;
+    scene.add(spokeMesh);
+    scene.add(bottomSpokeMesh);
+    var centreGeo = hexGeometry();
+    centreMesh = new THREE.Mesh(centreGeo, new THREE.MeshLambertMaterial({ color: 0x1a140c, side: THREE.DoubleSide }));
+    scene.add(centreMesh);
+    tubeMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(TORUS_R, TORUS_TUBE * 0.955, 48, 128),
+      new THREE.MeshLambertMaterial({ color: 0x8d5a2c, side: THREE.FrontSide })
+    );
+    tubeMesh.material.polygonOffset = true;
+    tubeMesh.material.polygonOffsetFactor = 1;
+    tubeMesh.material.polygonOffsetUnits = 1;
+    tubeMesh.visible = false;
+    scene.add(tubeMesh);
+    threadLines = new THREE.LineSegments(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0xffe08a, depthTest: false })
+    );
+    centreThreadLines = new THREE.LineSegments(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0xf6d27a, depthTest: false, transparent: true, opacity: 0.55 })
+    );
+    threadLines.frustumCulled = false;
+    centreThreadLines.frustumCulled = false;
+    threadLines.renderOrder = 3;
+    centreThreadLines.renderOrder = 3;
+    mirrorLine = new THREE.Line(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0xffffff })
+    );
+    spokeLines = new THREE.LineSegments(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0xffffff, vertexColors: true, depthTest: true })
+    );
+    spokeLines.frustumCulled = false;
+    scene.add(threadLines);
+    scene.add(centreThreadLines);
+    scene.add(spokeLines);
+    scene.add(mirrorLine);
+    shellIndex = buildShellIndex();
+    topShell = makeShell(0x6a4524);
+    bottomShell = makeShell(0x8a5428);
+    topShell.visible = false;
+    bottomShell.visible = false;
+    scene.add(topShell);
+    scene.add(bottomShell);
+    labelCanvas = document.createElement("canvas");
+    labelCanvas.className = "nc-labels";
+    labelCanvas.setAttribute("aria-hidden", "true");
+    stage.appendChild(labelCanvas);
+    labelCtx = labelCanvas.getContext("2d");
+    canvas.addEventListener("webglcontextlost", function (event) {
+      event.preventDefault();
+      webglOk = false;
+      setStatus("The 3D view stopped. Reload the page to draw the star again.");
+    });
+    return true;
   }
 
   function fitCanvas(force) {
     var size = stageSize();
-    var dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-    if (!force && size.cssW === viewW && size.cssH === viewH && dpr === viewDpr && canvas.width) {
-      return size;
-    }
+    var dpr = Math.max(1, Math.min(window.innerWidth <= 480 ? 1.25 : 1.5, window.devicePixelRatio || 1));
+    if (!force && size.cssW === viewW && size.cssH === viewH && dpr === viewDpr && canvas.width) return size;
     viewW = size.cssW;
     viewH = size.cssH;
     viewDpr = dpr;
     canvas.style.width = size.cssW + "px";
     canvas.style.height = size.cssH + "px";
-    canvas.width = Math.round(size.cssW * dpr);
-    canvas.height = Math.round(size.cssH * dpr);
-    var ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (labelCanvas) {
+      labelCanvas.style.width = size.cssW + "px";
+      labelCanvas.style.height = size.cssH + "px";
+      labelCanvas.width = Math.round(size.cssW * dpr);
+      labelCanvas.height = Math.round(size.cssH * dpr);
+    }
+    if (renderer) {
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(size.cssW, size.cssH, false);
+      camera.aspect = size.cssW / Math.max(1, size.cssH);
+      camera.updateProjectionMatrix();
+    }
     return size;
   }
 
-  function starBounds() {
-    if (boundsCache) return boundsCache;
-    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    cells.forEach(function (cell) {
-      var c = cell._c;
-      minX = Math.min(minX, c.x - 1.1);
-      maxX = Math.max(maxX, c.x + 1.1);
-      minY = Math.min(minY, c.y - 1.1);
-      maxY = Math.max(maxY, c.y + 1.1);
-    });
-    boundsCache = { minX: minX, minY: minY, maxX: maxX, maxY: maxY, width: maxX - minX, height: maxY - minY };
-    return boundsCache;
+  function smooth(t) {
+    t = Math.max(0, Math.min(1, t));
+    return t * t * (3 - 2 * t);
   }
 
-  function flatTransform(cssW, cssH) {
-    if (frameTf && frameCssW === cssW && frameCssH === cssH) return frameTf;
-    var box = starBounds();
-    var pad = 14;
-    var scale = Math.min((cssW - pad * 2) / box.width, (cssH - pad * 2) / box.height) * zoom;
-    var ox = cssW / 2 + panX - ((box.minX + box.maxX) / 2) * scale;
-    var oy = cssH / 2 + panY - ((box.minY + box.maxY) / 2) * scale;
-    frameTf = { scale: scale, ox: ox, oy: oy };
-    frameCssW = cssW;
-    frameCssH = cssH;
-    return frameTf;
-  }
-
-  function flatPoint(q, r, cssW, cssH, flip) {
-    var cell = T.cellAt(q, r);
-    var c = cell && cell._c ? cell._c : T.hexCenter(q, r);
-    var tf = flatTransform(cssW, cssH);
-    var x = tf.ox + (flip ? -c.x : c.x) * tf.scale;
-    var y = tf.oy + c.y * tf.scale;
-    if (foldAcross > 0 && !flip && c.x > 0) {
-      var cx = cssW / 2 + panX;
-      var mirrored = cx - (x - cx);
-      x = x + (mirrored - x) * foldAcross;
-    }
-    return { x: x, y: y, scale: tf.scale };
-  }
-
-  function rotatePoint(x, y, z) {
-    var cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-    var x1 = x * cosY + z * sinY;
-    var z1 = -x * sinY + z * cosY;
-    var cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-    return { x: x1, y: y * cosX - z1 * sinX, z: y * sinX + z1 * cosX };
-  }
-
-  function torusPoint(theta, phi) {
-    var R = 1.55;
-    var tube = 0.58;
-    return {
-      x: (R + tube * Math.cos(phi)) * Math.cos(theta),
-      y: tube * Math.sin(phi),
-      z: (R + tube * Math.cos(phi)) * Math.sin(theta)
-    };
-  }
-
-  function fitTorus(cssW, cssH) {
-    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    var iu, iv;
-    for (iu = 0; iu < 28; iu++) {
-      for (iv = 0; iv < 14; iv++) {
-        var p = torusPoint(iu / 28 * Math.PI * 2, iv / 14 * Math.PI * 2);
-        var spun = rotatePoint(p.x, p.y, p.z);
-        var f = torusDepth / (torusDepth - spun.z);
-        var px = spun.x * f;
-        var py = spun.y * f;
-        if (px < minX) minX = px;
-        if (px > maxX) maxX = px;
-        if (py < minY) minY = py;
-        if (py > maxY) maxY = py;
+  function buildShellIndex() {
+    var index = [];
+    var i;
+    for (i = 0; i < cells.length; i++) {
+      var cell = cells[i];
+      var d;
+      for (d = 0; d < 6; d++) {
+        var a = T.cellAt(cell.q + T.DIRS[d][0], cell.r + T.DIRS[d][1]);
+        var b = T.cellAt(cell.q + T.DIRS[(d + 1) % 6][0], cell.r + T.DIRS[(d + 1) % 6][1]);
+        if (!a || !b) continue;
+        var ia = cellSlot[a.q + ":" + a.r];
+        var ib = cellSlot[b.q + ":" + b.r];
+        if (ia == null || ib == null) continue;
+        if (i < ia && i < ib) index.push(i, ia, ib);
       }
     }
-    var pad = 16;
-    torusScale = Math.min((cssW - pad * 2) / Math.max(0.001, maxX - minX), (cssH - pad * 2) / Math.max(0.001, maxY - minY));
-    if (inside) torusScale *= 1.18;
-    torusOffX = cssW / 2 - ((minX + maxX) / 2) * torusScale;
-    torusOffY = cssH / 2 - ((minY + maxY) / 2) * torusScale;
+    return index;
   }
 
-  function projectTorus(theta, phi) {
-    var p = torusPoint(theta, phi);
-    var spun = rotatePoint(p.x, p.y, p.z);
-    if (inside) spun.z = -spun.z;
-    var f = torusDepth / (torusDepth - spun.z);
-    return {
-      x: torusOffX + spun.x * torusScale * f,
-      y: torusOffY + spun.y * torusScale * f,
-      z: spun.z,
-      front: inside ? spun.z < 0.55 : spun.z > -0.35
-    };
+  function makeShell(hex) {
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(cells.length * 3), 3));
+    geo.setIndex(shellIndex);
+    var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+      color: hex,
+      side: THREE.DoubleSide
+    }));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = -1;
+    return mesh;
   }
 
-  function cellTheta(cell, second) {
-    var turn = cell.index / (12 * cell.ring);
-    if (second) turn = -turn;
-    if (inside) turn = -turn;
-    return -Math.PI / 2 + turn * Math.PI * 2;
-  }
-
-  /* t = 0 at the centre, t = 12 at the rim. Centres sit by the hole. */
-  function cellPhi(cell, second) {
-    var t = second ? 24 - cell.ring : cell.ring;
-    return Math.PI + (t / 12) * Math.PI;
-  }
-
-  function starCellScreen(cell, cssW, cssH, second) {
-    var flat = flatPoint(cell.q, cell.r, cssW, cssH, second);
-    if (second) {
-      flat.x = cssW / 2 + (flat.x - cssW / 2) * (1.02 + 0.04 * openT);
-      flat.y = cssH / 2 + (flat.y - cssH / 2) * (1.02 + 0.04 * openT) + 18 * openT * (1 - torusT);
-    }
-    if (torusT <= 0) {
-      return {
-        x: flat.x,
-        y: flat.y,
-        z: second ? -1 : 0,
-        scale: flat.scale * (second ? 0.78 + 0.22 * openT : 1),
-        front: true
-      };
-    }
-    var tor = projectTorus(cellTheta(cell, second), cellPhi(cell, second));
-    var t = torusT * torusT * (3 - 2 * torusT);
-    return {
-      x: flat.x + (tor.x - flat.x) * t,
-      y: flat.y + (tor.y - flat.y) * t,
-      z: tor.z,
-      scale: flat.scale * (1 - t) + Math.max(2.4, torusScale * 0.038) * t,
-      front: t < 0.45 || tor.front
-    };
-  }
-
-  function hexCorners(cx, cy, rad) {
-    var pts = [];
-    for (var i = 0; i < 6; i++) {
-      var a = Math.PI / 180 * (60 * i);
-      pts.push({ x: cx + rad * Math.cos(a), y: cy + rad * Math.sin(a) });
-    }
-    return pts;
-  }
-
-  function drawHex(ctx, cx, cy, rad, fill, stroke, dash) {
-    var pts = hexCorners(cx, cy, rad);
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    if (stroke) {
-      ctx.setLineDash(dash || []);
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = Math.max(0.5, rad * 0.08);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-  }
-
-  function drawTube(ctx) {
-    var stepsU = 28;
-    var stepsV = 14;
-    var quads = [];
-    for (var v = 0; v < stepsV; v++) {
-      for (var u = 0; u < stepsU; u++) {
-        var p00 = projectTorus(u / stepsU * Math.PI * 2, v / stepsV * Math.PI * 2);
-        var p10 = projectTorus((u + 1) / stepsU * Math.PI * 2, v / stepsV * Math.PI * 2);
-        var p11 = projectTorus((u + 1) / stepsU * Math.PI * 2, (v + 1) / stepsV * Math.PI * 2);
-        var p01 = projectTorus(u / stepsU * Math.PI * 2, (v + 1) / stepsV * Math.PI * 2);
-        quads.push({ p00: p00, p10: p10, p11: p11, p01: p01, z: (p00.z + p10.z + p11.z + p01.z) / 4 });
+  function updateShell(mesh, second) {
+    var pos = mesh.geometry.attributes.position;
+    var i;
+    for (i = 0; i < cells.length; i++) {
+      var cell = cells[i];
+      if (cell.ring > grownRings) {
+        pos.setXYZ(i, 0, 0, 0);
+        continue;
       }
+      var pose = cellPose(cell, second);
+      var back = foldAngle > 0.02 ? 0.28 : 0.12;
+      pos.setXYZ(i, pose.x - pose.nx * back, pose.y - pose.ny * back, pose.z - pose.nz * back);
     }
-    quads.sort(function (a, b) { return a.z - b.z; });
-    quads.forEach(function (q) {
-      var light = Math.max(0.12, Math.min(1, 0.34 + q.z * 0.36));
-      ctx.beginPath();
-      ctx.moveTo(q.p00.x, q.p00.y);
-      ctx.lineTo(q.p10.x, q.p10.y);
-      ctx.lineTo(q.p11.x, q.p11.y);
-      ctx.lineTo(q.p01.x, q.p01.y);
-      ctx.closePath();
-      ctx.fillStyle = "rgb(" + Math.round(18 + light * 118) + "," + Math.round(13 + light * 76) + "," + Math.round(8 + light * 18) + ")";
-      ctx.fill();
-    });
+    pos.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+    mesh.material.side = insideT > 0.2 ? THREE.BackSide : THREE.DoubleSide;
+    mesh.material.color.set(second ? 0x7a4c24 : 0x5c3c1e);
   }
 
-  function visibleCell(cell) {
-    return cell.ring <= grownRings;
-  }
-
-  function inChord(cell) {
-    if (!chordPitchesOn) return false;
-    return chordPitchesOn.indexOf(cell.pitch) !== -1;
-  }
-
-  function inFeatured(cell) {
-    if (!featuredRow) return false;
-    return (featuredRow.root.q === cell.q && featuredRow.root.r === cell.r) ||
-      (featuredRow.fifth.q === cell.q && featuredRow.fifth.r === cell.r) ||
-      (featuredRow.third.q === cell.q && featuredRow.third.r === cell.r);
-  }
-
-  function cellFill(cell, second) {
-    var fill = second ? "#2c2114" : "#2a241c";
-    var stroke = "rgba(242,169,0,.55)";
-    if (tintHalves && !second) {
-      var centre = T.hexCenter(cell.q, cell.r);
-      fill = centre.x < -0.01 ? "#1c2430" : centre.x > 0.01 ? "#2a2114" : "#1a1c22";
+  function starPoint(cell, second) {
+    var x = second ? -cell._x : cell._x;
+    var y = cell._y;
+    var z = 0;
+    var joinFade = 1 - smooth(Math.min(1, torusT / 0.42));
+    if (second && (openT > 0 || viewTilt > 0 || showSecond)) {
+      y -= 40 * Math.max(openT, viewTilt * 0.9, showSecond ? 0.45 : 0) * joinFade;
     }
-    if (cell.pitch === 2 || cell.pitch === 8) stroke = "rgba(255,255,255,.45)";
-    if (inChord(cell)) {
-      fill = "#7a4e08";
-      stroke = "#f0c56a";
+    if (!second && foldAngle > 0 && cell._x < -0.001) {
+      var turn = Math.min(Math.PI, foldAngle);
+      var c = Math.cos(turn);
+      var s = Math.sin(turn);
+      x = cell._x * c;
+      z = -cell._x * s;
+      z += 14 * s;
+      z += 2.4 * (1 - c);
     }
-    if (inFeatured(cell) && !second) {
-      fill = "#F2A900";
-      stroke = "#fff4cc";
-    }
-    if (!second && selected && cell.q === selected.q && cell.r === selected.r) {
-      fill = "#ffd56a";
-      stroke = "#fff";
-    }
-    return { fill: fill, stroke: stroke };
-  }
-
-  function drawCells(ctx, cssW, cssH, second) {
-    var drawn = [];
-    var showLabels = zoom > 1.18 && torusT < 0.35;
-    cells.forEach(function (cell) {
-      if (!visibleCell(cell)) return;
-      if (!second && openT > 0.35 && torusT < 0.2 && cell.ring <= Math.round(2 + 3 * openT)) return;
-      var screen = starCellScreen(cell, cssW, cssH, second);
-      if (torusT > 0.72 && !screen.front) return;
-      drawn.push({ cell: cell, screen: screen });
-    });
-    if (torusT > 0.02) drawn.sort(function (a, b) { return a.screen.z - b.screen.z; });
-    drawn.forEach(function (item) {
-      var cell = item.cell;
-      var screen = item.screen;
-      var paint = cellFill(cell, second);
-      if (torusT > 0.28) {
-        var rad = Math.max(1.5, screen.scale * 0.85);
-        ctx.beginPath();
-        ctx.arc(screen.x, screen.y, rad, 0, Math.PI * 2);
-        ctx.fillStyle = paint.fill;
-        ctx.globalAlpha = screen.front ? 0.95 : 0.35;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        return;
-      }
-      var hexRad = Math.max(1.7, screen.scale * 0.99);
-      drawHex(ctx, screen.x, screen.y, hexRad, paint.fill, hexRad < 3.2 ? null : paint.stroke);
-      if (showLabels && hexRad >= 7) {
-        ctx.fillStyle = "#f4f4f5";
-        ctx.font = "700 " + Math.max(8, Math.round(hexRad * 0.7)) + "px Inter, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(T.noteName(cell.pitch), screen.x, screen.y + 0.4);
-      }
-    });
-  }
-
-  function drawSpokes(ctx, cssW, cssH, second) {
-    var j, k;
-    for (j = 0; j < 12; j++) {
-      if (!spokeOn[j]) continue;
-      var style = SPOKE_STYLE[j];
-      ctx.save();
-      ctx.strokeStyle = style.color;
-      ctx.lineWidth = style.width;
-      ctx.setLineDash(style.dash);
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      var started = false;
-      if (torusT > 0.65) {
-        var theta = -Math.PI / 2 + (inside ? -1 : 1) * (second ? -j : j) * Math.PI / 6;
-        var samples = 48;
-        for (k = 0; k <= samples; k++) {
-          var phi = (k / samples) * Math.PI * 2;
-          var tp = projectTorus(theta, phi);
-          if (!started) {
-            ctx.moveTo(tp.x, tp.y);
-            started = true;
-          } else ctx.lineTo(tp.x, tp.y);
-        }
+    if (openT > 0 || viewTilt > 0 || (second && showSecond)) {
+      var rho = Math.hypot(cell._x, cell._y);
+      var u = Math.max(0, Math.min(1, rho / STAR_RIM));
+      var bowl = (1 - u) * (1 - u);
+      if (!second) {
+        z = -openT * 42 * bowl;
       } else {
-        for (k = 1; k <= grownRings; k++) {
-          var cell = T.spokeCell(second ? T.oppositeSpoke(j) : j, k);
-          if (!cell) continue;
-          var p = starCellScreen(cell, cssW, cssH, second);
-          if (!started) {
-            ctx.moveTo(p.x, p.y);
-            started = true;
-          } else ctx.lineTo(p.x, p.y);
-        }
+        z = -50 - openT * 4 - openT * 10 * bowl;
       }
-      ctx.stroke();
-      ctx.restore();
+    }
+    return { x: x, y: y, z: z };
+  }
+
+  function funnelNormal(cell, second, flat) {
+    var face = second ? -1 : 1;
+    if (openT <= 0.001) return { nx: 0, ny: 0, nz: face };
+    var rho = Math.hypot(flat.x, flat.y);
+    if (rho < 0.2) return { nx: 0, ny: 0, nz: face };
+    var u = Math.max(0, Math.min(1, rho / STAR_RIM));
+    var dzdrho = second
+      ? -openT * 24 * (1 - u) / STAR_RIM
+      : openT * 84 * (1 - u) / STAR_RIM;
+    var nx = -dzdrho * flat.x / rho;
+    var ny = -dzdrho * flat.y / rho;
+    var nz = face;
+    var len = Math.hypot(nx, ny, nz) || 1;
+    return { nx: nx / len, ny: ny / len, nz: nz / len };
+  }
+
+  function torusAngles(cell, second) {
+    var x = second ? -cell._x : cell._x;
+    var theta = Math.atan2(cell._y, x);
+    var phi = second
+      ? Math.PI + Math.PI * (cell.ring / 12)
+      : Math.PI * ((12 - cell.ring) / 12);
+    return { theta: theta, phi: phi, t: cell.ring };
+  }
+
+  function torusPoint(theta, phi, tube) {
+    var rad = tube == null ? TORUS_TUBE : tube;
+    var ring = TORUS_R + rad * Math.cos(phi);
+    return {
+      x: ring * Math.cos(theta),
+      y: ring * Math.sin(theta),
+      z: rad * Math.sin(phi)
+    };
+  }
+
+  function torusNormal(theta, phi) {
+    return {
+      x: Math.cos(phi) * Math.cos(theta),
+      y: Math.cos(phi) * Math.sin(theta),
+      z: Math.sin(phi)
+    };
+  }
+
+  function torusTile(cell, second) {
+    var ang = torusAngles(cell, second);
+    var ringR = Math.max(1.6, TORUS_R + TORUS_TUBE * Math.cos(ang.phi));
+    var aroundCount = Math.max(12, 12 * Math.max(1, cell.ring));
+    var around = (Math.PI * 2 * ringR) / aroundCount;
+    var across = TORUS_TUBE * (Math.PI / 12);
+    var cover = insideT > 0.2 ? 1.08 : 1.34;
+    var sx = Math.max(0.62, Math.min(1.55, (around * cover) / 1.42));
+    var sy = Math.max(0.62, Math.min(1.48, (across * cover) / 1.48));
+    return { ang: ang, sx: sx, sy: sy };
+  }
+
+  function funnelPose(cell, second) {
+    var flat = starPoint(cell, second);
+    var fn = funnelNormal(cell, second, flat);
+    if (!second && foldAngle > 0 && cell._x < -0.001) {
+      var turn = Math.min(Math.PI, foldAngle);
+      fn = { nx: Math.sin(turn), ny: 0, nz: Math.cos(turn) };
+    }
+    return {
+      x: flat.x, y: flat.y, z: flat.z,
+      nx: fn.nx, ny: fn.ny, nz: fn.nz,
+      tx: 1, ty: 0, tz: 0,
+      scale: 1, sx: 1, sy: 1,
+      theta: Math.atan2(flat.y, flat.x || 0.0001),
+      torusBlend: 0,
+      refined: 0,
+      foldT: (!second && foldAngle > 0 && cell._x < -0.001) ? 1 : 0
+    };
+  }
+
+  function closedPose(cell, second) {
+    var ang = torusAngles(cell, second);
+    var tube = insideT > 0.02 ? TORUS_TUBE * (1 - 0.04 * insideT) : TORUS_TUBE * 1.004;
+    var tor = torusPoint(ang.theta, ang.phi, tube);
+    var n = torusNormal(ang.theta, ang.phi);
+    if (insideT > 0.02) {
+      n.x = -n.x;
+      n.y = -n.y;
+      n.z = -n.z;
+    }
+    var tile = torusTile(cell, second);
+    return {
+      x: tor.x, y: tor.y, z: tor.z,
+      nx: n.x, ny: n.y, nz: n.z,
+      tx: -Math.sin(ang.theta),
+      ty: Math.cos(ang.theta),
+      tz: 0,
+      scale: 1,
+      sx: tile.sx,
+      sy: tile.sy,
+      theta: ang.theta,
+      phi: ang.phi,
+      torusBlend: 1,
+      refined: 0,
+      foldT: 0
+    };
+  }
+
+  function angleDelta(from, to) {
+    var d = to - from;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+
+  function rawPose(cell, second) {
+    var start = funnelPose(cell, second);
+    var t = Math.max(0, Math.min(1, torusT));
+    if (t <= 0) return start;
+    var end = closedPose(cell, second);
+    var ang = torusAngles(cell, second);
+    var curl = smooth(Math.min(1, t / 0.58));
+    var close = smooth(Math.max(0, (t - 0.5) / 0.5));
+    var rho0 = Math.hypot(start.x, start.y);
+    var theta0 = Math.atan2(start.y, start.x || 0.0001);
+    var rim = Math.min(1, rho0 / STAR_RIM);
+    var toward = second ? 1 : -1;
+    var zCurl = start.z + toward * 18 * curl * rim * rim;
+    zCurl += (-24 - zCurl) * curl * (1 - rim) * 0.55;
+    var rhoCurl = rho0 * (1 - 0.08 * curl * rim);
+    var rho1 = Math.hypot(end.x, end.y);
+    var rho = rhoCurl + (rho1 - rhoCurl) * close;
+    var z = zCurl + (end.z - zCurl) * close;
+    var theta = theta0 + angleDelta(theta0, ang.theta) * close;
+    var phi0 = second ? Math.PI : 0;
+    var phi = phi0 + angleDelta(phi0, ang.phi) * close;
+    var n = torusNormal(theta, phi);
+    var blendN = Math.max(curl * 0.55, close);
+    var nx = start.nx * (1 - blendN) + n.x * blendN;
+    var ny = start.ny * (1 - blendN) + n.y * blendN;
+    var nz = start.nz * (1 - blendN) + n.z * blendN;
+    var nlen = Math.hypot(nx, ny, nz) || 1;
+    return {
+      x: Math.cos(theta) * rho,
+      y: Math.sin(theta) * rho,
+      z: z,
+      nx: nx / nlen,
+      ny: ny / nlen,
+      nz: nz / nlen,
+      tx: -Math.sin(theta),
+      ty: Math.cos(theta),
+      tz: 0,
+      scale: 1,
+      sx: (1 + 0.28 * Math.sin(Math.PI * t)) * (1 + ((end.sx || 1) - 1) * close),
+      sy: (1 + 0.28 * Math.sin(Math.PI * t)) * (1 + ((end.sy || 1) - 1) * close),
+      theta: theta,
+      phi: phi,
+      torusBlend: Math.max(curl, close),
+      refined: 0,
+      foldT: 0
+    };
+  }
+
+  function poseOf(cell, second) {
+    var slot = cellSlot[cell.q + ":" + cell.r];
+    var cached = second ? poseBot[slot] : poseTop[slot];
+    return cached || rawPose(cell, second);
+  }
+
+  function neighborPose(cell, second, dq, dr) {
+    var other = T.cellAt(cell.q + dq, cell.r + dr);
+    if (!other || other.ring > grownRings) return null;
+    return poseOf(other, second);
+  }
+
+  function refinePose(cell, second, pose) {
+    if (pose.foldT) return pose;
+    var a = null;
+    var b = null;
+    var i;
+    for (i = 0; i < 6; i++) {
+      var next = neighborPose(cell, second, T.DIRS[i][0], T.DIRS[i][1]);
+      if (!next) continue;
+      if (!a) a = next;
+      else {
+        b = next;
+        break;
+      }
+    }
+    if (!a || !b) return pose;
+    var ax = a.x - pose.x;
+    var ay = a.y - pose.y;
+    var az = a.z - pose.z;
+    var bx = b.x - pose.x;
+    var by = b.y - pose.y;
+    var bz = b.z - pose.z;
+    var nx = ay * bz - az * by;
+    var ny = az * bx - ax * bz;
+    var nz = ax * by - ay * bx;
+    var len = Math.hypot(nx, ny, nz);
+    if (len < 1e-5) return pose;
+    nx /= len;
+    ny /= len;
+    nz /= len;
+    if (torusT > 0.55) {
+      var outward = pose.nx * nx + pose.ny * ny + pose.nz * nz;
+      if (outward < 0) {
+        nx = -nx;
+        ny = -ny;
+        nz = -nz;
+      }
+    } else {
+      var face = second ? -1 : 1;
+      if (nz * face < 0) {
+        nx = -nx;
+        ny = -ny;
+        nz = -nz;
+      }
+    }
+    pose.nx = nx;
+    pose.ny = ny;
+    pose.nz = nz;
+    pose.tx = ax;
+    pose.ty = ay;
+    pose.tz = az;
+    if (torusT < 0.08) {
+      pose.sx = 1;
+      pose.sy = 1;
+    }
+    pose.refined = 1;
+    return pose;
+  }
+
+  function rebuildPoses() {
+    var i;
+    for (i = 0; i < cells.length; i++) {
+      poseTop[i] = rawPose(cells[i], false);
+      poseBot[i] = rawPose(cells[i], true);
+    }
+    if (foldAngle < 0.02 && torusT > 0.55 && torusT < 0.98) {
+      for (i = 0; i < cells.length; i++) {
+        refinePose(cells[i], false, poseTop[i]);
+        refinePose(cells[i], true, poseBot[i]);
+      }
     }
   }
 
-  function drawMirror(ctx, cssW, cssH) {
-    if (!showMirror) return;
-    var top = flatPoint(0, -12, cssW, cssH, false);
-    var bot = flatPoint(0, 12, cssW, cssH, false);
-    ctx.save();
-    ctx.strokeStyle = "rgba(255,255,255,.85)";
-    ctx.setLineDash([5, 4]);
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(top.x, top.y - 8);
-    ctx.lineTo(bot.x, bot.y + 8);
-    ctx.stroke();
-    ctx.restore();
+  function cellPose(cell, second) {
+    return poseOf(cell, second);
   }
 
-  function drawThreads(ctx, cssW, cssH) {
-    if (!showThreads) return;
-    ctx.save();
-    ctx.strokeStyle = "rgba(242,169,0,.8)";
-    ctx.lineWidth = 1.4;
-    T.threadPairs().forEach(function (pair) {
-      var a = starCellScreen(pair.fifths, cssW, cssH, false);
-      var b = starCellScreen(pair.fourths, cssW, cssH, false);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-    });
-    ctx.restore();
+  function rowHas(row, cell) {
+    if (!row || !cell) return false;
+    return (row.root.q === cell.q && row.root.r === cell.r) ||
+      (row.fifth.q === cell.q && row.fifth.r === cell.r) ||
+      (row.third.q === cell.q && row.third.r === cell.r);
   }
 
-  function drawCentreThreads(ctx, cssW, cssH) {
-    if (!showCentreThreads) return;
-    ctx.save();
-    ctx.strokeStyle = "rgba(242,169,0,.75)";
-    ctx.lineWidth = 1.3;
-    var j, k;
-    for (j = 0; j < 12; j++) {
-      for (k = 1; k <= 12; k++) {
-        var top = T.spokeCell(j, k);
-        var bottom = T.spokeCell(T.oppositeSpoke(j), 12 - k || 12);
-        if (k === 12) bottom = T.spokeCell(T.oppositeSpoke(j), 12);
-        if (!top || !bottom) continue;
-        var a = starCellScreen(top, cssW, cssH, false);
-        var b = starCellScreen(bottom, cssW, cssH, true);
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-      }
+  function softHas(cell) {
+    var i;
+    for (i = 0; i < softRows.length; i++) if (rowHas(softRows[i], cell)) return true;
+    return false;
+  }
+
+  function shadeHex(hex, amount) {
+    color.set(hex);
+    color.multiplyScalar(Math.max(0.35, Math.min(1, amount)));
+    return "#" + color.getHexString();
+  }
+
+  function bodyColor(cell, second) {
+    var fill = torusT > 0.55 ? (second ? "#b07a42" : "#c99252") : (second ? "#e0a056" : "#5a3c20");
+    if (insideT > 0.2) fill = second ? "#d4a05c" : "#e0b06a";
+    if (!second && openT > 0.05 && torusT < 0.2) {
+      var rhoFill = Math.hypot(cell._x, cell._y);
+      var shade = Math.max(0, 1 - rhoFill / STAR_RIM);
+      var dim = 1 - openT * 0.82 * shade;
+      fill = shadeHex(fill, dim);
     }
-    ctx.restore();
+    if (tintHalves && !second && torusT < 0.2) {
+      fill = cell._x < -0.05 ? "#3d5270" : cell._x > 0.05 ? "#7a5630" : "#5a5348";
+    }
+    if (!second && foldAngle > 0.08 && cell._x < -0.001 && torusT < 0.05) fill = "#c4893c";
+    return fill;
   }
 
-  function drawCentre(ctx, cssW, cssH) {
-    var p = flatPoint(0, 0, cssW, cssH, false);
-    var tf = flatTransform(cssW, cssH);
-    var rad = Math.max(3, tf.scale * (0.92 + openT * 8.2));
-    if (torusT > 0) return;
-    if (openT > 0.15) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-      ctx.clip();
-      cells.forEach(function (cell) {
-        var screen = starCellScreen(cell, cssW, cssH, true);
-        var paint = cellFill(cell, true);
-        var hexRad = Math.max(1.5, screen.scale * 0.95);
-        drawHex(ctx, screen.x, screen.y, hexRad, paint.fill, hexRad < 3.2 ? null : paint.stroke);
-      });
-      ctx.restore();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-      ctx.strokeStyle = "#F2A900";
-      ctx.lineWidth = 2;
-      ctx.stroke();
+  function spokeLit(cell, second) {
+    if (rowOnly) return false;
+    return cell.spoke >= 0 && spokeOn[cell.spoke] && cell.ring <= grownRings;
+  }
+
+  function spokeHue(cell, second) {
+    return SPOKE_COLOR[second ? T.oppositeSpoke(cell.spoke) : cell.spoke];
+  }
+
+  function cellColor(cell, second) {
+    var fill = bodyColor(cell, second);
+    if (spokeLit(cell, second)) {
+      fill = spokeHue(cell, second);
+    }
+    if (rowOnly) {
+      fill = bodyColor(cell, second);
+      if (softHas(cell)) fill = "#f0c056";
+      if (rowHas(activeRow, cell)) fill = activeRow && activeRow.quality === "minor" ? "#e8f4ff" : "#fff8dc";
+    } else if (chordPitchesOn && chordPitchesOn.indexOf(cell.pitch) !== -1) {
+      fill = "#e0a01a";
+      if (featuredRow && rowHas(featuredRow, cell) && !second) fill = "#ffe08a";
+    }
+    if (!second && selected && cell.q === selected.q && cell.r === selected.r && !rowOnly) fill = "#fff1c2";
+    return fill;
+  }
+
+  function glowColor(cell, second) {
+    if (rowOnly) {
+      if (rowHas(activeRow, cell)) return activeRow && activeRow.quality === "minor" ? "#eaf6ff" : "#fff8dc";
+      if (softHas(cell)) return "#f0c56a";
+      return null;
+    }
+    if (spokeLit(cell, second)) return spokeHue(cell, second);
+    if (chordPitchesOn && chordPitchesOn.indexOf(cell.pitch) !== -1) {
+      if (featuredRow && rowHas(featuredRow, cell) && !second) return "#ffe08a";
+      return "#f0b429";
+    }
+    if (!second && selected && cell.q === selected.q && cell.r === selected.r) return "#fff6d8";
+    return null;
+  }
+
+  var basisX = new THREE.Vector3();
+  var basisY = new THREE.Vector3();
+  var basisZ = new THREE.Vector3();
+  var basisMat = new THREE.Matrix4();
+  var starQuat = new THREE.Quaternion();
+  var torusQuat = new THREE.Quaternion();
+
+  function setLatticeQuaternion(pose, target) {
+    basisZ.set(pose.nx, pose.ny, pose.nz);
+    if (basisZ.lengthSq() < 1e-6) basisZ.set(0, 0, pose.nz < 0 ? -1 : 1);
+    else basisZ.normalize();
+    basisX.set(1, 0, 0);
+    basisX.addScaledVector(basisZ, -basisX.dot(basisZ));
+    if (basisX.lengthSq() < 1e-4) {
+      basisX.set(0, 1, 0);
+      basisX.addScaledVector(basisZ, -basisX.dot(basisZ));
+    }
+    basisX.normalize();
+    basisY.crossVectors(basisZ, basisX).normalize();
+    basisX.crossVectors(basisY, basisZ).normalize();
+    basisMat.makeBasis(basisX, basisY, basisZ);
+    target.setFromRotationMatrix(basisMat);
+  }
+
+  function setTorusQuaternion(pose, target) {
+    basisX.set(-Math.sin(pose.theta), Math.cos(pose.theta), 0);
+    basisZ.set(pose.nx, pose.ny, pose.nz);
+    if (basisZ.lengthSq() < 1e-6) basisZ.set(0, 0, 1);
+    else basisZ.normalize();
+    basisY.crossVectors(basisZ, basisX);
+    if (basisY.lengthSq() < 1e-6) basisY.set(0, 1, 0);
+    else basisY.normalize();
+    basisX.crossVectors(basisY, basisZ).normalize();
+    basisMat.makeBasis(basisX, basisY, basisZ);
+    target.setFromRotationMatrix(basisMat);
+  }
+
+  function orientDummy(pose) {
+    if (pose.foldT) {
+      dummy.quaternion.setFromAxisAngle(axisY, foldAngle);
       return;
     }
-    drawHex(ctx, p.x, p.y, rad, "#070709", "rgba(242,169,0,.8)");
-    if (rad >= 8) {
-      ctx.fillStyle = "#F2A900";
-      ctx.font = "700 " + Math.max(9, Math.round(rad * 0.7)) + "px Inter, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("D", p.x, p.y);
+    if (pose.torusBlend > 0.82) {
+      setTorusQuaternion(pose, torusQuat);
+      dummy.quaternion.copy(torusQuat);
+      return;
     }
+    setLatticeQuaternion(pose, starQuat);
+    if (!pose.torusBlend) {
+      dummy.quaternion.copy(starQuat);
+      return;
+    }
+    setTorusQuaternion(pose, torusQuat);
+    dummy.quaternion.copy(starQuat).slerp(torusQuat, smooth(pose.torusBlend / 0.82));
+  }
+
+  function placeMesh(mesh, glow, second) {
+    var i;
+    for (i = 0; i < cells.length; i++) {
+      var cell = cells[i];
+      var visible = cell.ring <= grownRings;
+      var pose = cellPose(cell, second);
+      var glowHex = glow ? glowColor(cell, second) : null;
+      var sc = visible ? (pose.scale || 1) : 0.0001;
+      if (glow && glowHex && second && openT > 0.2) sc *= 1.12;
+      if (glow && glowHex && foldAngle > 0.04) sc *= 1.16;
+      if (glow && glowHex && openT > 0.2 && torusT < 0.2) sc *= 1.08;
+      if (glow && glowHex && torusT < 0.02 && openT < 0.05 && foldAngle < 0.02) sc *= 1.06;
+      if (glow && glowHex && torusT > 0.7) sc *= 1.04;
+      var sx = pose.sx || 1;
+      var sy = pose.sy || 1;
+      if (glow) sc = glowHex ? sc * (torusT > 0.7 ? 0.94 : 1.02) : 0.0001;
+      if (insideT > 0.45 && camera) {
+        var nearCam = Math.hypot(pose.x - camera.position.x, pose.y - camera.position.y, pose.z - camera.position.z);
+        if (nearCam < 1.35) sc = 0.0001;
+      }
+      else if (!glow && torusT > 0.7) sc *= 1.04;
+      else if (!glow && foldAngle > 0.02) sc *= 1.03;
+      else if (!glow && torusT > 0.02) sc *= 1.22;
+      else if (!glow && openT > 0.05) sc *= 1.14;
+      else if (rowOnly && (rowHas(activeRow, cell) || softHas(cell))) sc *= 1.42;
+      var lift = glow && glowHex ? (foldAngle > 0.04 ? 0.22 : 0.08) : 0;
+      var lx = pose.nx;
+      var ly = pose.ny;
+      var lz = pose.nz;
+      if (lift && camera) {
+        var facing = (camera.position.x - pose.x) * lx + (camera.position.y - pose.y) * ly + (camera.position.z - pose.z) * lz;
+        if (facing < 0) {
+          lx = -lx;
+          ly = -ly;
+          lz = -lz;
+        }
+      }
+      dummy.position.set(pose.x + lx * lift, pose.y + ly * lift, pose.z + lz * lift);
+      dummy.scale.set(sc * sx, sc * sy, sc);
+      orientDummy(pose);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      color.set(glow ? (glowHex || "#000000") : cellColor(cell, second));
+      mesh.setColorAt(i, color);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+
+  function spokeLinePairs() {
+    var pairs = [];
+    var colors = [];
+    var j, k, second;
+    if (rowOnly || torusT > 0.92) return { pairs: pairs, colors: colors };
+    for (second = 0; second < 2; second++) {
+      if (second && !(showSecond && openT > 0.08)) continue;
+      for (j = 0; j < 12; j++) {
+        if (!spokeOn[j]) continue;
+        var hue = SPOKE_COLOR[second ? T.oppositeSpoke(j) : j];
+        for (k = 1; k < 12; k++) {
+          var aCell = T.spokeCell(j, k);
+          var bCell = T.spokeCell(j, k + 1);
+          if (!aCell || !bCell || aCell.ring > grownRings || bCell.ring > grownRings) continue;
+          var a = cellPose(aCell, !!second);
+          var b = cellPose(bCell, !!second);
+          pairs.push([a, b]);
+          colors.push(hue, hue);
+        }
+      }
+    }
+    return { pairs: pairs, colors: colors };
+  }
+
+  function setSpokeLines() {
+    var data = spokeLinePairs();
+    writeLine(spokeLines, data.pairs, data.colors, 0.16);
+    spokeLines.visible = data.pairs.length > 0 && torusT < 0.05 && openT < 0.08;
+  }
+
+  function writeLine(line, pairs, colors, lift) {
+    var need = Math.max(1, pairs.length) * 6;
+    if (!linePos[line.id] || linePos[line.id].length < need) {
+      linePos[line.id] = new Float32Array(need);
+      line.geometry.setAttribute("position", new THREE.BufferAttribute(linePos[line.id], 3));
+      if (colors) {
+        lineCol[line.id] = new Float32Array(need);
+        line.geometry.setAttribute("color", new THREE.BufferAttribute(lineCol[line.id], 3));
+      }
+    }
+    var arr = linePos[line.id];
+    var col = lineCol[line.id];
+    var i;
+    var zLift = lift || 0;
+    for (i = 0; i < pairs.length; i++) {
+      arr[i * 6] = pairs[i][0].x;
+      arr[i * 6 + 1] = pairs[i][0].y;
+      arr[i * 6 + 2] = pairs[i][0].z + zLift;
+      arr[i * 6 + 3] = pairs[i][1].x;
+      arr[i * 6 + 4] = pairs[i][1].y;
+      arr[i * 6 + 5] = pairs[i][1].z + zLift;
+      if (colors && col) {
+        color.set(colors[i * 2]);
+        col[i * 6] = color.r;
+        col[i * 6 + 1] = color.g;
+        col[i * 6 + 2] = color.b;
+        col[i * 6 + 3] = color.r;
+        col[i * 6 + 4] = color.g;
+        col[i * 6 + 5] = color.b;
+      }
+    }
+    line.geometry.setDrawRange(0, pairs.length * 2);
+    line.geometry.attributes.position.needsUpdate = true;
+    if (colors && line.geometry.attributes.color) line.geometry.attributes.color.needsUpdate = true;
+    line.visible = pairs.length > 0;
+  }
+
+  function setLinePositions(line, pairs) {
+    writeLine(line, pairs, null, 0);
+  }
+
+  function fitDistance(half) {
+    var vFov = camera.fov * Math.PI / 180;
+    var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+    var distH = half / Math.tan(vFov / 2);
+    var distW = half / Math.tan(hFov / 2);
+    return Math.max(distH, distW) * 1.06;
+  }
+
+  function funnelCamera(tilt) {
+    var flatDist = fitDistance(38.2 / zoom);
+    var flatCam = new THREE.Vector3(-panX * 0.02 / zoom, panY * 0.02 / zoom, flatDist);
+    var bowlDist = fitDistance(70);
+    var bowlCam = new THREE.Vector3(bowlDist * 0.1, bowlDist * 0.22, bowlDist * 0.96);
+    var pos = new THREE.Vector3().lerpVectors(flatCam, bowlCam, smooth(tilt));
+    var look = new THREE.Vector3(0, -24 * tilt, -18 * tilt);
+    return { pos: pos, look: look };
+  }
+
+  function updateCamera() {
+    var tiltNow = Math.max(viewTilt, openT) * (1 - smooth(Math.min(1, torusT / 0.82)));
+    var tilt = tiltNow;
+    camera.fov = 32 + 8 * tiltNow;
+    camera.up.set(0, 1, 0);
+    camera.near = 0.1;
+    camera.updateProjectionMatrix();
+    var flatDist = fitDistance(38.2 / zoom);
+    var torusHalf = TORUS_R + TORUS_TUBE + 1.8;
+    var torusDist = fitDistance(torusHalf);
+    if (insideT > 0.001 && torusT > 0.75) {
+      var outside = new THREE.Vector3(
+        Math.sin(0.62 + rotY * 0.2) * torusDist * 0.7,
+        Math.sin(0.78 + rotX * 0.12) * torusDist * 0.86,
+        Math.cos(0.7) * torusDist * 0.78
+      );
+      var mix = smooth(insideT);
+      var holePos = new THREE.Vector3(0, 0, 5.4);
+      var holeLook = new THREE.Vector3(0, 0, -6.5);
+      var pos = outside.clone().lerp(holePos, mix);
+      var look = new THREE.Vector3(0, 0, 0).lerp(holeLook, mix);
+      camera.position.copy(pos);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(look);
+      camera.fov = 36 + 48 * mix;
+      camera.near = 0.08;
+      camera.updateProjectionMatrix();
+      if (insideLight) {
+        insideLight.intensity = 3.2 * mix;
+        insideLight.distance = 28;
+        insideLight.position.copy(camera.position);
+      }
+      return;
+    }
+    if (insideLight) insideLight.intensity = 0;
+    if (foldAngle > 0.001) {
+      var foldDist = fitDistance(44 / zoom);
+      var swing = Math.sin(Math.min(foldAngle, Math.PI));
+      camera.fov = 34;
+      camera.up.set(0, 1, 0);
+      camera.updateProjectionMatrix();
+      camera.position.set(
+        -foldDist * (0.08 + 0.58 * swing),
+        foldDist * (0.16 + 0.22 * swing),
+        foldDist * (0.96 - 0.22 * swing)
+      );
+      camera.lookAt(-2 * swing, 0, 7 * swing);
+      return;
+    }
+    var funnel = funnelCamera(Math.max(tilt, torusT > 0.001 ? openT : 0));
+    if (showCentreThreads && torusT < 0.02) {
+      var threadCam = funnelCamera(1);
+      camera.fov = 40;
+      camera.updateProjectionMatrix();
+      camera.position.copy(threadCam.pos);
+      camera.lookAt(threadCam.look);
+      return;
+    }
+    if (torusT > 0.001) {
+      var bend = torusT;
+      var yaw = 0.58 + rotY * 0.28;
+      var elev = 0.72 + rotX * 0.14;
+      var torusCam = new THREE.Vector3(
+        Math.sin(yaw) * torusDist * 0.72,
+        Math.sin(elev) * torusDist * 0.9,
+        Math.cos(elev) * torusDist * 0.86
+      );
+      var leave = smooth(bend);
+      var camTarget = new THREE.Vector3().lerpVectors(funnel.pos, torusCam, leave);
+      camera.fov = 38;
+      camera.updateProjectionMatrix();
+      camera.position.copy(camTarget);
+      camera.lookAt(new THREE.Vector3().lerpVectors(funnel.look, new THREE.Vector3(0, 0, 0), leave));
+      return;
+    }
+    if (tilt > 0.001) {
+      camera.position.copy(funnel.pos);
+      camera.lookAt(funnel.look);
+      return;
+    }
+    camera.position.set(-panX * 0.02 / zoom, panY * 0.02 / zoom, flatDist);
+    camera.lookAt(-panX * 0.02 / zoom, panY * 0.02 / zoom, 0);
+  }
+
+  function projectLabel(pose) {
+    var v = new THREE.Vector3(pose.x, pose.y, pose.z).project(camera);
+    return {
+      x: (v.x * 0.5 + 0.5) * viewW,
+      y: (-v.y * 0.5 + 0.5) * viewH,
+      z: v.z,
+      visible: v.z < 1
+    };
+  }
+
+  function drawLabels() {
+    if (!labelCtx) return;
+    var dpr = viewDpr || 1;
+    labelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    labelCtx.clearRect(0, 0, viewW, viewH);
+    var show = (zoom > 1.18 && torusT < 0.25 && openT < 0.2) || insideT > 0.55;
+    if (!show) return;
+    labelCtx.textAlign = "center";
+    labelCtx.textBaseline = "middle";
+    var placed = [];
+    function paint(cell, second, p, fontPx) {
+      var name = T.noteName(cell.pitch);
+      labelCtx.font = "700 " + fontPx + "px Inter, sans-serif";
+      var tw = labelCtx.measureText(name).width;
+      labelCtx.fillStyle = "rgba(7,7,9,0.78)";
+      labelCtx.beginPath();
+      if (labelCtx.roundRect) labelCtx.roundRect(p.x - tw / 2 - 4, p.y - fontPx * 0.62, tw + 8, fontPx * 1.24, 5);
+      else labelCtx.rect(p.x - tw / 2 - 4, p.y - fontPx * 0.62, tw + 8, fontPx * 1.24);
+      labelCtx.fill();
+      labelCtx.lineWidth = 3;
+      labelCtx.strokeStyle = "#070709";
+      labelCtx.strokeText(name, p.x, p.y);
+      labelCtx.fillStyle = "#fffaf2";
+      labelCtx.fillText(name, p.x, p.y);
+    }
+    if (insideT > 0.55) {
+      var picks = [];
+      cells.forEach(function (cell) {
+        if (cell.ring > grownRings) return;
+        [false, true].forEach(function (second) {
+          var pose = cellPose(cell, second);
+          var p = projectLabel(pose);
+          if (!p.visible) return;
+          var distCam = Math.hypot(pose.x - camera.position.x, pose.y - camera.position.y, pose.z - camera.position.z);
+          if (cell.spoke < 0) return;
+          if (!p.visible) return;
+          var facing = pose.nx * (camera.position.x - pose.x) + pose.ny * (camera.position.y - pose.y) + pose.nz * (camera.position.z - pose.z);
+          if (facing < -0.35) return;
+          if (distCam > 14 || distCam < 1.2) return;
+          if (p.x < 18 || p.y < 16 || p.x > viewW - 18 || p.y > viewH - 16) return;
+          picks.push({ cell: cell, p: p, dist: distCam, second: second });
+        });
+      });
+      picks.sort(function (a, b) { return a.dist - b.dist; });
+      var kept = 0;
+      picks.forEach(function (item) {
+        if (kept >= 18) return;
+        var n;
+        for (n = 0; n < placed.length; n++) {
+          if (Math.hypot(placed[n].x - item.p.x, placed[n].y - item.p.y) < 26) return;
+        }
+        placed.push(item.p);
+        paint(item.cell, item.second, item.p, 16);
+        kept += 1;
+      });
+      return;
+    }
+    var fontPx = Math.max(11, Math.min(15, Math.round(8 + zoom * 1.6)));
+    var gap = Math.max(22, fontPx * 1.85);
+    cells.forEach(function (cell) {
+      if (cell.ring > grownRings || zoom < 1.18) return;
+      var pose = cellPose(cell, false);
+      var p = projectLabel(pose);
+      if (!p.visible) return;
+      if (p.x < 8 || p.y < 8 || p.x > viewW - 8 || p.y > viewH - 8) return;
+      var n;
+      for (n = 0; n < placed.length; n++) {
+        if (Math.hypot(placed[n].x - p.x, placed[n].y - p.y) < gap) return;
+      }
+      placed.push(p);
+      paint(cell, false, p, fontPx);
+    });
   }
 
   function draw() {
-    if (!canvasOk) return;
-    var size = fitCanvas(false);
-    var ctx = canvas.getContext("2d");
-    var cssW = size.cssW;
-    var cssH = size.cssH;
-    frameTf = null;
-    ctx.clearRect(0, 0, cssW, cssH);
-    ctx.fillStyle = "#070709";
-    ctx.fillRect(0, 0, cssW, cssH);
-
-    if (torusT > 0.02) fitTorus(cssW, cssH);
-
-    if (torusT > 0.05) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, torusT);
-      drawTube(ctx);
-      ctx.restore();
+    if (!webglOk) return;
+    fitCanvas(false);
+    rebuildPoses();
+    updateCamera();
+    var useFlat = insideT > 0.35;
+    topLit.visible = !useFlat;
+    topFlat.visible = useFlat;
+    topMesh = useFlat ? topFlat : topLit;
+    bottomLit.visible = false;
+    bottomFlat.visible = false;
+    placeMesh(topMesh, false, false);
+    placeMesh(spokeMesh, true, false);
+    var showBottom = showSecond && (openT > 0.04 || viewTilt > 0.28 || torusT > 0.001);
+    bottomMesh = useFlat ? bottomFlat : bottomLit;
+    bottomMesh.visible = showBottom;
+    bottomSpokeMesh.visible = showBottom;
+    if (showBottom) {
+      placeMesh(bottomMesh, false, true);
+      placeMesh(bottomSpokeMesh, true, true);
     }
-
-    if (openT > 0.05 && torusT > 0.05 && torusT < 0.95 && !(torusT > 0.2 && openT > 0.2)) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, openT);
-      drawCells(ctx, cssW, cssH, true);
-      drawSpokes(ctx, cssW, cssH, true);
-      ctx.restore();
+    centreMesh.visible = torusT < 0.15 && openT < 0.2;
+    centreMesh.position.set(0, 0, 0.05);
+    var solid = torusT > 0.78 && insideT < 0.15;
+    var side = insideT > 0.15 ? THREE.DoubleSide : (solid ? THREE.FrontSide : THREE.DoubleSide);
+    topLit.material.side = side;
+    bottomLit.material.side = side;
+    topFlat.material.side = side;
+    bottomFlat.material.side = side;
+    topMesh.material.side = side;
+    bottomMesh.material.side = side;
+    spokeMesh.material.side = side;
+    bottomSpokeMesh.material.side = side;
+    var spokesOnTop = foldAngle > 0.03;
+    spokeMesh.material.depthTest = !spokesOnTop;
+    bottomSpokeMesh.material.depthTest = !spokesOnTop;
+    spokeMesh.renderOrder = spokesOnTop ? 4 : 1;
+    bottomSpokeMesh.renderOrder = spokesOnTop ? 4 : 1;
+    var seeThrough = false;
+    topLit.material.transparent = seeThrough;
+    topLit.material.opacity = 1;
+    topLit.material.depthWrite = true;
+    topShell.material.transparent = seeThrough;
+    topShell.material.opacity = 1;
+    topShell.material.depthWrite = true;
+    spokeMesh.material.transparent = false;
+    spokeMesh.material.opacity = 1;
+    var showShell = (foldAngle > 0.02 || openT > 0.04 || (torusT > 0.02 && torusT < 0.9)) && insideT < 0.12;
+    topShell.visible = showShell;
+    bottomShell.visible = showShell && bottomMesh.visible;
+    if (showShell) {
+      updateShell(topShell, false);
+      if (bottomShell.visible) updateShell(bottomShell, true);
     }
-
-    if (openT > 0.2 && torusT < 0.2) {
-      var hole = flatPoint(0, 0, cssW, cssH, false);
-      var tf = flatTransform(cssW, cssH);
-      var holeR = Math.max(8, tf.scale * (0.92 + openT * 8.2));
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, cssW, cssH);
-      ctx.arc(hole.x, hole.y, holeR, 0, Math.PI * 2, true);
-      ctx.clip("evenodd");
-      drawCells(ctx, cssW, cssH, false);
-      drawSpokes(ctx, cssW, cssH, false);
-      ctx.restore();
-    } else {
-      drawCells(ctx, cssW, cssH, false);
-      drawSpokes(ctx, cssW, cssH, false);
+    tubeMesh.visible = torusT > 0.92 || insideT > 0.15;
+    tubeMesh.material.side = insideT > 0.2 ? THREE.BackSide : THREE.FrontSide;
+    tubeMesh.scale.setScalar(insideT > 0.2 ? 1.02 : 0.978);
+    if (tubeMesh.material) tubeMesh.material.color.set(insideT > 0.2 ? 0xc4924e : 0x6a4220);
+    if (scene) {
+      scene.traverse(function (obj) {
+        if (obj.isAmbientLight) obj.intensity = insideT > 0.2 ? 1.9 : 0.86;
+      });
     }
-
-    if (torusT > 0.2 && openT > 0.2) {
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - torusT);
-      drawCells(ctx, cssW, cssH, true);
-      drawSpokes(ctx, cssW, cssH, true);
-      ctx.restore();
+    setSpokeLines();
+    var pairs = [];
+    if (showThreads) {
+      T.threadPairs().forEach(function (pair) {
+        var a = cellPose(pair.fifths, false);
+        var b = cellPose(pair.fourths, false);
+        a.z += 0.45;
+        b.z += 0.45;
+        pairs.push([a, b]);
+      });
     }
-
-    if (torusT < 0.4) {
-      drawMirror(ctx, cssW, cssH);
-      drawThreads(ctx, cssW, cssH);
-      drawCentreThreads(ctx, cssW, cssH);
-      drawCentre(ctx, cssW, cssH);
+    setLinePositions(threadLines, pairs);
+    var centrePairs = [];
+    if (showCentreThreads) {
+      var j, k;
+      for (j = 0; j < 12; j++) {
+        for (k = 2; k <= 12; k += 4) {
+          var top = T.spokeCell(j, k);
+          var bottomRing = k === 12 ? 12 : 12 - k;
+          var bottom = T.spokeCell(T.oppositeSpoke(j), bottomRing);
+          if (top && bottom) centrePairs.push([cellPose(top, false), cellPose(bottom, true)]);
+        }
+      }
     }
-
+    setLinePositions(centreThreadLines, centrePairs);
+    if (showMirror && torusT < 0.2) {
+      mirrorLine.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array([
+        0, 22, 0.2, 0, -22, 0.2
+      ]), 3));
+      mirrorLine.visible = true;
+    } else mirrorLine.visible = false;
+    renderer.render(scene, camera);
+    drawLabels();
     var label = selected ? T.noteSpoken(selected.pitch) : "D";
     canvas.setAttribute("aria-label", "Note star. Selected " + label + ". Use arrow keys to move, Enter to hear, plus and minus to zoom.");
+    canvas.dataset.fold = foldAngle.toFixed(2);
+    canvas.dataset.open = openT.toFixed(2);
+    canvas.dataset.torus = torusT.toFixed(2);
+    canvas.dataset.inside = insideT.toFixed(2);
+    canvas.dataset.step = String(step);
+    canvas.dataset.cam = [camera.position.x, camera.position.y, camera.position.z].map(function (n) { return n.toFixed(1); }).join(",");
+    var mid = poseTop[0] || {};
+    var rim = poseTop[cells.length - 1] || {};
+    canvas.dataset.z = [mid.z, rim.z, (poseBot[0] || {}).z].map(function (n) { return Number(n || 0).toFixed(1); }).join(",");
+    needsDraw = false;
+  }
+
+  function requestDraw() {
+    needsDraw = true;
+  }
+
+  function loop() {
+    if (needsDraw) draw();
+    requestAnimationFrame(loop);
   }
 
   function hitCell(clientX, clientY) {
+    if (!webglOk) return null;
     var rect = canvas.getBoundingClientRect();
-    var x = clientX - rect.left;
-    var y = clientY - rect.top;
-    var size = stageSize();
-    frameTf = null;
-    if (torusT > 0.02) fitTorus(size.cssW, size.cssH);
-    var best = null;
-    var bestDist = Infinity;
-    cells.forEach(function (cell) {
-      if (!visibleCell(cell)) return;
-      var screen = starCellScreen(cell, size.cssW, size.cssH, false);
-      if (torusT > 0.7 && !screen.front) return;
-      var dist = Math.hypot(screen.x - x, screen.y - y);
-      var rad = Math.max(10, screen.scale * 0.95);
-      if (dist < rad && dist < bestDist) {
-        bestDist = dist;
-        best = cell;
-      }
-    });
-    return best;
+    pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    var hits = raycaster.intersectObject(topMesh, false);
+    if (!hits.length) return null;
+    var cell = cells[hits[0].instanceId];
+    if (!cell || cell.ring > grownRings) return null;
+    return cell;
   }
 
   function selectCell(cell, play) {
     if (!cell) return;
     selected = cell;
-    draw();
+    requestDraw();
     setStatus("Selected " + T.noteSpoken(cell.pitch) + ".");
     if (play) playPitch(cell.pitch);
   }
@@ -703,19 +1311,32 @@
       panY = 0;
     }
     stage.classList.toggle("is-zoomed", zoom > 1.02 && torusT < 0.5);
-    draw();
+    requestDraw();
     setStatus(zoom > 1.02 ? "Zoomed in. Drag to move around the star." : "Showing the whole star.");
   }
 
   function lightChord(root, quality, play) {
+    rowOnly = false;
+    softRows = [];
+    activeRow = null;
     var pitches = T.chordPitches(root, quality);
     chordPitchesOn = pitches;
     var rows = T.findChordRows(root, quality);
     featuredRow = rows.length ? rows[0] : null;
     if (featuredRow) selected = featuredRow.fifth;
-    draw();
+    requestDraw();
     if (play) playChord(pitches);
     setStatus("Playing " + T.chordName(root, quality) + ". Every " + pitches.map(T.noteName).join(", ") + " cell is lit" + (featuredRow ? ", and one row is brighter." : "."));
+  }
+
+  function clearHighlights() {
+    chordPitchesOn = null;
+    featuredRow = null;
+    softRows = [];
+    activeRow = null;
+    rowOnly = false;
+    showThreads = false;
+    showCentreThreads = false;
   }
 
   function playSelectedChord() {
@@ -751,193 +1372,240 @@
     setStatus("Spoke step: " + T.noteSpoken(cell.pitch) + " along the " + T.SPOKES[walkSpoke].name.toLowerCase() + ".");
   }
 
-  function clearTimers() {
-    if (pairTimer) clearTimeout(pairTimer);
-    pairTimer = 0;
-    if (insideTimer) clearTimeout(insideTimer);
-    insideTimer = 0;
-    chordTimers.forEach(function (id) { clearTimeout(id); });
-    chordTimers = [];
-  }
-
-  function animateScalar(kind, target, setter, getter, duration) {
-    var start = getter();
+  function animateValue(from, to, duration, setter, done, linear) {
+    var token = animToken;
+    if (reduceMotion || duration <= 0) {
+      setter(to);
+      requestDraw();
+      if (done) done();
+      return;
+    }
     var t0 = performance.now();
-    var token;
-    if (kind === "torus") token = ++torusAnim;
-    else if (kind === "fold") token = ++foldAnim;
-    else token = ++openAnim;
     function frame(now) {
-      if (kind === "torus" && token !== torusAnim) return;
-      if (kind === "fold" && token !== foldAnim) return;
-      if (kind === "open" && token !== openAnim) return;
+      if (token !== animToken) return;
       var t = Math.min(1, (now - t0) / duration);
-      setter(start + (target - start) * (t * t * (3 - 2 * t)));
-      draw();
+      var eased = linear ? t : smooth(t);
+      setter(from + (to - from) * eased);
+      requestDraw();
       if (t < 1) requestAnimationFrame(frame);
-      else setter(target);
+      else {
+        setter(to);
+        requestDraw();
+        if (done) done();
+      }
     }
     requestAnimationFrame(frame);
   }
 
-  function setFoldTarget(target) {
-    if (reduceMotion || !canvasOk) {
-      foldAnim += 1;
-      foldAcross = target;
-      return;
-    }
-    if (Math.abs(foldAcross - target) < 0.001) {
-      foldAcross = target;
-      return;
-    }
-    animateScalar("fold", target, function (v) { foldAcross = v; }, function () { return foldAcross; }, 900);
-  }
-
-  function setOpenTarget(target) {
-    if (reduceMotion || !canvasOk) {
-      openAnim += 1;
-      openT = target;
-      return;
-    }
-    if (Math.abs(openT - target) < 0.001) {
-      openT = target;
-      return;
-    }
-    animateScalar("open", target, function (v) { openT = v; }, function () { return openT; }, 900);
-  }
-
-  function setTorusTarget(target) {
-    if (reduceMotion || !canvasOk) {
-      torusAnim += 1;
-      torusT = target;
-      return;
-    }
-    if (Math.abs(torusT - target) < 0.001) {
-      torusT = target;
-      return;
-    }
-    animateScalar("torus", target, function (v) { torusT = v; }, function () { return torusT; }, 1400);
+  function allSpokes(on) {
+    var i;
+    for (i = 0; i < 12; i++) spokeOn[i] = on;
   }
 
   function revealPairs() {
     spokeOn = [false, false, false, false, false, true, false, true, false, false, false, false];
     if (reduceMotion) {
-      spokeOn = [true, true, true, true, true, true, true, true, true, true, true, true];
-      draw();
+      allSpokes(true);
+      requestDraw();
       return;
     }
     var idx = 0;
     function nextPair() {
       if (step !== 7) return;
       if (idx >= PAIR_ORDER.length) {
-        spokeOn = [true, true, true, true, true, true, true, true, true, true, true, true];
-        draw();
+        allSpokes(true);
+        requestDraw();
         return;
       }
       var pair = PAIR_ORDER[idx];
       spokeOn[pair[0]] = true;
       spokeOn[pair[1]] = true;
       idx += 1;
-      draw();
-      pairTimer = setTimeout(nextPair, 320);
+      requestDraw();
+      later(nextPair, 700);
     }
     nextPair();
   }
 
-  function applyStep(next) {
-    clearTimers();
-    step = Math.max(0, Math.min(10, next));
-    grownRings = step === 1 ? grownRings : 12;
-    showMirror = step >= 2;
-    tintHalves = step >= 2 && step < 8;
-    showThreads = step >= 6 && step < 9;
-    showCentreThreads = step >= 9 && torusT < 0.85;
-    litChordStep = step === 5 ? 0 : -1;
-    inside = false;
-    rotX = -0.85;
-    rotY = 0.4;
-    spokeOn = [true, true, true, true, true, true, true, true, true, true, true, true];
-    if (step === 3) {
-      spokeOn = [false, false, false, false, false, false, false, true, false, false, false, false];
-    }
-    if (step === 4 || step === 5 || step === 6) {
-      spokeOn = [false, false, false, false, false, true, false, true, false, false, false, false];
-    }
-    if (step === 0) {
-      showMirror = false;
-      tintHalves = false;
-      showThreads = false;
-      showCentreThreads = false;
-      grownRings = 12;
-      chordPitchesOn = null;
-      featuredRow = null;
-    }
-    setFoldTarget(step === 4 ? 1 : 0);
-    setOpenTarget(step >= 8 ? 1 : 0);
-    var wantTorus = step >= 9 ? 1 : 0;
-    setTorusTarget(wantTorus);
-    if (step === 7) revealPairs();
-    if (step === 10) {
-      inside = true;
-      rotX = -0.2;
-      rotY = 0;
-      if (!reduceMotion) {
-        insideTimer = setTimeout(function () {
-          if (step !== 10) return;
-          inside = false;
-          rotX = -0.85;
-          rotY = 0.4;
-          setStatus("Back outside the torus. Drag to turn it by hand.");
-          draw();
-        }, 1800);
-      }
-    }
-    stage.classList.toggle("is-folded", wantTorus > 0.5);
-    if (foldBtn) {
-      foldBtn.setAttribute("aria-pressed", wantTorus > 0.5 ? "true" : "false");
-      foldBtn.textContent = wantTorus > 0.5 ? "Unfold star" : "Fold into a donut";
-    }
-    if (hintEl) {
-      hintEl.textContent = wantTorus > 0.5
-        ? "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not."
-        : "The whole star is in view. Zoom in to read the letters and tap a cell. Page scrolling still works.";
-    }
-    setStatus(STEP_COPY[step]);
-    draw();
-    if (step === 3) playSpoke(7);
-    if (step === 5) playChordRun();
-  }
-
   function playSpoke(j) {
     var k;
-    for (k = 1; k <= 12; k++) playPitch(T.spokeCell(j, k).pitch, (k - 1) * 0.16, 0.28, 0.8);
+    for (k = 1; k <= 12; k++) playPitch(T.spokeCell(j, k).pitch, (k - 1) * 0.18, 0.3, 0.8);
   }
 
   function playChordRun() {
-    var rows = T.majorRows();
-    rows.forEach(function (row, idx) {
+    rowOnly = true;
+    chordPitchesOn = null;
+    featuredRow = null;
+    softRows = [];
+    var majors = T.majorRows();
+    var minors = T.minorRows();
+    var gap = reduceMotion ? 0 : 820;
+    majors.forEach(function (row, idx) {
       chordTimers.push(setTimeout(function () {
         if (step !== 5) return;
-        featuredRow = row;
-        chordPitchesOn = row.pitches;
-        litChordStep = idx;
-        draw();
+        if (activeRow) softRows.push(activeRow);
+        activeRow = row;
+        selected = row.fifth;
+        requestDraw();
         playChord(row.pitches);
-      }, idx * 280));
+        setStatus(T.chordName(row.rootPitch, "major") + " is the row on ring " + row.ring + " of the fifths.");
+      }, idx * gap));
     });
     chordTimers.push(setTimeout(function () {
       if (step !== 5) return;
-      T.minorRows().forEach(function (row, idx) {
+      setStatus("The major rows mirror into minor rows along the fourths.");
+      minors.forEach(function (row, idx) {
         chordTimers.push(setTimeout(function () {
           if (step !== 5) return;
-          featuredRow = row;
-          chordPitchesOn = row.pitches;
-          litChordStep = 11 + idx;
-          draw();
+          if (activeRow) softRows.push(activeRow);
+          activeRow = row;
+          requestDraw();
           playChord(row.pitches);
-        }, idx * 280));
+          setStatus(T.chordName(row.rootPitch, "minor") + " is the mirrored row on the fourths.");
+        }, idx * gap));
       });
-    }, rows.length * 280));
+    }, majors.length * gap + (reduceMotion ? 0 : 400)));
+  }
+
+  function runFold() {
+    spokeOn = [false, false, false, false, false, false, false, true, false, false, false, false];
+    foldAngle = 0;
+    requestDraw();
+    setStatus("The fifths half turns over the mirror.");
+    animateValue(0, Math.PI, reduceMotion ? 0 : 6400, function (v) { foldAngle = v; }, function () {
+      if (step !== 4) return;
+      setStatus("The fifths now lie on the other side of the mirror.");
+      later(function () {
+        if (step !== 4) return;
+        setStatus("The star opens flat again.");
+        animateValue(Math.PI, 0, reduceMotion ? 0 : 2800, function (v) { foldAngle = v; }, function () {
+          if (step !== 4) return;
+          spokeOn[5] = true;
+          requestDraw();
+          setStatus("The fourths spoke is the reflection of the fifths, lit in blue beside the honey fifths.");
+        }, true);
+      }, reduceMotion ? 0 : 500);
+    }, true);
+  }
+
+  function runOpen() {
+    showSecond = true;
+    allSpokes(true);
+    setStatus("The view tilts into 3D.");
+    animateValue(0, 1, reduceMotion ? 0 : 1400, function (v) { viewTilt = v; }, function () {
+      if (step !== 8) return;
+      setStatus("The centre sinks into a funnel, and a second star shows underneath with its spokes reversed.");
+      animateValue(0, 1, reduceMotion ? 0 : 3800, function (v) { openT = v; });
+    }, true);
+  }
+
+  function runTorus() {
+    showSecond = true;
+    openT = 1;
+    showCentreThreads = true;
+    torusT = 0;
+    setStatus("Threads join the same notes on the two stars.");
+    requestDraw();
+    later(function () {
+      if (step !== 9) return;
+      showCentreThreads = false;
+      setStatus("The two stars bend and join, at the rim and through the centre.");
+      requestDraw();
+      animateValue(0, 1, reduceMotion ? 0 : 6000, function (v) {
+        torusT = v;
+        if (v < 0.34) setStatus("The rims of both stars curl toward each other.");
+        else if (v < 0.72) setStatus("The centres draw together and the surfaces join at the rim and through the centre.");
+        else setStatus("The joined surfaces are settling into a torus.");
+      }, function () {
+        if (step !== 9) return;
+        showCentreThreads = false;
+        torusT = 1;
+        setStatus("The pair is a torus. Each spoke is one circle around the tube.");
+        if (hintEl) hintEl.textContent = "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
+        requestDraw();
+      }, true);
+      if (hintEl) hintEl.textContent = "The two star surfaces are bending and joining, at the rim and through the centre.";
+    }, reduceMotion ? 0 : 2400);
+  }
+
+  function runInside() {
+    stayInside = false;
+    if (stayBtn) stayBtn.hidden = false;
+    setStatus(STEP_COPY[10]);
+    if (hintEl) hintEl.textContent = "The camera is moving into the hole. Stay inside keeps this view.";
+    setStatus("The camera is moving into the hole, looking at the spoke circles.");
+    animateValue(0, 1, reduceMotion ? 0 : 1800, function (v) { insideT = v; }, function () {
+      if (step !== 10) return;
+      setStatus("Inside the hole. The spoke circles curve around the view, mirrored around D.");
+      if (hintEl) hintEl.textContent = "Stay inside keeps this view. Otherwise the camera comes back out.";
+      if (stayInside) return;
+      later(function () {
+        if (step !== 10 || stayInside) return;
+        leaveInside();
+      }, reduceMotion ? 0 : 7200);
+    });
+  }
+
+  function leaveInside() {
+    if (stayBtn) stayBtn.hidden = true;
+    animateValue(insideT, 0, reduceMotion ? 0 : 1800, function (v) { insideT = v; }, function () {
+      if (step !== 10) return;
+      setStatus("Back outside the torus. Drag to turn it by hand.");
+      if (hintEl) hintEl.textContent = "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
+    });
+  }
+
+  function applyStep(next) {
+    clearStepTimers();
+    step = Math.max(0, Math.min(10, next));
+    clearHighlights();
+    grownRings = 12;
+    showMirror = step >= 2 && step < 8;
+    tintHalves = step === 2;
+    foldAngle = 0;
+    viewTilt = 0;
+    insideT = 0;
+    stayInside = false;
+    if (stayBtn) stayBtn.hidden = true;
+    showSecond = step >= 8;
+    openT = step >= 9 ? 1 : 0;
+    torusT = step >= 10 ? 1 : 0;
+    rotX = step >= 9 ? 0.95 : 0.55;
+    rotY = 0.7;
+    allSpokes(step === 0 || step === 1 || step === 2 || step >= 7);
+    if (step === 3) spokeOn = [false, false, false, false, false, false, false, true, false, false, false, false];
+    if (step === 4 || step === 6) spokeOn = [false, false, false, false, false, step !== 4, false, true, false, false, false, false];
+    if (step === 5) {
+      spokeOn = [false, false, false, false, false, false, false, false, false, false, false, false];
+      rowOnly = true;
+    }
+    if (step === 6) showThreads = true;
+    stage.classList.toggle("is-folded", step >= 9);
+    if (foldBtn) {
+      foldBtn.setAttribute("aria-pressed", step >= 9 ? "true" : "false");
+      foldBtn.textContent = step >= 9 ? "Unfold star" : "Fold into a donut";
+    }
+    if (hintEl) {
+      if (step === 10) hintEl.textContent = "The view is moving inside the tube. Stay inside keeps this view. Then it comes back out.";
+      else if (step === 9) hintEl.textContent = "Threads join the same notes first. Then both surfaces bend into the torus.";
+      else if (step === 8) hintEl.textContent = "The view tilts, the centre sinks, and the second star shows underneath.";
+      else if (step >= 9) hintEl.textContent = "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
+      else hintEl.textContent = "The whole star is in view. Zoom in to read the letters and tap a cell. Page scrolling still works.";
+    }
+    setStatus(step === 8 ? "The view tilts into 3D." : STEP_COPY[step]);
+    requestDraw();
+    if (step === 3) playSpoke(7);
+    if (step === 4) runFold();
+    if (step === 5) playChordRun();
+    if (step === 7) revealPairs();
+    if (step === 8) runOpen();
+    if (step === 9) runTorus();
+    if (step === 10) {
+      torusT = 1;
+      openT = 1;
+      showSecond = true;
+      runInside();
+    }
   }
 
   function stopPlay() {
@@ -948,13 +1616,16 @@
   }
 
   function stepWait() {
-    if (reduceMotion) return 1100;
-    if (step === 1) return 1600;
-    if (step === 5) return 6800;
-    if (step === 7) return 2200;
-    if (step === 9) return 2000;
-    if (step === 10) return 2400;
-    return 2200;
+    if (reduceMotion) return 1800;
+    if (step === 1) return 5200;
+    if (step === 3) return 5200;
+    if (step === 4) return 16800;
+    if (step === 5) return 24600;
+    if (step === 7) return 7000;
+    if (step === 8) return 8600;
+    if (step === 9) return 13200;
+    if (step === 10) return 14200;
+    return 4800;
   }
 
   function scheduleNext() {
@@ -970,27 +1641,27 @@
     }, stepWait());
   }
 
-  function goStep(next, fromPlay) {
-    if (next === 1 && !reduceMotion) {
-      grownRings = 0;
-      step = 1;
-      applyStep(1);
-      grownRings = 0;
-      draw();
-      setStatus(STEP_COPY[1]);
-      var k = 0;
-      function grow() {
-        k += 1;
-        grownRings = k;
-        draw();
-        if (k < 12 && step === 1) setTimeout(grow, 90);
-        else if (step === 1) grownRings = 12;
-      }
-      grow();
-      if (!fromPlay) stopPlay();
-      return;
+  function growStar() {
+    grownRings = 0;
+    allSpokes(true);
+    requestDraw();
+    var k = 0;
+    function grow() {
+      if (step !== 1) return;
+      k += 1;
+      grownRings = k;
+      requestDraw();
+      if (k < 12) later(grow, reduceMotion ? 0 : 140);
     }
+    if (reduceMotion) {
+      grownRings = 12;
+      requestDraw();
+    } else grow();
+  }
+
+  function goStep(next, fromPlay) {
     applyStep(next);
+    if (next === 1) growStar();
     if (!fromPlay) stopPlay();
   }
 
@@ -1007,7 +1678,8 @@
 
   function fillFallback() {
     if (!fallback) return;
-    var html = "<p>The star needs drawing support. The centre stands for D. Ring by ring, the notes run through the chromatic scale.</p><ol>";
+    var html = "<p>The 3D view is not available, so the flat star is drawn here. The centre stands for D.</p>";
+    html += "<canvas id=\"nc-flat-fallback\" width=\"640\" height=\"640\" aria-label=\"Flat star of musical notes\"></canvas><ol>";
     for (var j = 0; j < 12; j++) {
       var names = [];
       for (var k = 1; k <= 12; k++) names.push(T.noteName(T.spokeCell(j, k).pitch));
@@ -1015,6 +1687,31 @@
     }
     html += "</ol>";
     fallback.innerHTML = html;
+    var flat = document.getElementById("nc-flat-fallback");
+    if (!flat) return;
+    var ctx = flat.getContext("2d");
+    if (!ctx) return;
+    var size = 14;
+    ctx.fillStyle = "#070709";
+    ctx.fillRect(0, 0, 640, 640);
+    ctx.save();
+    ctx.translate(320, 320);
+    cells.forEach(function (cell) {
+      var cx = cell._x * size;
+      var cy = -cell._y * size;
+      ctx.beginPath();
+      for (var i = 0; i < 6; i++) {
+        var a = Math.PI / 180 * (60 * i);
+        var x = cx + Math.cos(a) * size * 0.86;
+        var y = cy + Math.sin(a) * size * 0.86;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = cell.spoke >= 0 ? SPOKE_COLOR[cell.spoke] : "#7a5630";
+      ctx.fill();
+    });
+    ctx.restore();
   }
 
   function pointerList() {
@@ -1027,7 +1724,8 @@
     if (next) selectCell(next, true);
   }
 
-  if (!canvasOk) {
+  webglOk = initGL();
+  if (!webglOk) {
     if (canvas) canvas.hidden = true;
     if (fallback) fallback.hidden = false;
     fillFallback();
@@ -1044,12 +1742,13 @@
     btn.setAttribute("aria-pressed", "true");
   });
 
-  if (canvasOk) {
+  if (webglOk) {
+    fitCanvas(true);
     applyStep(0);
-    requestAnimationFrame(function () { applyStep(0); });
+    loop();
   }
 
-  if (canvasOk) {
+  if (webglOk) {
     canvas.addEventListener("pointerdown", function (event) {
       unlockAudio();
       canvas.setPointerCapture(event.pointerId);
@@ -1061,7 +1760,7 @@
       if (list.length === 2) {
         dragMode = "pinch";
         lastPinch = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
-      } else if (torusT > 0.5) dragMode = "turn";
+      } else if (torusT > 0.5 && insideT < 0.5) dragMode = "turn";
       else if (zoom > 1.02) dragMode = "pan";
       else dragMode = "maybe";
     });
@@ -1081,14 +1780,15 @@
       if (dragMode === "turn" && moved) {
         rotY += (event.clientX - prev.x) * 0.01;
         rotX += (event.clientY - prev.y) * 0.01;
-        draw();
+        rotX = Math.max(-1.1, Math.min(1.1, rotX));
+        requestDraw();
         event.preventDefault();
         return;
       }
       if (dragMode === "pan" && moved) {
         panX += event.clientX - prev.x;
         panY += event.clientY - prev.y;
-        draw();
+        requestDraw();
         event.preventDefault();
       }
     });
@@ -1100,7 +1800,7 @@
         var hit = hitCell(event.clientX, event.clientY);
         if (hit) selectCell(hit, true);
         else if (zoom === 1 && torusT < 0.5) {
-          setZoom(2.6);
+          setZoom(2.4);
           setStatus("Zoomed in so the letters are easier to read. Tap a cell to hear it.");
         }
       }
@@ -1165,14 +1865,16 @@
     if (playBtn) playBtn.setAttribute("aria-pressed", "true");
     scheduleNext();
   });
-  playBtn.addEventListener("click", function () {
-    unlockAudio();
-    playing = true;
-    this.setAttribute("aria-pressed", "true");
-    if (step === 0) goStep(1, true);
-    else if (step >= 10) goStep(1, true);
-    scheduleNext();
-  });
+  if (playBtn) {
+    playBtn.addEventListener("click", function () {
+      unlockAudio();
+      playing = true;
+      this.setAttribute("aria-pressed", "true");
+      if (step === 0) goStep(1, true);
+      else if (step >= 10) goStep(1, true);
+      scheduleNext();
+    });
+  }
   document.getElementById("nc-pause").addEventListener("click", function () {
     stopPlay();
     setStatus("Paused. You can still tap, zoom, or step.");
@@ -1186,10 +1888,17 @@
     stopPlay();
     goStep(step <= 0 ? 0 : step - 1);
   });
+  if (stayBtn) {
+    stayBtn.addEventListener("click", function () {
+      stayInside = true;
+      stayBtn.hidden = true;
+      setStatus("Staying inside. The spoke circles curve around the view.");
+    });
+  }
   foldBtn.addEventListener("click", function () {
     unlockAudio();
     stopPlay();
-    if (torusT > 0.5) applyStep(0);
+    if (step >= 9) applyStep(0);
     else applyStep(9);
   });
   document.getElementById("nc-zoom-in").addEventListener("click", function () { setZoom(zoom * 1.35); });
@@ -1205,7 +1914,7 @@
       walkSpoke = j;
       walkRing = 0;
       btn.setAttribute("aria-pressed", spokeOn[j] ? "true" : "false");
-      draw();
+      requestDraw();
       setStatus((spokeOn[j] ? "Showing " : "Hiding ") + T.SPOKES[j].name.toLowerCase() + ".");
     });
   });
@@ -1228,9 +1937,9 @@
   });
 
   window.addEventListener("resize", function () {
-    if (canvasOk) {
+    if (webglOk) {
       fitCanvas(true);
-      draw();
+      requestDraw();
     }
   });
 })();

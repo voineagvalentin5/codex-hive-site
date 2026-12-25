@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Note Comb | Codex Hive Labs</title><meta name="description" content="A playable star of musical notes. Tap a cell to hear it, light a chord, mirror it, and follow the fold into a torus."><meta property="og:site_name" content="Codex Hive Labs"><meta property="og:title" content="Note Comb | Codex Hive Labs"><meta property="og:description" content="A playable star of musical notes. Tap a cell to hear it, light a chord, mirror it, and follow the fold into a torus."><meta property="og:type" content="website"><meta property="og:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><meta property="og:locale" content="en_US"><meta property="og:url" content="https://codex-hive.com/music/honeycomb/"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Note Comb | Codex Hive Labs"><meta name="twitter:description" content="A playable star of musical notes. Tap a cell to hear it, light a chord, mirror it, and follow the fold into a torus."><meta name="twitter:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><link rel="canonical" href="https://codex-hive.com/music/honeycomb/"><link rel="icon" href="/assets/logo-header.png"><meta name="theme-color" content="#101114"><script>document.documentElement.classList.add("js");try{if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("motion-ok")}catch(e){}</script><link rel="stylesheet" href="/assets/cohesion/cohesion.css?v=20261222"><link rel="stylesheet" href="/assets/hub/hub.css?v=5"><link rel="preload" href="/assets/music/fonts/InterDisplay-Bold.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/music/honeycomb/honeycomb.css?v=14"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Note Comb | Codex Hive Labs</title><meta name="description" content="A playable star of musical notes. Tap a cell to hear it, light a chord, mirror it, and follow the fold into a torus."><meta property="og:site_name" content="Codex Hive Labs"><meta property="og:title" content="Note Comb | Codex Hive Labs"><meta property="og:description" content="A playable star of musical notes. Tap a cell to hear it, light a chord, mirror it, and follow the fold into a torus."><meta property="og:type" content="website"><meta property="og:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><meta property="og:locale" content="en_US"><meta property="og:url" content="https://codex-hive.com/music/honeycomb/"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Note Comb | Codex Hive Labs"><meta name="twitter:description" content="A playable star of musical notes. Tap a cell to hear it, light a chord, mirror it, and follow the fold into a torus."><meta name="twitter:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><link rel="canonical" href="https://codex-hive.com/music/honeycomb/"><link rel="icon" href="/assets/logo-header.png"><meta name="theme-color" content="#101114"><script>document.documentElement.classList.add("js");try{if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("motion-ok")}catch(e){}</script><link rel="stylesheet" href="/assets/cohesion/cohesion.css?v=20261222"><link rel="stylesheet" href="/assets/hub/hub.css?v=5"><link rel="preload" href="/assets/music/fonts/InterDisplay-Bold.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/music/honeycomb/honeycomb.css?v=42"></head>
 <body class="hub-compact nc-page">
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="progress" aria-hidden="true"><span></span></div>
@@ -73,13 +73,18 @@
     <div class="nc-stage-card">
       <div class="nc-stage-toolbar">
         <button class="nc-btn is-primary" id="nc-start" type="button">Start the play-through</button>
-        <button class="nc-btn" id="nc-play" type="button">Play</button>
-        <button class="nc-btn" id="nc-pause" type="button">Pause</button>
-        <button class="nc-btn" id="nc-back" type="button">Back</button>
-        <button class="nc-btn" id="nc-next" type="button">Next</button>
-        <button class="nc-btn" id="nc-zoom-in" type="button">Zoom in</button>
-        <button class="nc-btn" id="nc-zoom-out" type="button">Zoom out</button>
-        <button class="nc-btn" id="nc-zoom-reset" type="button">Whole star</button>
+        <div class="nc-stepper">
+          <button class="nc-btn nc-compact" id="nc-back" type="button">Back</button>
+          <button class="nc-btn nc-compact" id="nc-pause" type="button">Pause</button>
+          <button class="nc-btn nc-compact" id="nc-next" type="button">Next</button>
+          <button class="nc-btn nc-compact nc-play-extra" id="nc-play" type="button">Play</button>
+        </div>
+        <div class="nc-zoomer">
+          <button class="nc-btn nc-compact" id="nc-zoom-in" type="button" aria-label="Zoom in">+</button>
+          <button class="nc-btn nc-compact" id="nc-zoom-out" type="button" aria-label="Zoom out">−</button>
+          <button class="nc-btn nc-compact" id="nc-zoom-reset" type="button">Whole star</button>
+          <button class="nc-btn nc-compact" id="nc-stay" type="button" hidden>Stay inside</button>
+        </div>
       </div>
       <p class="nc-status" id="nc-status" role="status" aria-live="polite">The whole star is in view, with every spoke lit. Tap a cell to hear it.</p>
       <div class="nc-stage" id="nc-stage">
@@ -96,13 +101,13 @@
       </div>
       <p class="nc-hint" id="nc-hint">The whole star is in view. Zoom in to read the letters and tap a cell. Page scrolling still works.</p>
       <div class="nc-legend">
-        <span><i class="nc-swatch fifth"></i> Solid honey: fifths</span>
-        <span><i class="nc-swatch fourth"></i> Dash-dot gold: fourths</span>
-        <span><i class="nc-swatch major"></i> Dashed pale: major thirds</span>
-        <span><i class="nc-swatch minor"></i> Dotted amber: minor thirds</span>
-        <span><i class="nc-swatch whole"></i> Solid tan: whole tones</span>
-        <span><i class="nc-swatch semi"></i> Teal: chromatic steps</span>
-        <span><i class="nc-swatch axis"></i> White: octave and tritone on the mirror line</span>
+        <span><i class="nc-swatch fifth"></i> Solid swatch, honey cells: fifths</span>
+        <span><i class="nc-swatch fourth"></i> Dashed swatch, blue cells: fourths</span>
+        <span><i class="nc-swatch major"></i> Long-dash swatch, green cells: major thirds</span>
+        <span><i class="nc-swatch minor"></i> Dotted swatch, violet cells: minor thirds</span>
+        <span><i class="nc-swatch whole"></i> Dash-dot swatch, orange cells: whole tones</span>
+        <span><i class="nc-swatch semi"></i> Short-dash swatch, teal cells: chromatic steps</span>
+        <span><i class="nc-swatch axis"></i> Solid white swatch: octave and tritone on the mirror line</span>
       </div>
     </div>
 
@@ -207,6 +212,6 @@
 </footer>
 <script src="/assets/cohesion/cohesion.js?v=20261222" defer></script>
 <script src="/assets/music/honeycomb/theory.js?v=8" defer></script>
-<script src="/assets/music/honeycomb/honeycomb.js?v=19" defer></script>
+<script type="module" src="/assets/music/honeycomb/honeycomb.js?v=116"></script>
 </body>
 </html>
