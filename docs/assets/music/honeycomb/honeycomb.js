@@ -252,6 +252,16 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   var letterTop = null;
   var letterBottom = null;
   var letterSurf = null;
+  var step4Settled = false;
+  var frameLookY = 0;
+  var frameHalf = 38.2;
+  var frameFromLook = 0;
+  var frameFromHalf = 38.2;
+  var frameToLook = 0;
+  var frameToHalf = 38.2;
+  var frameT0 = 0;
+  var frameDur = 0;
+  var surfStamp = "";
   var letterAtlas = null;
   var letterTexture = null;
   var letterMatrix = new THREE.Matrix4();
@@ -586,9 +596,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       fill = shadeHex(fill, dim);
     }
     if (tintHalves && !second && torusT < 0.2) {
-      fill = cell._x < -0.05 ? "#3d5270" : cell._x > 0.05 ? "#7a5630" : "#5a5348";
+      fill = cell._x < -0.05 ? "#6b4a26" : cell._x > 0.05 ? "#34465f" : "#5a5348";
     }
-    if (!second && foldAngle > 0.08 && cell._x < -0.001 && torusT < 0.05) fill = "#c4893c";
     return fill;
   }
 
@@ -817,12 +826,41 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     return Math.max(distH, distW) * 1.06;
   }
 
+  function closeFrame() {
+    return step === 3 || step === 5 || step === 6 || (step === 4 && step4Settled);
+  }
+
+  function desiredFrame() {
+    if (step === 1 && grownRings < 12) {
+      return { lookY: 0, half: 4.6 + grownRings * (38.2 - 4.6) / 12 };
+    }
+    if (closeFrame() && foldAngle < 0.001) return { lookY: -14.5, half: 19 };
+    return { lookY: 0, half: 38.2 };
+  }
+
+  function tickFrame(now) {
+    var want = desiredFrame();
+    if (Math.abs(want.lookY - frameToLook) > 0.001 || Math.abs(want.half - frameToHalf) > 0.001) {
+      frameFromLook = frameLookY;
+      frameFromHalf = frameHalf;
+      frameToLook = want.lookY;
+      frameToHalf = want.half;
+      frameT0 = now;
+      frameDur = reduceMotion || (step === 1 && grownRings < 12) ? 0 : 800;
+    }
+    var u = frameDur <= 0 ? 1 : Math.min(1, (now - frameT0) / frameDur);
+    var e = u * u * (3 - 2 * u);
+    frameLookY = frameFromLook + (frameToLook - frameFromLook) * e;
+    frameHalf = frameFromHalf + (frameToHalf - frameFromHalf) * e;
+    if (u < 1) needsDraw = true;
+  }
+
   function updateCamera() {
     camera.fov = 32;
     camera.up.set(0, 1, 0);
     camera.near = 0.1;
     camera.updateProjectionMatrix();
-    var flatDist = fitDistance(38.2 / zoom);
+    var flatDist = fitDistance(frameHalf / zoom);
     if (insideLight) insideLight.intensity = 0;
     if (foldAngle > 0.001) {
       var foldDist = fitDistance(45 / zoom);
@@ -838,8 +876,10 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       camera.lookAt(-2.2 * swing, 0, 1.6 * swing);
       return;
     }
-    camera.position.set(-panX * 0.02 / zoom, panY * 0.02 / zoom, flatDist);
-    camera.lookAt(-panX * 0.02 / zoom, panY * 0.02 / zoom, 0);
+    var lookX = -panX * 0.02 / zoom;
+    var lookY = frameLookY + panY * 0.02 / zoom;
+    camera.position.set(lookX, lookY, flatDist);
+    camera.lookAt(lookX, lookY, 0);
   }
 
   function buildLetterAtlas() {
@@ -886,6 +926,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       map: letterTexture,
       side: THREE.DoubleSide,
       transparent: true,
+      alphaTest: 0.08,
       depthWrite: false,
       depthTest: true,
       polygonOffset: true,
@@ -898,7 +939,21 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       shader.vertexShader = "attribute float pitchIndex;\nvarying float vPitch;\nvarying vec2 vLetterUv;\n" + shader.vertexShader;
       shader.vertexShader = shader.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nvPitch = pitchIndex;\nvLetterUv = uv;"
+        [
+          "#include <begin_vertex>",
+          "vPitch = pitchIndex;",
+          "vLetterUv = uv;",
+          "#ifdef USE_INSTANCING",
+          "vec3 letterN = normalize(mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0));",
+          "vec3 letterP = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;",
+          "float letterFacing = dot(cameraPosition - letterP, normalize(mat3(modelMatrix) * letterN));",
+          "transformed.z += letterFacing < 0.0 ? -0.02 : 0.02;",
+          "#endif"
+        ].join("\n")
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\ngl_Position.z -= 0.002 * gl_Position.w;"
       );
       shader.fragmentShader = "uniform sampler2D atlas;\nvarying float vPitch;\nvarying vec2 vLetterUv;\n" + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -915,7 +970,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
         ].join("\n")
       );
     };
-    mat.customProgramCacheKey = function () { return "note-letter-atlas"; };
+    mat.customProgramCacheKey = function () { return "note-letter-atlas-lift"; };
     var mesh = new THREE.InstancedMesh(geo, mat, count);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
@@ -1023,6 +1078,10 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     surfUnder.material.side = side;
     surfBody.material.side = side;
     surfLit.material.side = side;
+    if (letterSurf.material.side !== side) {
+      letterSurf.material.side = side;
+      letterSurf.material.needsUpdate = true;
+    }
     [false, true].forEach(function (second) {
       cells.forEach(function (cell) {
         var x = second ? -cell._x : cell._x;
@@ -1093,9 +1152,27 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     setLinePositions(threadLines, []);
   }
 
+  function surfaceStamp() {
+    return [
+      surf.part, surf.sink, surf.close, surf.horn, surf.second ? 1 : 0, surf.inside ? 1 : 0,
+      insideT.toFixed(3),
+      selected ? selected.q + "," + selected.r : "",
+      chordPitchesOn ? chordPitchesOn.join(",") : "",
+      spokeOn.join(""),
+      rowOnly ? 1 : 0,
+      activeRow ? activeRow.root + ":" + activeRow.quality : "",
+      featuredRow ? featuredRow.root + ":" + featuredRow.quality : "",
+      softRows.map(function (row) { return row.root + ":" + row.quality; }).join(",")
+    ].join("|");
+  }
+
   function drawSurface() {
     setSurfaceLights(true);
-    placeSurface();
+    var stamp = surfaceStamp();
+    if (stamp !== surfStamp) {
+      placeSurface();
+      surfStamp = stamp;
+    }
     hideFlatMeshes();
     drawSurfaceThreads();
     if (surf.inside) {
@@ -1246,6 +1323,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   }
 
   function loop() {
+    tickFrame(performance.now());
     if (needsDraw) draw();
     requestAnimationFrame(loop);
   }
@@ -1279,7 +1357,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     }
     stage.classList.toggle("is-zoomed", zoom > 1.02 && torusT < 0.5);
     requestDraw();
-    setStatus(zoom > 1.02 ? "Zoomed in. Drag to move around the star." : "Showing the whole star.");
+    setStatus(zoom > 1.02 ? "Zoomed in. Drag to move around the star." : (closeFrame() ? "Showing the framed spokes." : "Showing the whole star."));
   }
 
   function lightChord(root, quality, play) {
@@ -1448,6 +1526,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
         animateValue(Math.PI, 0, reduceMotion ? 0 : 1800, function (v) { foldAngle = v; }, function () {
           if (step !== 4) return;
           spokeOn[5] = true;
+          step4Settled = true;
+          if (hintEl) hintEl.textContent = "The lower spokes are framed so the note names are easier to read. Tap a cell to hear it. Page scrolling still works.";
           requestDraw();
           setStatus("The fourths spoke is the reflection of the fifths, lit in blue beside the honey fifths.");
         }, true);
@@ -1577,10 +1657,12 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   function applyStep(next) {
     clearStepTimers();
     step = Math.max(0, Math.min(10, next));
+    surfStamp = "";
     clearHighlights();
     grownRings = 12;
     showMirror = step >= 2 && step < 8;
-    tintHalves = step === 2;
+    tintHalves = step >= 2 && step < 8;
+    step4Settled = false;
     foldAngle = 0;
     viewTilt = 0;
     insideT = 0;
@@ -1623,7 +1705,10 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       else if (step === 9) hintEl.textContent = "Threads join the same notes first. Then both surfaces bend into the torus.";
       else if (step === 8) hintEl.textContent = "The view tilts, the centre sinks, and the second star shows underneath.";
       else if (step >= 9) hintEl.textContent = "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
-      else hintEl.textContent = "The whole star is in view. Zoom in to read the letters and tap a cell. Page scrolling still works.";
+      else if (step === 1) hintEl.textContent = "The star grows from the centre. The view pulls back as each ring appears, and every hexagon carries its note name.";
+      else if (step === 3 || step === 5 || step === 6) hintEl.textContent = "The lower spokes are framed so the note names are easier to read. Tap a cell to hear it. Page scrolling still works.";
+      else if (step === 4) hintEl.textContent = "The whole star stays in view while the fifths half turns over the mirror.";
+      else hintEl.textContent = "The whole star is in view. Each hexagon carries its note name. Tap a cell to hear it. Page scrolling still works.";
     }
     setStatus(step === 8 ? "The view tilts into 3D." : STEP_COPY[step]);
     requestDraw();
@@ -1829,7 +1914,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
         if (hit) selectCell(hit, true);
         else if (zoom === 1 && torusT < 0.5) {
           setZoom(2.4);
-          setStatus("Zoomed in so the letters are easier to read. Tap a cell to hear it.");
+          setStatus("Zoomed in. Tap a cell to hear it.");
         }
       }
       dragMode = null;
