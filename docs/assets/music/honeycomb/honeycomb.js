@@ -175,7 +175,43 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     return "Doubling and keeping the remainder after dividing by 13 visits all 12 numbers before it repeats. Lines 1, 5, 7 and 11 pass through all 12.";
   }
 
+  function overlayActive() {
+    return numbersOn() && !!numberView;
+  }
+
+  function tileShows() {
+    if (numberView && numberView.kind === "primes") return "running count";
+    if (numberView && numberView.kind === "powers") return "power of 2";
+    return "clock number";
+  }
+
+  function tileShowsPlural() {
+    if (numberView && numberView.kind === "primes") return "running counts";
+    if (numberView && numberView.kind === "powers") return "powers of 2";
+    return "clock numbers";
+  }
+
+  function tileSentence() {
+    return "Each hexagon shows its " + tileShows() + ".";
+  }
+
+  function overlayStepStatus() {
+    var show = tileSentence();
+    if (step === 0) return "The whole star is in view. " + show;
+    if (step === 1) return "The star grows ring by ring from the empty centre. " + show;
+    if (step === 2) return STEP_COPY_NUMBERS[2];
+    if (step === 3) return "Line 7 plays from the centre to the tip. " + show;
+    if (step === 4) return STEP_COPY_NUMBERS[4];
+    if (step === 5) return STEP_COPY_NUMBERS[5];
+    if (step === 6) return "Threads join matching " + tileShowsPlural() + " between line 7 and line 5, in opposite order.";
+    if (step === 7) return "The other mirrored pairs play in turn. " + show;
+    if (step === 8) return "The view tilts into 3D.";
+    if (step === 9) return "Threads join matching " + tileShowsPlural() + " on the two stars. Then both surfaces bend into a torus.";
+    return "Inside the torus, the line circles curve around the view. " + show;
+  }
+
   function stepStatus() {
+    if (overlayActive()) return overlayStepStatus();
     if (step === 8) return "The view tilts into 3D.";
     return numbersOn() ? STEP_COPY_NUMBERS[step] : STEP_COPY[step];
   }
@@ -184,23 +220,23 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     if (step === 10) return "The view is moving inside the tube. Stay inside keeps this view. Then it comes back out.";
     if (step === 9) {
       return numbersOn()
-        ? "Threads join matching clock numbers first. Then both surfaces bend into the torus."
+        ? "Threads join matching " + (overlayActive() ? tileShowsPlural() : "clock numbers") + " first. Then both surfaces bend into the torus."
         : "Threads join the same notes first. Then both surfaces bend into the torus.";
     }
     if (step === 8) return "The view tilts, the centre sinks, and the second star shows underneath.";
     if (step >= 9) {
       return numbersOn()
-        ? "Drag to turn the torus. Matching clock numbers meet on the spokes. Cells between the spokes generally do not."
+        ? "Drag to turn the torus. Matching " + (overlayActive() ? tileShowsPlural() : "clock numbers") + " meet on the spokes. Cells between the spokes generally do not."
         : "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
     }
     if (step === 1) {
       return numbersOn()
-        ? "The star grows from the centre. The view pulls back as each ring appears, and every hexagon carries its clock number."
+        ? "The star grows from the centre. The view pulls back as each ring appears, and every hexagon carries its " + (overlayActive() ? tileShows() : "clock number") + "."
         : "The star grows from the centre. The view pulls back as each ring appears, and every hexagon carries its note name.";
     }
     if (step === 3 || step === 5 || step === 6) {
       return numbersOn()
-        ? "The lower spokes are framed so the clock numbers are easier to read. Tap a cell to hear it. Page scrolling still works."
+        ? "The lower lines are framed so the " + (overlayActive() ? tileShowsPlural() : "clock numbers") + " are easier to read. Tap a cell to hear it. Page scrolling still works."
         : "The lower spokes are framed so the note names are easier to read. Tap a cell to hear it. Page scrolling still works.";
     }
     if (step === 4) {
@@ -209,7 +245,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
         : "The whole star stays in view while the fifths half turns over the mirror.";
     }
     return numbersOn()
-      ? "The whole star is in view. Each hexagon carries its clock number. Tap a cell to hear it. Page scrolling still works."
+      ? "The whole star is in view. Each hexagon carries its " + (overlayActive() ? tileShows() : "clock number") + ". Tap a cell to hear it. Page scrolling still works."
       : "The whole star is in view. Each hexagon carries its note name. Tap a cell to hear it. Page scrolling still works.";
   }
 
@@ -776,10 +812,6 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
 
   function numbersOn() {
     return labelMode === "numbers";
-  }
-
-  function overlayActive() {
-    return numbersOn() && !!numberView;
   }
 
   function overlayLit(cell) {
@@ -1826,7 +1858,9 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
         requestDraw();
         playChord(row.pitches);
         setStatus(numbersOn()
-          ? "A chord row lights on ring " + row.ring + " of line 7."
+          ? (overlayActive()
+            ? "A chord row is marked on ring " + row.ring + " of line 7. " + tileSentence()
+            : "A chord row lights on ring " + row.ring + " of line 7.")
           : T.chordName(row.rootPitch, "major") + " is the row on ring " + row.ring + " of the fifths.");
       }, idx * gap));
     });
@@ -1841,7 +1875,9 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
           requestDraw();
           playChord(row.pitches);
           setStatus(numbersOn()
-            ? "A mirrored chord row lights on line 5."
+            ? (overlayActive()
+              ? "A mirrored chord row is marked on line 5. " + tileSentence()
+              : "A mirrored chord row lights on line 5.")
             : T.chordName(row.rootPitch, "minor") + " is the mirrored row on the fourths.");
         }, idx * gap));
       });
@@ -1910,12 +1946,12 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     showCentreThreads = true;
     dragEl = 0;
     dragYaw = 0;
-    setStatus(numbersOn() ? "Honey threads join matching clock numbers on the two stars." : "Honey fifths threads join the same notes on the two stars.");
+    setStatus(numbersOn() ? "Honey threads join matching " + (overlayActive() ? tileShowsPlural() : "clock numbers") + " on the two stars." : "Honey fifths threads join the same notes on the two stars.");
     requestDraw();
     animateValue(0, 1, reduceMotion ? 0 : 2500, function (v) {
       threadReveal = v;
-      if (v < 0.34) setStatus(numbersOn() ? "Honey threads join matching clock numbers on the two stars." : "Honey fifths threads join the same notes on the two stars.");
-      else setStatus(numbersOn() ? "The other threads join matching clock numbers on the two stars." : "The other threads join the same notes on the two stars.");
+      if (v < 0.34) setStatus(numbersOn() ? "Honey threads join matching " + (overlayActive() ? tileShowsPlural() : "clock numbers") + " on the two stars." : "Honey fifths threads join the same notes on the two stars.");
+      else setStatus(numbersOn() ? "The other threads join matching " + (overlayActive() ? tileShowsPlural() : "clock numbers") + " on the two stars." : "The other threads join the same notes on the two stars.");
     }, function () {
       if (step !== 9) return;
       showCentreThreads = false;
