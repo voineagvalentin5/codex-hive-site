@@ -141,6 +141,111 @@ cells.forEach(function (cell) {
 });
 assert(cells.length === 936, "glyph check covers 936 cells on each star");
 
+assert(theory.clockNumber(0) === 12, "ring index 0 shows as clock 12");
+assert(theory.cellClock(null) === 12, "centre D shows as clock 12");
+assert(theory.clockNumber(12) === 12, "ring index 12 shows as clock 12");
+assert(theory.clockNumber(1) === 1, "ring index 1 shows as clock 1");
+assert(theory.clockNumber(11) === 11, "ring index 11 shows as clock 11");
+
+var counts = {};
+var primes = [];
+var spokePrimes = [];
+cells.forEach(function (cell) {
+  var clock = theory.cellClock(cell);
+  var count = theory.runningCount(cell);
+  var i = theory.ringCountIndex(cell);
+  assert(clock >= 1 && clock <= 12, "cell " + cell.q + "," + cell.r + " clock is 1 to 12");
+  assert(clock === theory.clockNumber(cell.index), "cell " + cell.q + "," + cell.r + " clock matches ring index");
+  assert(i >= 1 && i <= 12 * cell.ring, "cell " + cell.q + "," + cell.r + " count index is in range");
+  assert(count === 6 * cell.ring * (cell.ring - 1) + i, "cell " + cell.q + "," + cell.r + " running count formula");
+  assert(count >= 1 && count <= 936, "cell " + cell.q + "," + cell.r + " count is 1 to 936");
+  assert(!counts[count], "running count " + count + " is unique");
+  counts[count] = cell;
+  var countMod = count % 12 === 0 ? 12 : count % 12;
+  assert(countMod === clock, "count " + count + " mod 12 equals clock " + clock);
+  assert(theory.runningCount(cell) === theory.runningCount(theory.cellAt(cell.q, cell.r)), "both stars share count for " + cell.q + "," + cell.r);
+  if (theory.isPrime(count)) {
+    primes.push(count);
+    if (cell.spoke >= 0) spokePrimes.push(count);
+    if (count !== 2 && count !== 3) {
+      assert(clock === 1 || clock === 5 || clock === 7 || clock === 11, "prime " + count + " sits at clock 1, 5, 7 or 11");
+    }
+  }
+  var power = theory.cellPower(cell);
+  assert(power === theory.powerOfTwo(cell.index), "cell " + cell.q + "," + cell.r + " power label");
+  assert(power >= 1 && power <= 12, "power label stays in 1 to 12");
+});
+
+assert(Object.keys(counts).length === 936, "running count covers 1 to 936");
+for (var nCount = 1; nCount <= 936; nCount++) {
+  assert(!!counts[nCount], "running count includes " + nCount);
+}
+assert(theory.runningCount(null) === 0, "centre is outside the running count");
+
+var expectedPrimes = theory.primesUpTo(936);
+assert(primes.length === 158, "158 primes from 1 to 936, got " + primes.length);
+assert(expectedPrimes.length === 158, "prime sieve finds 158 primes up to 936");
+assert(sameSet(primes, expectedPrimes), "lit primes match the primes from 1 to 936");
+spokePrimes.sort(function (a, b) { return a - b; });
+assert(sameSet(spokePrimes, [2, 3, 5, 7, 11]), "only primes on the spokes are 2, 3, 5, 7 and 11");
+[2, 3, 5, 7, 11].forEach(function (prime) {
+  var cell = counts[prime];
+  assert(cell && cell.ring === 1 && cell.spoke >= 0, "spoke prime " + prime + " sits on ring 1");
+});
+
+for (j = 1; j <= 12; j++) {
+  var spoke = theory.timesTableSpoke(j);
+  assert(spoke === (j === 12 ? 0 : j), "times table " + j + " lights spoke " + (j === 12 ? 0 : j));
+  var reading = [];
+  for (k = 1; k <= 12; k++) {
+    var tableCell = theory.spokeCell(spoke, k);
+    var shown = theory.cellClock(tableCell);
+    var product = (j * k) % 12 === 0 ? 12 : (j * k) % 12;
+    assert(shown === product, "times table " + j + " at ring " + k + " reads " + product);
+    reading.push(shown);
+  }
+  if (j === 3) assert(reading.join(" ") === "3 6 9 12 3 6 9 12 3 6 9 12", "spoke 3 reads 3, 6, 9, 12 and repeats");
+}
+
+assert(sameSet(theory.crossSpokes(), [0, 3, 6, 9]), "3 · 6 · 9 lights spokes 3, 6, 9 and 12");
+var top = theory.spokeCell(0, 1);
+var right = theory.spokeCell(3, 1);
+var bottom = theory.spokeCell(6, 1);
+var left = theory.spokeCell(9, 1);
+var topPt = theory.hexCenter(top.q, top.r);
+var rightPt = theory.hexCenter(right.q, right.r);
+var bottomPt = theory.hexCenter(bottom.q, bottom.r);
+var leftPt = theory.hexCenter(left.q, left.r);
+assert(topPt.y < 0 && Math.abs(topPt.x) < 1e-6, "spoke 12 sits at the top");
+assert(rightPt.x > 0 && Math.abs(rightPt.y) < 1e-6, "spoke 3 sits at the right");
+assert(bottomPt.y > 0 && Math.abs(bottomPt.x) < 1e-6, "spoke 6 sits at the bottom");
+assert(leftPt.x < 0 && Math.abs(leftPt.y) < 1e-6, "spoke 9 sits at the left");
+assert(theory.cellClock(top) === 12 && theory.cellClock(right) === 3, "cross starts on 12 and 3");
+assert(theory.cellClock(bottom) === 6 && theory.cellClock(left) === 9, "cross starts on 6 and 9");
+[3, 6, 9, 12].forEach(function (multiple) {
+  assert(multiple % 3 === 0, multiple + " is a multiple of 3");
+});
+assert(12 % 3 === 0, "12 divides by 3");
+
+var powerSeq = [];
+for (i = 0; i < 12; i++) powerSeq.push(theory.powerOfTwo(i));
+assert(powerSeq.join(" ") === "1 2 4 8 3 6 12 11 9 5 10 7", "powers of 2 around the clock");
+assert(theory.powerOfTwo(12) === 1, "powers of 2 repeat after 12 steps");
+assert(theory.cellPower(null) === 1, "centre D shows power 1");
+var seenPower = {};
+powerSeq.forEach(function (value) { seenPower[value] = true; });
+for (nCount = 1; nCount <= 12; nCount++) {
+  assert(!!seenPower[nCount], "doubling mod 13 visits " + nCount);
+}
+assert(sameSet(theory.powerSpokes(), [1, 5, 7, 11]), "power lines are 1, 5, 7 and 11");
+theory.powerSpokes().forEach(function (line) {
+  var seen = {};
+  for (k = 1; k <= 12; k++) seen[theory.cellPower(theory.spokeCell(line, k))] = true;
+  for (nCount = 1; nCount <= 12; nCount++) {
+    assert(!!seen[nCount], "line " + line + " passes through power " + nCount);
+  }
+});
+
 if (failed) {
   console.error(failed + " failed, " + passed + " passed");
   process.exit(1);

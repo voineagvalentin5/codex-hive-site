@@ -84,6 +84,12 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   var playTimer = 0;
   var walkSpoke = 7;
   var walkRing = 1;
+  var labelMode = "notes";
+  var numberView = null;
+  var notesBtn = document.getElementById("nc-mode-notes");
+  var numbersBtn = document.getElementById("nc-mode-numbers");
+  var numbersPanel = document.getElementById("nc-numbers");
+  var numberCaptionEl = document.getElementById("nc-number-caption");
   var stepTimers = [];
   var chordTimers = [];
   var animToken = 0;
@@ -121,12 +127,130 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     "Inside the torus, the spoke circles curve around the view, mirrored around D."
   ];
 
+  var STEP_COPY_NUMBERS = [
+    "The whole star is in view, with every spoke lit. Each hexagon shows its clock number.",
+    "The star grows ring by ring from the empty centre. Each hexagon shows its clock number.",
+    "The vertical 12 / 6 line appears, and the two halves take different tints.",
+    "The times-7 line lights from the centre to the tip.",
+    "The times-7 half turns over the mirror, then the star opens flat with times-5 beside times-7.",
+    "Chord rows step along the times-7 line, then mirrored rows step along the times-5 line.",
+    "Threads join matching clock numbers between the times-7 and times-5 lines, in opposite order.",
+    "The other mirrored pairs light in turn. Every spoke stays lit in its own colour.",
+    "The centre sinks into a funnel, and a second star shows underneath.",
+    "Threads join matching clock numbers on the two stars. Then both surfaces bend into a torus.",
+    "Inside the torus, the spoke circles curve around the view, mirrored around 12."
+  ];
+
   var PAIR_ORDER = [[1, 11], [2, 10], [3, 9], [4, 8], [6, 0]];
 
   var STAR_RIM = 36.2;
 
   function setStatus(text) {
     if (statusEl) statusEl.textContent = text;
+  }
+
+  function cellCaption(cell) {
+    if (!cell) return numbersOn() ? "12" : "D";
+    if (!numbersOn()) return T.noteSpoken(cell.pitch);
+    if (numberView && numberView.kind === "primes") {
+      return T.runningCount(cell) + ", clock " + T.cellClock(cell) + ", note " + T.noteSpoken(cell.pitch);
+    }
+    if (numberView && numberView.kind === "powers") {
+      return T.cellPower(cell) + ", note " + T.noteSpoken(cell.pitch);
+    }
+    return "clock " + T.cellClock(cell) + ", note " + T.noteSpoken(cell.pitch);
+  }
+
+  function numberCaption() {
+    if (!numberView) return "Each hexagon shows its clock number from 1 to 12. The empty centre is 12.";
+    if (numberView.kind === "table") {
+      var n = numberView.n;
+      var line = [];
+      var k;
+      for (k = 1; k <= 4; k++) line.push(T.spokeClock(T.timesTableSpoke(n), k));
+      return "Times table " + n + " lights the line that reads " + line.join(", ") + " and repeats.";
+    }
+    if (numberView.kind === "cross") {
+      return "3, 6, 9 and 12 are the multiples of 3 on a 12-hour clock. They make a cross because 12 divides by 3.";
+    }
+    if (numberView.kind === "primes") {
+      return "There are 158 primes from 1 to 936. Apart from 2 and 3 they sit at clock 1, 5, 7 or 11, and the only primes on the spokes are 2, 3, 5, 7 and 11 on ring 1.";
+    }
+    return "Doubling and keeping the remainder after dividing by 13 visits all 12 numbers before it repeats. Lines 1, 5, 7 and 11 pass through all 12.";
+  }
+
+  function stepStatus() {
+    if (numbersOn() && numberView) return numberCaption();
+    if (step === 8) return numbersOn() ? "The view tilts into 3D." : "The view tilts into 3D.";
+    return numbersOn() ? STEP_COPY_NUMBERS[step] : STEP_COPY[step];
+  }
+
+  function stepHint() {
+    if (numbersOn() && numberView) return numberCaption();
+    if (step === 10) return "The view is moving inside the tube. Stay inside keeps this view. Then it comes back out.";
+    if (step === 9) {
+      return numbersOn()
+        ? "Threads join matching clock numbers first. Then both surfaces bend into the torus."
+        : "Threads join the same notes first. Then both surfaces bend into the torus.";
+    }
+    if (step === 8) return "The view tilts, the centre sinks, and the second star shows underneath.";
+    if (step >= 9) {
+      return numbersOn()
+        ? "Drag to turn the torus. Matching clock numbers meet on the spokes. Cells between the spokes generally do not."
+        : "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
+    }
+    if (step === 1) {
+      return numbersOn()
+        ? "The star grows from the centre. The view pulls back as each ring appears, and every hexagon carries its clock number."
+        : "The star grows from the centre. The view pulls back as each ring appears, and every hexagon carries its note name.";
+    }
+    if (step === 3 || step === 5 || step === 6) {
+      return numbersOn()
+        ? "The lower spokes are framed so the clock numbers are easier to read. Tap a cell to hear it. Page scrolling still works."
+        : "The lower spokes are framed so the note names are easier to read. Tap a cell to hear it. Page scrolling still works.";
+    }
+    if (step === 4) return "The whole star stays in view while the fifths half turns over the mirror.";
+    return numbersOn()
+      ? "The whole star is in view. Each hexagon carries its clock number. Tap a cell to hear it. Page scrolling still works."
+      : "The whole star is in view. Each hexagon carries its note name. Tap a cell to hear it. Page scrolling still works.";
+  }
+
+  function syncNumberButtons() {
+    document.querySelectorAll("[data-table]").forEach(function (btn) {
+      var on = !!(numberView && numberView.kind === "table" && numberView.n === Number(btn.getAttribute("data-table")));
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var crossBtn = document.getElementById("nc-cross");
+    var primesBtn = document.getElementById("nc-primes");
+    var powersBtn = document.getElementById("nc-powers");
+    if (crossBtn) crossBtn.setAttribute("aria-pressed", numberView && numberView.kind === "cross" ? "true" : "false");
+    if (primesBtn) primesBtn.setAttribute("aria-pressed", numberView && numberView.kind === "primes" ? "true" : "false");
+    if (powersBtn) powersBtn.setAttribute("aria-pressed", numberView && numberView.kind === "powers" ? "true" : "false");
+    if (numberCaptionEl) numberCaptionEl.textContent = numberCaption();
+  }
+
+  function setNumberView(next) {
+    if (!numbersOn()) return;
+    if (numberView && next && numberView.kind === next.kind && numberView.n === next.n) numberView = null;
+    else numberView = next;
+    applyLabelAtlas();
+    syncNumberButtons();
+    if (hintEl) hintEl.textContent = stepHint();
+    setStatus(numberView ? numberCaption() : stepStatus());
+    requestDraw();
+  }
+
+  function setLabelMode(next) {
+    labelMode = next === "numbers" ? "numbers" : "notes";
+    if (!numbersOn()) numberView = null;
+    if (notesBtn) notesBtn.setAttribute("aria-pressed", numbersOn() ? "false" : "true");
+    if (numbersBtn) numbersBtn.setAttribute("aria-pressed", numbersOn() ? "true" : "false");
+    if (numbersPanel) numbersPanel.hidden = !numbersOn();
+    applyLabelAtlas();
+    syncNumberButtons();
+    if (hintEl) hintEl.textContent = stepHint();
+    setStatus(stepStatus());
+    requestDraw();
   }
 
   function ensureAudio() {
@@ -252,6 +376,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   var letterTop = null;
   var letterBottom = null;
   var letterSurf = null;
+  var letterCentre = null;
+  var letterCentreBot = null;
   var step4Settled = false;
   var frameLookY = 0;
   var frameHalf = 38.2;
@@ -264,6 +390,13 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   var surfStamp = "";
   var letterAtlas = null;
   var letterTexture = null;
+  var clockAtlas = null;
+  var clockTexture = null;
+  var primeAtlas = null;
+  var primeTexture = null;
+  var atlasCols = 4;
+  var atlasRows = 3;
+  var letterScale = 1;
   var letterMatrix = new THREE.Matrix4();
   var hideLetter = new THREE.Matrix4().makeScale(0, 0, 0);
   var raycaster = new THREE.Raycaster();
@@ -410,17 +543,26 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     scene.add(surfLit);
     surfBasis = new THREE.Matrix4();
     buildLetterAtlas();
+    buildNumberAtlases();
     letterTop = makeLetterMesh(cells.length);
     letterBottom = makeLetterMesh(cells.length);
     letterSurf = makeLetterMesh(cells.length * 2);
+    letterCentre = makeLetterMesh(1);
+    letterCentreBot = makeLetterMesh(1);
     letterBottom.visible = false;
     letterSurf.visible = false;
+    letterCentre.visible = false;
+    letterCentreBot.visible = false;
     scene.add(letterTop);
     scene.add(letterBottom);
     scene.add(letterSurf);
+    scene.add(letterCentre);
+    scene.add(letterCentreBot);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () {
         buildLetterAtlas();
+        buildNumberAtlases();
+        applyLabelAtlas();
         requestDraw();
       });
     }
@@ -601,18 +743,36 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     return fill;
   }
 
+  function numbersOn() {
+    return labelMode === "numbers";
+  }
+
+  function overlayLit(cell) {
+    if (!numbersOn() || !numberView || !cell || cell.ring > grownRings) return false;
+    if (numberView.kind === "primes") return T.isPrime(T.runningCount(cell));
+    if (cell.spoke < 0) return false;
+    if (numberView.kind === "table") return cell.spoke === T.timesTableSpoke(numberView.n);
+    if (numberView.kind === "cross") return T.crossSpokes().indexOf(cell.spoke) !== -1;
+    if (numberView.kind === "powers") return T.powerSpokes().indexOf(cell.spoke) !== -1;
+    return false;
+  }
+
   function spokeLit(cell, second) {
+    if (overlayLit(cell)) return true;
     if (rowOnly) return false;
     return cell.spoke >= 0 && spokeOn[cell.spoke] && cell.ring <= grownRings;
   }
 
   function spokeHue(cell, second) {
+    if (overlayLit(cell)) return "#F2A900";
     return SPOKE_COLOR[cell.spoke];
   }
 
   function cellColor(cell, second) {
     var fill = bodyColor(cell, second);
-    if (spokeLit(cell, second)) {
+    if (overlayLit(cell)) {
+      fill = "#F2A900";
+    } else if (spokeLit(cell, second)) {
       fill = spokeHue(cell, second);
     }
     if (rowOnly) {
@@ -628,6 +788,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   }
 
   function glowColor(cell, second) {
+    if (overlayLit(cell)) return "#ffe08a";
     if (rowOnly) {
       if (rowHas(activeRow, cell)) return activeRow && activeRow.quality === "minor" ? "#eaf6ff" : "#fff8dc";
       if (softHas(cell)) return "#f0c56a";
@@ -710,7 +871,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       if (glow && glowHex && foldAngle > 0.04) sc *= 1.16;
       if (glow && glowHex && openT > 0.2 && torusT < 0.2) sc *= 1.08;
       if (glow && glowHex && torusT < 0.02 && openT < 0.05 && foldAngle < 0.02) sc *= 1.06;
-      if (glow && glowHex && torusT > 0.7) sc *= 1.04;
+      if (glow && glowHex && torusT > 0.7) sc *= overlayLit(cell) ? 1.12 : 1.04;
+      if (glow && glowHex && overlayLit(cell)) sc *= 1.1;
       var sx = pose.sx || 1;
       var sy = pose.sy || 1;
       if (glow) sc = glowHex ? sc * (torusT > 0.7 ? 0.94 : 1.02) : 0.0001;
@@ -755,8 +917,9 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     for (second = 0; second < 2; second++) {
       if (second && !(showSecond && openT > 0.08)) continue;
       for (j = 0; j < 12; j++) {
-        if (!spokeOn[j]) continue;
-        var hue = SPOKE_COLOR[second ? T.oppositeSpoke(j) : j];
+        var overlayLine = numbersOn() && numberView && numberView.kind !== "primes" && overlayLit(T.spokeCell(j, 1));
+        if (!spokeOn[j] && !overlayLine) continue;
+        var hue = overlayLine ? "#F2A900" : SPOKE_COLOR[second ? T.oppositeSpoke(j) : j];
         for (k = 1; k < 12; k++) {
           var aCell = T.spokeCell(j, k);
           var bCell = T.spokeCell(j, k + 1);
@@ -882,45 +1045,120 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     camera.lookAt(lookX, lookY, 0);
   }
 
+  function makeAtlasTexture(canvas) {
+    var texture = new THREE.CanvasTexture(canvas);
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.anisotropy = renderer ? renderer.capabilities.getMaxAnisotropy() : 1;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }
+
+  function paintAtlas(canvas, cols, rows, cell, labels, fontPx) {
+    canvas.width = cols * cell;
+    canvas.height = rows * cell;
+    var ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "700 " + fontPx + "px Inter, sans-serif";
+    var i;
+    for (i = 0; i < labels.length; i++) {
+      var col = i % cols;
+      var row = Math.floor(i / cols);
+      var text = labels[i];
+      var size = fontPx;
+      if (text.length > 2) size = Math.round(fontPx * 0.72);
+      else if (text.length > 1) size = Math.round(fontPx * 0.86);
+      ctx.font = "700 " + size + "px Inter, sans-serif";
+      ctx.fillText(text, col * cell + cell / 2, row * cell + cell / 2 + 2);
+    }
+  }
+
   function buildLetterAtlas() {
     var cell = 128;
     var cols = 4;
     var rows = 3;
-    if (!letterAtlas) {
-      letterAtlas = document.createElement("canvas");
-      letterAtlas.width = cols * cell;
-      letterAtlas.height = rows * cell;
-    }
-    var ctx = letterAtlas.getContext("2d");
-    ctx.clearRect(0, 0, letterAtlas.width, letterAtlas.height);
-    ctx.fillStyle = "#ffffff";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "700 64px Inter, sans-serif";
+    if (!letterAtlas) letterAtlas = document.createElement("canvas");
+    var labels = [];
     var i;
-    for (i = 0; i < 12; i++) {
-      var name = T.noteName(i);
-      var col = i % cols;
-      var row = Math.floor(i / cols);
-      ctx.fillText(name, col * cell + cell / 2, row * cell + cell / 2 + 2);
+    for (i = 0; i < 12; i++) labels.push(T.noteName(i));
+    paintAtlas(letterAtlas, cols, rows, cell, labels, 64);
+    if (!letterTexture) letterTexture = makeAtlasTexture(letterAtlas);
+    else letterTexture.needsUpdate = true;
+  }
+
+  function buildNumberAtlases() {
+    var i;
+    var clockLabels = [];
+    for (i = 1; i <= 12; i++) clockLabels.push(String(i));
+    if (!clockAtlas) clockAtlas = document.createElement("canvas");
+    paintAtlas(clockAtlas, 4, 3, 128, clockLabels, 72);
+    if (!clockTexture) clockTexture = makeAtlasTexture(clockAtlas);
+    else clockTexture.needsUpdate = true;
+    var primeLabels = [];
+    for (i = 1; i <= 936; i++) primeLabels.push(String(i));
+    if (!primeAtlas) primeAtlas = document.createElement("canvas");
+    paintAtlas(primeAtlas, 32, 30, 64, primeLabels, 30);
+    if (!primeTexture) primeTexture = makeAtlasTexture(primeAtlas);
+    else primeTexture.needsUpdate = true;
+  }
+
+  function currentAtlas() {
+    if (!numbersOn()) return { texture: letterTexture, cols: 4, rows: 3, scale: 1 };
+    if (numberView && numberView.kind === "primes") return { texture: primeTexture, cols: 32, rows: 30, scale: 0.78 };
+    return { texture: clockTexture, cols: 4, rows: 3, scale: 1 };
+  }
+
+  function labelGlyph(cell) {
+    if (!cell) {
+      if (numberView && numberView.kind === "powers") return 0;
+      return 11;
     }
-    if (!letterTexture) {
-      letterTexture = new THREE.CanvasTexture(letterAtlas);
-      letterTexture.generateMipmaps = true;
-      letterTexture.minFilter = THREE.LinearMipmapLinearFilter;
-      letterTexture.magFilter = THREE.LinearFilter;
-      letterTexture.anisotropy = renderer ? renderer.capabilities.getMaxAnisotropy() : 1;
-      letterTexture.colorSpace = THREE.SRGBColorSpace;
-    } else {
-      letterTexture.needsUpdate = true;
+    if (!numbersOn()) return T.glyphIndex(cell.pitch);
+    if (numberView && numberView.kind === "primes") return T.runningCount(cell) - 1;
+    if (numberView && numberView.kind === "powers") return T.cellPower(cell) - 1;
+    return T.cellClock(cell) - 1;
+  }
+
+  function writeGlyphs(mesh, count, centre) {
+    if (!mesh) return;
+    var attr = mesh.geometry.getAttribute("pitchIndex");
+    var i;
+    for (i = 0; i < count; i++) {
+      attr.array[i] = centre ? labelGlyph(null) : labelGlyph(cells[i % cells.length]);
     }
+    attr.needsUpdate = true;
+  }
+
+  function applyLabelAtlas() {
+    var atlas = currentAtlas();
+    atlasCols = atlas.cols;
+    atlasRows = atlas.rows;
+    letterScale = atlas.scale;
+    [letterTop, letterBottom, letterSurf, letterCentre, letterCentreBot].forEach(function (mesh) {
+      if (!mesh) return;
+      mesh.material.map = atlas.texture;
+      if (mesh.material.userData.shader) {
+        mesh.material.userData.shader.uniforms.atlas.value = atlas.texture;
+        mesh.material.userData.shader.uniforms.atlasCols.value = atlas.cols;
+        mesh.material.userData.shader.uniforms.atlasRows.value = atlas.rows;
+      }
+    });
+    writeGlyphs(letterTop, cells.length, false);
+    writeGlyphs(letterBottom, cells.length, false);
+    writeGlyphs(letterSurf, cells.length * 2, false);
+    writeGlyphs(letterCentre, 1, true);
+    writeGlyphs(letterCentreBot, 1, true);
   }
 
   function makeLetterMesh(count) {
     var geo = new THREE.PlaneGeometry(1.25, 1.25);
     var pitch = new Float32Array(count);
     var i;
-    for (i = 0; i < count; i++) pitch[i] = T.glyphIndex(cells[i % cells.length].pitch);
+    for (i = 0; i < count; i++) pitch[i] = count === 1 ? 11 : T.glyphIndex(cells[i % cells.length].pitch);
     geo.setAttribute("pitchIndex", new THREE.InstancedBufferAttribute(pitch, 1));
     var mat = new THREE.MeshBasicMaterial({
       map: letterTexture,
@@ -935,8 +1173,13 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     });
     mat.forceSinglePass = true;
     mat.toneMapped = false;
+    mat.userData.atlasCols = { value: 4 };
+    mat.userData.atlasRows = { value: 3 };
     mat.onBeforeCompile = function (shader) {
       shader.uniforms.atlas = { value: letterTexture };
+      shader.uniforms.atlasCols = mat.userData.atlasCols;
+      shader.uniforms.atlasRows = mat.userData.atlasRows;
+      mat.userData.shader = shader;
       shader.vertexShader = "attribute float pitchIndex;\nvarying float vPitch;\nvarying vec2 vLetterUv;\n" + shader.vertexShader;
       shader.vertexShader = shader.vertexShader.replace(
         "#include <begin_vertex>",
@@ -952,22 +1195,22 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
           "#endif"
         ].join("\n")
       );
-      shader.fragmentShader = "uniform sampler2D atlas;\nvarying float vPitch;\nvarying vec2 vLetterUv;\n" + shader.fragmentShader;
+      shader.fragmentShader = "uniform sampler2D atlas;\nuniform float atlasCols;\nuniform float atlasRows;\nvarying float vPitch;\nvarying vec2 vLetterUv;\n" + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <map_fragment>",
         [
           "float glyph = floor(vPitch + 0.5);",
-          "float col = mod(glyph, 4.0);",
-          "float row = floor(glyph / 4.0);",
+          "float col = mod(glyph, atlasCols);",
+          "float row = floor(glyph / atlasCols);",
           "vec2 local = vLetterUv;",
           "if (!gl_FrontFacing) local.x = 1.0 - local.x;",
-          "vec2 atlasUv = vec2((col + local.x) / 4.0, 1.0 - (row + 1.0 - local.y) / 3.0);",
+          "vec2 atlasUv = vec2((col + local.x) / atlasCols, 1.0 - (row + 1.0 - local.y) / atlasRows);",
           "vec4 glyphSample = texture2D(atlas, atlasUv);",
           "diffuseColor.a *= glyphSample.a;"
         ].join("\n")
       );
     };
-    mat.customProgramCacheKey = function () { return "note-letter-atlas-lift-2"; };
+    mat.customProgramCacheKey = function () { return "note-letter-atlas-lift-3"; };
     var mesh = new THREE.InstancedMesh(geo, mat, count);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
@@ -980,6 +1223,19 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     return glowColor(cell, second) ? "#070709" : "#efe3cc";
   }
 
+  function scaleLetterMatrix(src) {
+    letterMatrix.copy(src);
+    if (letterScale === 1) return letterMatrix;
+    var e = letterMatrix.elements;
+    e[0] *= letterScale;
+    e[1] *= letterScale;
+    e[2] *= letterScale;
+    e[4] *= letterScale;
+    e[5] *= letterScale;
+    e[6] *= letterScale;
+    return letterMatrix;
+  }
+
   function placeFlatLetters(mesh, body, spokes, second) {
     var i;
     for (i = 0; i < cells.length; i++) {
@@ -988,13 +1244,31 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
         mesh.setMatrixAt(i, hideLetter);
       } else if (glowColor(cell, second)) {
         spokes.getMatrixAt(i, letterMatrix);
-        mesh.setMatrixAt(i, letterMatrix);
+        mesh.setMatrixAt(i, scaleLetterMatrix(letterMatrix));
       } else {
         body.getMatrixAt(i, letterMatrix);
-        mesh.setMatrixAt(i, letterMatrix);
+        mesh.setMatrixAt(i, scaleLetterMatrix(letterMatrix));
       }
       mesh.setColorAt(i, color.set(letterInk(cell, second)));
     }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.visible = true;
+  }
+
+  function placeCentreLetter(mesh, second) {
+    if (!mesh) return;
+    var show = numbersOn() && centreMesh && centreMesh.visible && !(numberView && numberView.kind === "primes");
+    if (!show) {
+      mesh.visible = false;
+      return;
+    }
+    dummy.position.set(0, 0, second ? -0.12 : 0.12);
+    dummy.quaternion.identity();
+    dummy.scale.set(letterScale, letterScale, letterScale);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(0, dummy.matrix);
+    mesh.setColorAt(0, color.set("#efe3cc"));
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.visible = true;
@@ -1096,15 +1370,22 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
             new THREE.Vector3(f.n[0], f.n[1], f.n[2])
           ).setPosition(f.p[0], f.p[1], f.p[2]);
           surfUnder.setMatrixAt(i, surfBasis);
-          letterSurf.setMatrixAt(i, surfBasis);
-          var lit = cell.spoke >= 0 && spokeOn[cell.spoke];
+          letterSurf.setMatrixAt(i, scaleLetterMatrix(surfBasis));
+          var lit = overlayLit(cell) || (cell.spoke >= 0 && spokeOn[cell.spoke]);
           surfBody.setMatrixAt(i, lit ? hideZero : surfBasis);
-          surfLit.setMatrixAt(i, lit ? surfBasis : hideZero);
+          if (lit && overlayLit(cell)) {
+            dummy.matrix.copy(surfBasis);
+            dummy.matrix.scale(new THREE.Vector3(1.08, 1.08, 1.08));
+            surfLit.setMatrixAt(i, dummy.matrix);
+          } else {
+            surfLit.setMatrixAt(i, lit ? surfBasis : hideZero);
+          }
         }
         letterSurf.setColorAt(i, color.set(letterInk(cell, second)));
         var tint = x < -0.05 ? "#6b4a26" : x > 0.05 ? "#34465f" : "#5a5348";
         surfBody.setColorAt(i, color.set(tint));
-        if (cell.spoke >= 0) surfLit.setColorAt(i, color.set(SPOKE_COLOR[cell.spoke]));
+        if (overlayLit(cell)) surfLit.setColorAt(i, color.set("#F2A900"));
+        else if (cell.spoke >= 0) surfLit.setColorAt(i, color.set(SPOKE_COLOR[cell.spoke]));
         i += 1;
       });
     });
@@ -1129,6 +1410,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     mirrorLine.visible = false;
     if (letterTop) letterTop.visible = false;
     if (letterBottom) letterBottom.visible = false;
+    if (letterCentre) letterCentre.visible = false;
+    if (letterCentreBot) letterCentreBot.visible = false;
   }
 
   function drawSurfaceThreads() {
@@ -1155,6 +1438,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       selected ? selected.q + "," + selected.r : "",
       chordPitchesOn ? chordPitchesOn.join(",") : "",
       spokeOn.join(""),
+      labelMode,
+      numberView ? numberView.kind + ":" + (numberView.n || "") : "",
       rowOnly ? 1 : 0,
       activeRow ? activeRow.root + ":" + activeRow.quality : "",
       featuredRow ? featuredRow.root + ":" + featuredRow.quality : "",
@@ -1221,6 +1506,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     placeMesh(topMesh, false, false);
     placeMesh(spokeMesh, true, false);
     placeFlatLetters(letterTop, topMesh, spokeMesh, false);
+    placeCentreLetter(letterCentre, false);
     var showBottom = showSecond && (openT > 0.04 || viewTilt > 0.28 || torusT > 0.001);
     bottomMesh = useFlat ? bottomFlat : bottomLit;
     bottomMesh.visible = showBottom;
@@ -1229,7 +1515,11 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       placeMesh(bottomMesh, false, true);
       placeMesh(bottomSpokeMesh, true, true);
       placeFlatLetters(letterBottom, bottomMesh, bottomSpokeMesh, true);
-    } else if (letterBottom) letterBottom.visible = false;
+      placeCentreLetter(letterCentreBot, true);
+    } else {
+      if (letterBottom) letterBottom.visible = false;
+      if (letterCentreBot) letterCentreBot.visible = false;
+    }
     centreMesh.visible = torusT < 0.15 && openT < 0.2;
     centreMesh.position.set(0, 0, 0.05);
     var solid = torusT > 0.78 && insideT < 0.15;
@@ -1300,8 +1590,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       mirrorLine.visible = true;
     } else mirrorLine.visible = false;
     renderer.render(scene, camera);
-    var label = selected ? T.noteSpoken(selected.pitch) : "D";
-    canvas.setAttribute("aria-label", "Note star. Selected " + label + ". Use arrow keys to move, Enter to hear, plus and minus to zoom.");
+    var label = selected ? cellCaption(selected) : (numbersOn() ? "12" : "D");
+    canvas.setAttribute("aria-label", (numbersOn() ? "Number star. Selected " : "Note star. Selected ") + label + ". Use arrow keys to move, Enter to hear, plus and minus to zoom.");
     canvas.dataset.fold = foldAngle.toFixed(2);
     canvas.dataset.open = openT.toFixed(2);
     canvas.dataset.torus = torusT.toFixed(2);
@@ -1341,7 +1631,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     if (!cell) return;
     selected = cell;
     requestDraw();
-    setStatus("Selected " + T.noteSpoken(cell.pitch) + ".");
+    setStatus("Selected " + cellCaption(cell) + ".");
     if (play) playPitch(cell.pitch);
   }
 
@@ -1398,7 +1688,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     if (!selected) return;
     var turned = T.mirrorCell(selected);
     selectCell(turned, true);
-    setStatus(T.noteSpoken(selected.pitch) + " is the mirror of the note across the D / A-flat line.");
+    setStatus(cellCaption(selected) + (numbersOn() ? " is the mirror across the 12 / 6 line." : " is the mirror of the note across the D / A-flat line."));
   }
 
   function walkPath() {
@@ -1410,7 +1700,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     if (walkRing > 12) walkRing = 1;
     var cell = T.spokeCell(walkSpoke, walkRing);
     selectCell(cell, true);
-    setStatus("Spoke step: " + T.noteSpoken(cell.pitch) + " along the " + T.SPOKES[walkSpoke].name.toLowerCase() + ".");
+    setStatus("Spoke step: " + cellCaption(cell) + " along the " + T.SPOKES[walkSpoke].name.toLowerCase() + ".");
   }
 
   function animateValue(from, to, duration, setter, done, linear) {
@@ -1523,7 +1813,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
           if (step !== 4) return;
           spokeOn[5] = true;
           step4Settled = true;
-          if (hintEl) hintEl.textContent = "The lower spokes are framed so the note names are easier to read. Tap a cell to hear it. Page scrolling still works.";
+          if (hintEl) hintEl.textContent = stepHint();
           requestDraw();
           setStatus("The fourths spoke is the reflection of the fifths, lit in blue beside the honey fifths.");
         }, true);
@@ -1568,12 +1858,12 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     showCentreThreads = true;
     dragEl = 0;
     dragYaw = 0;
-    setStatus("Honey fifths threads join the same notes on the two stars.");
+    setStatus(numbersOn() ? "Honey threads join matching clock numbers on the two stars." : "Honey fifths threads join the same notes on the two stars.");
     requestDraw();
     animateValue(0, 1, reduceMotion ? 0 : 2500, function (v) {
       threadReveal = v;
-      if (v < 0.34) setStatus("Honey fifths threads join the same notes on the two stars.");
-      else setStatus("The other threads join the same notes on the two stars.");
+      if (v < 0.34) setStatus(numbersOn() ? "Honey threads join matching clock numbers on the two stars." : "Honey fifths threads join the same notes on the two stars.");
+      else setStatus(numbersOn() ? "The other threads join matching clock numbers on the two stars." : "The other threads join the same notes on the two stars.");
     }, function () {
       if (step !== 9) return;
       showCentreThreads = false;
@@ -1592,7 +1882,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
         surfYaw = 24;
         surfDist = 112;
         setStatus("The pair is a torus. Each spoke is one circle around the tube.");
-        if (hintEl) hintEl.textContent = "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
+        if (hintEl) hintEl.textContent = stepHint();
         requestDraw();
       }, true);
     }, true);
@@ -1617,7 +1907,9 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       requestDraw();
       fadeStage(0, reduceMotion ? 0 : 250, function () {
         if (step !== 10) return;
-        setStatus("Inside the tube. The spoke circles curve around the view, mirrored around D.");
+        setStatus(numbersOn()
+          ? "Inside the tube. The spoke circles curve around the view, mirrored around 12."
+          : "Inside the tube. The spoke circles curve around the view, mirrored around D.");
         animateValue(0, 1, reduceMotion ? 0 : 6000, function (v) { insideT = v; }, function () {
           if (step !== 10) return;
           insideT = 1;
@@ -1645,7 +1937,7 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       fadeStage(0, reduceMotion ? 0 : 250, function () {
         if (step !== 10) return;
         setStatus("Back outside the torus. Drag to turn it by hand.");
-        if (hintEl) hintEl.textContent = "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
+        if (hintEl) hintEl.textContent = stepHint();
       });
     });
   }
@@ -1696,17 +1988,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
       foldBtn.setAttribute("aria-pressed", step >= 9 ? "true" : "false");
       foldBtn.textContent = step >= 9 ? "Unfold star" : "Fold into a donut";
     }
-    if (hintEl) {
-      if (step === 10) hintEl.textContent = "The view is moving inside the tube. Stay inside keeps this view. Then it comes back out.";
-      else if (step === 9) hintEl.textContent = "Threads join the same notes first. Then both surfaces bend into the torus.";
-      else if (step === 8) hintEl.textContent = "The view tilts, the centre sinks, and the second star shows underneath.";
-      else if (step >= 9) hintEl.textContent = "Drag to turn the torus. The spokes match where the stars meet. Cells between the spokes generally do not.";
-      else if (step === 1) hintEl.textContent = "The star grows from the centre. The view pulls back as each ring appears, and every hexagon carries its note name.";
-      else if (step === 3 || step === 5 || step === 6) hintEl.textContent = "The lower spokes are framed so the note names are easier to read. Tap a cell to hear it. Page scrolling still works.";
-      else if (step === 4) hintEl.textContent = "The whole star stays in view while the fifths half turns over the mirror.";
-      else hintEl.textContent = "The whole star is in view. Each hexagon carries its note name. Tap a cell to hear it. Page scrolling still works.";
-    }
-    setStatus(step === 8 ? "The view tilts into 3D." : STEP_COPY[step]);
+    if (hintEl) hintEl.textContent = stepHint();
+    setStatus(stepStatus());
     requestDraw();
     if (step === 3) playSpoke(7);
     if (step === 4) runFold();
@@ -1850,6 +2133,8 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
   document.querySelectorAll("[data-spoke]").forEach(function (btn) {
     btn.setAttribute("aria-pressed", "true");
   });
+  applyLabelAtlas();
+  syncNumberButtons();
 
   if (webglOk) {
     fitCanvas(true);
@@ -2010,6 +2295,20 @@ import { frame as surfaceFrame, sm as surfaceSmooth, lerp as surfaceLerp } from 
     if (step >= 9) applyStep(0);
     else applyStep(9);
   });
+  if (notesBtn) notesBtn.addEventListener("click", function () { setLabelMode("notes"); });
+  if (numbersBtn) numbersBtn.addEventListener("click", function () { setLabelMode("numbers"); });
+  document.querySelectorAll("[data-table]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setNumberView({ kind: "table", n: Number(btn.getAttribute("data-table")) });
+    });
+  });
+  var crossBtn = document.getElementById("nc-cross");
+  var primesBtn = document.getElementById("nc-primes");
+  var powersBtn = document.getElementById("nc-powers");
+  if (crossBtn) crossBtn.addEventListener("click", function () { setNumberView({ kind: "cross" }); });
+  if (primesBtn) primesBtn.addEventListener("click", function () { setNumberView({ kind: "primes" }); });
+  if (powersBtn) powersBtn.addEventListener("click", function () { setNumberView({ kind: "powers" }); });
+
   document.getElementById("nc-zoom-in").addEventListener("click", function () { setZoom(zoom * 1.35); });
   document.getElementById("nc-zoom-out").addEventListener("click", function () { setZoom(zoom / 1.35); });
   document.getElementById("nc-zoom-reset").addEventListener("click", function () { setZoom(1); });
