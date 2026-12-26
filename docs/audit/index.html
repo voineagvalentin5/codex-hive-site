@@ -166,10 +166,11 @@
       <h1 class="display d-xl">Get a website <em>audit.</em></h1>
       <div class="deck"><p>I’ll review your homepage and contact or booking flow on a phone, then send a short video walkthrough and a prioritized list of fixes.</p></div>
       <p class="hub-offer"><strong>$149 flat fee</strong><span>15-minute walkthrough</span><span>Delivered within 5 business days of payment and intake</span></p>
-      <div class="btn-row hub-actions"><a class="btn btn-primary" href="#request">Request a website audit →</a></div>
+      <div class="btn-row hub-actions"><a class="btn btn-primary" href="#request">Request a website audit →</a><a class="btn btn-ghost" href="#example">See a sample finding ↓</a></div>
     </div>
   </div>
 </section>
+<section id="example" class="shell" style="padding-block:32px;scroll-margin-top:90px"><h2>Inside an audit</h2><p>Illustrative example · Mobile booking</p><ol style="padding-left:1.4em;line-height:1.7;max-width:65ch"><li><strong>High priority.</strong> The booking button is buried below six photos. Place it beside the service name and test it on a small phone.</li><li><strong>Next.</strong> A customer must retype a phone number. Make it a tap-to-call link.</li><li><strong>Then.</strong> The request form closes without a receipt. Add a confirmation explaining when someone will reply.</li></ol><p>Includes review and recommendations. Implementation is quoted separately. Send your request by email, then review payment instructions before paying.</p></section>
 <section class="band light" id="request">
   <div class="shell">
     <p class="kicker"><span class="num">02</span> / What should we look at<span class="rule"></span></p>
@@ -219,7 +220,7 @@
     </form>
     <div class="audit-thanks" id="audit-thanks" tabindex="-1">
       <h2>Your email app should open next</h2>
-      <p>We filled in your answers so you can send them to us. If nothing opens, use the link below.</p>
+      <p>Send the draft to submit your request. If your mail app does not open, copy the text below into your usual email service.</p><label for="audit-copy">Your request</label><textarea readonly rows="7" id="audit-copy" style="display:block;width:100%;font:inherit;color:#122338;background:#fff;padding:12px"></textarea>
       <p><a id="audit-mailto-again" href="mailto:VoineagValentin@codex-hive.com">Open your email app</a></p>
     </div>
     <p class="audit-alt">You can also email <a href="mailto:VoineagValentin@codex-hive.com">VoineagValentin@codex-hive.com</a> or call <a href="tel:+12693503043">(269) 350-3043</a>.</p>
@@ -376,6 +377,7 @@
     var mailto = "mailto:" + TO +
       "?subject=" + encodeURIComponent(SUBJECT) +
       "&body=" + encodeURIComponent(lines.join("\n"));
+    document.getElementById("audit-copy").value=lines.join("\n");
     again.setAttribute("href", mailto);
     thanks.classList.add("is-open");
     thanks.classList.add("is-confirmed");
