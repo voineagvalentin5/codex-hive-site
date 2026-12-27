@@ -22,7 +22,7 @@ DIVISIONS = [
     ], set(), {}),
     ("Games", "games", [
         ("Interactive &amp; Games", "/interactive/", ""),
-        ("Skyborne preview", "https://skyborne-preview-f2d9fb.pages.dev/", ' target="_blank" rel="noopener noreferrer"'),
+        ("Play Skyborne", "https://skyborne-valmere.codexhivelabs.chatgpt.site/", ' target="_blank" rel="noopener noreferrer"'),
     ], {"interactive"}, {"interactive": "/interactive/"}),
     ("Media", "media", [
         ("Media hub", "/media/", ""),
