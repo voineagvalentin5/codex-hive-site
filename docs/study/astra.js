@@ -26,7 +26,7 @@ const skySurface=document.createElement('canvas')
 let liveModel,loadingModel,activeTimer
 function astraClose(){
  window.astraActive=false;clearInterval(activeTimer);$('deskSky')?.remove();$('skyDock')?.remove();document.body.classList.remove('projecting')
- if(location.hash==='#astra')history.replaceState(null,'','#lab')
+ if(['#astra','#dna'].includes(location.hash))history.replaceState(null,'','#lab')
  if(lab)drawLab()
 }
 window.astraClose=astraClose
