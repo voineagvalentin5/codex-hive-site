@@ -1,0 +1,149 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Study · Codex Hive Labs</title><link rel="stylesheet" href="lab.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100e0c;color:#f8edda;font:16px/1.5 system-ui;overflow:hidden}button,a,input,textarea{font:inherit;color:inherit}button,a{cursor:pointer;background:#201b16dc;border:1px solid #dbb87859;border-radius:7px;padding:10px 15px;text-decoration:none;transition:background .2s,color .2s}button:hover,a:hover,button.on{background:#e5c18a;color:#201710}button:focus-visible{outline:3px solid #fff1ac}#view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}#scene{position:absolute;transform-origin:0 0;background:center/100% 100%;container-type:inline-size;user-select:none;transition:filter .7s}#scene.dark{filter:brightness(.52) saturate(.63)}#scene:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 47%,#11090055)}header,footer{position:absolute;left:0;right:0;padding:clamp(14px,2.4vw,44px);display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;background:linear-gradient(#080706b8,transparent);gap:8px}header{top:0}footer{bottom:0;align-items:end;background:linear-gradient(transparent,#090604c9)}header>*,footer>*{pointer-events:auto}h1,h2,h3{font-family:Georgia,serif;font-weight:normal;line-height:1.1;margin:5px 0 16px}h1{font-size:clamp(22px,3vw,60px);text-shadow:0 2px 6px black;margin:5px 0}small,.sub{display:block;color:#e1bf87;font:600 11px/1.5 system-ui;letter-spacing:2px;text-transform:uppercase}nav{display:flex;gap:6px;flex-wrap:wrap}nav button{font-size:14px;min-width:42px;min-height:42px;padding:9px 13px;backdrop-filter:blur(10px)}.prop,.zone{position:absolute;border:none;background:none!important;padding:0;touch-action:none;cursor:grab;filter:drop-shadow(.25cqw .45cqw .35cqw #140700aa);transition:filter .2s,scale .2s}.prop i,.photo{position:absolute;inset:0;background-image:url(desk.jpg);background-repeat:no-repeat}.prop:hover,.prop.drag{scale:1.045;filter:drop-shadow(0 .7cqw .5cqw #120800bf) brightness(1.12)}.prop.drag{scale:1.09;cursor:grabbing}.zone{cursor:pointer}.zone:after,.hint .prop:after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:8px;height:8px;background:#ffe3ac;border:2px solid #634223;box-shadow:0 0 0 5px #ffe4ad42,0 0 15px #ffd77e;border-radius:50%}
+[data-name]:before{content:attr(data-name);pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,15px);background:#18130ff2;color:#ffe1a7;border:1px solid #d2a96b88;border-radius:20px;white-space:nowrap;padding:5px 12px;font:13px system-ui;opacity:0;z-index:4}
+[data-name]:hover:before,[data-name]:focus-visible:before,.hint [data-name]:before{opacity:1}.drag:before{display:none}.stamp{position:absolute;background:#c6a075;color:#492c1d;font:bold 1.12cqw/1.2 Georgia;transform:rotate(-12deg);left:7%;top:55%;width:36%;padding:1.3% 0;border-block:1px solid #7b5031}.place{position:absolute;font: bold .65cqw Georgia;color:#edd6ac;background:#35291f;padding:.2cqw;letter-spacing:.04cqw}
+#dossier{position:absolute;right:2.5%;top:30%;width:clamp(245px,20vw,350px);padding:19px;background:linear-gradient(125deg,#2b231ded,#131310eb);border:1px solid #d2bc9455;box-shadow:0 14px 40px #12070066;border-radius:15px;backdrop-filter:blur(14px)}#dossier button{font-size:14px;padding:10px 8px}#dossier .row{margin-top:8px}#tabs{display:flex;margin:14px 0}#tabs button{flex:1;border:none;padding:7px}.row{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;background:#ffffff08;border-color:#eaca9638;margin:6px 0;gap:10px}.row:after{content:'›';color:#b99968}#tip{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);border-radius:24px;padding:9px 18px;background:#17110ce8;font-size:13px;text-align:center;width:max-content;max-width:90%;pointer-events:none}
+dialog{color:inherit;background:linear-gradient(135deg,#30251b,#141413 80%);border:1px solid #947853;border-radius:15px;padding:0;width:min(570px,96vw);max-width:98vw;max-height:92dvh;box-shadow:0 40px 90px #0009}dialog::backdrop{background:#090603ac;backdrop-filter:blur(6px)}dialog[open]{animation:rise .25s ease-out}@keyframes rise{from{opacity:0;transform:translateY(22px)}}.bar{position:sticky;top:0;z-index:10;background:#1a1612;display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid #be9d6638;gap:8px}.bar button{padding:7px 13px}.bar small{letter-spacing:1px;text-align:center}#body{padding:24px}h2{font-size:32px}p{color:#e5d8c3}.wide{width:min(1100px,96vw)}iframe{border:none;width:100%;height:77dvh;display:block}input,textarea{background:#0e0c0a88;border:1px solid #bda47788;width:100%;padding:12px;border-radius:6px;margin:8px 0}textarea{height:30vh;background:#efdfbf;color:#392b1c;font:19px/1.6 Georgia}.photo{position:relative;margin:0 auto 20px;max-width:100%;filter:drop-shadow(0 10px 10px #0007)}.scroll{overflow:auto;max-height:66dvh}.scroll img{display:block;width:100%}#board{background:radial-gradient(#343834,#121815);position:relative;height:53dvh;overflow:hidden;touch-action:none;border:5px ridge #76512f;margin:12px 0}svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.card{position:absolute;width:23%;padding:12px 3px 7px;background:#dfc9a0;color:#322215;font:600 clamp(11px,1.4vw,18px) Georgia;transform:translate(-50%,-50%) rotate(-2deg);box-shadow:1px 4px 10px #0009;border-radius:1px;touch-action:none}.card:before{content:'•';color:#922515;position:absolute;top:-5px;left:48%;font-size:20px}.card.selected{outline:3px solid gold}.dust{position:absolute;border-radius:50%;width:2px;height:2px;background:#ffdf9d88;pointer-events:none;animation:drift 10s linear infinite}@keyframes drift{0%,100%{opacity:0}50%{opacity:1}100%{transform:translate(55px,-110px)}}
+@media(max-width:900px),(max-height:620px){#dossier{display:none}header,footer{padding:12px}nav{gap:4px}nav button{padding:8px 10px}#body{padding:14px}header nav{justify-content:end}#brand{min-width:165px}small{font-size:10px;letter-spacing:1px}#tip{bottom:17%}}
+@media(max-width:600px){#brand{width:60%}header nav{max-width:135px}h1{font-size:23px}footer{flex-wrap:wrap;justify-content:center;padding-bottom:max(14px,env(safe-area-inset-bottom))}footer nav button{font-size:13px}#tip{bottom:145px}.hint [data-name]:before{font-size:11px;padding:4px}h2{font-size:26px}.wide #body{padding:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#dossier .fold{float:right;padding:0 8px;font-size:16px}#dossier.folded{width:auto;padding:8px}#dossier.folded>:not(.fold){display:none}
+@media(max-height:500px){footer{padding:5px}footer nav button{min-height:34px;font-size:12px;padding:5px 8px}header{padding:6px}h1{font-size:18px}}
+@media(max-width:380px){footer nav button{padding:6px 8px}}
+</style>
+<noscript>Turn on JavaScript for the interactive desk. <a href="study.pdf">Read the study</a> <a href="https://academy.codex-hive.com/">Hive Academy</a></noscript><div id=view><div id=scene></div></div>
+<header><div id=brand><a href="https://codex-hive.com/" class=homeLink>‹ Codex Hive · The Study</a><h1>Yeshua<span style="color:#dfb67a"> / </span>The Case File</h1></div><nav><button id=flip role=switch aria-checked=false onclick="flipDesk()"><span>History</span><i></i><span>Lab</span></button><button onclick="sound()" id=audioBtn>Sound off</button><button onclick="go('help')" aria-label="Help">?</button><button onclick="full()" aria-label="Fullscreen">⛶</button></nav></header>
+<aside id=dossier class=folded></aside><div id=tip hidden></div>
+<footer><nav><button onclick="openEarth()">Globe</button><button id=turn onclick="switchRoom()">↶ Study</button><button onclick="go('index')">Dossier</button><button onclick="go('notes')">Journal</button><button onclick="go('search')" aria-label="Search">Search</button></nav><nav><button onclick="scene.classList.toggle('hint');this.classList.toggle('on')">Labels</button><button onclick="zoom(.8)" aria-label="Zoom out">−</button><button onclick="reset()">Fit</button><button onclick="zoom(1.25)" aria-label="Zoom in">+</button></nav></footer>
+<dialog id=modal><div class=bar><button id=back onclick="historyStack.pop();show(historyStack.at(-1))">‹ Back</button><small id=caption></small><button onclick="modal.close()" aria-label="Close">✕</button></div><div id=body></div></dialog>
+<link rel="stylesheet" href="globe.css"><script src=places.js></script><script src=data.js></script><script>
+const $=id=>document.getElementById(id),scene=$('scene'),modal=$('modal'),content=$('body'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+let state={pos:{},read:[],pins:[],notes:'',lines:[[0,1],[1,2],[2,3],[1,5],[5,6]],cards:{}}
+try{Object.assign(state,JSON.parse(localStorage.yeshuaDesk||'{}'))}catch{}
+function save(){try{localStorage.yeshuaDesk=JSON.stringify(state)}catch{toast('Session only · export notes before leaving')}}
+let timer
+function toast(s){$('tip').textContent=s;$('tip').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('tip').hidden=true,3500)}
+const steps=['Sources & timeline','Manuscripts & variants','AD 30 or AD 33?','Resurrection accounts','The identity of Jesus','Weigh the evidence']
+const evidence=[
+['Tacitus · Annals 15.44','Roman historian · c. AD 116','In his account of Nero’s response to the fire of Rome, Tacitus traces the name of the Christians to Christus and his execution under Pontius Pilate.','What can a later Roman account tell us about the execution? What remains outside its scope?',3,1],
+['Josephus · Ant. 18.3.3','Jewish historian · c. AD 93–94','The surviving passage describes Jesus and his condemnation under Pilate. Scholars dispute how much Christian scribes changed its wording.','Compare the shorter reference to James in Antiquities 20.9.1. Which claims depend on the disputed wording?',2,1],
+['Pliny · Ep. 10.96','Roman governor · c. AD 112','Pliny writes to Trajan about Christians meeting before dawn and singing to Christ as to a god.','What does this letter establish about worship in Pliny’s province? How far back can you trace the practice?',3,5],
+['1 Corinthians 15:3–8','Paul · Received tradition','Paul passes on a sequence of death, burial, resurrection and appearances. He distinguishes appearances reported to others from his own experience.','Separate what Paul received from what he personally claims. How does that affect your reading?',5,4],
+['The Pilate Stone','Caesarea Maritima · 1961','A Latin inscription names Pontius Pilate and identifies his office as prefect of Judea. It places an official named in the Gospels within the Roman administration.','Which details of the trial would still need another source?',3,3],
+['The Caiaphas ossuary','Jerusalem · 1990','An ornate burial box bears a name read as Joseph son of Caiaphas. Its association with the high priest is plausible, though the name alone cannot settle the identification.','Compare the inscription with the role of Caiaphas in John 11:47–53.',3,3],
+['Papyrus P52','John 18 · Manuscript witness','A small fragment preserves portions of John 18:31–33 and 37–38. Handwriting gives a range of possible dates for the copy.','What can a surviving copy tell us about the earlier circulation of John?',7,2],
+['The crucifixion nail','Giv’at ha-Mivtar · 1968','An iron nail survived in the heel bone of a man known as Yehohanan. The find documents one Roman crucifixion in the Jerusalem area.','This is a different individual. Which details could vary between executions?',3,3]]
+const shapes=[
+[193,820,872,512,'0 100,3 23,41 9,42 12,88 0,92 4,96 24,93 28,100 69,97 73,48 83,45 85'],
+[771,576,241,232,'0 11,41 7,42 1,47 0,49 6,89 3,100 90,2 100'],
+[1055,610,231,193,'0 100,9 9,50 9,51 2,57 1,59 9,99 9,100 99'],
+[1300,679,246,213,'0 93,12 5,53 9,54 0,60 1,60 9,100 11,96 100'],
+[1065,856,243,264,'0 23,5 8,77 1,85 16,100 91,7 100'],
+[1555,605,559,453,'4 73,12 0,82 4,85 2,86 6,91 7,100 100'],
+[1358,936,483,344,'0 90,9 0,73 7,73 57,98 89,99 95,96 97,73 67,73 98'],
+[1918,1036,149,245,'0 100,7 82,74 3,88 0,98 5,93 14,27 87,15 94'],
+[2113,1017,357,271,'1 71,15 0,100 0,84 95,78 99,5 74,4 91,3 72']]
+const props=[['Case file','index',9,56,29],['Pilate Stone','e4',32,41,8],['Ossuary','e5',41.5,43,8.5],['Papyrus','e6',51,46,8.5],['Nail','e7',39,62,9],['Map','map',60,43,16],['Search','search',50,68,17],['Pen','pen',69,71,5],['Journal','notes',75,69,14],['Scripture Atlas','globe',78,30,9.5]]
+shapes.push([1146,216,126,169,'0 40,2 31,6 25,13 18,23 12,34 8,46 7,60 8,65 0,71 1,69 7,80 14,93 26,98 34,99 46,96 54,90 62,80 69,68 74,53 77,50 81,53 85,66 87,72 90,72 94,67 97,56 99,29 99,19 96,15 93,16 89,25 86,36 84,40 79,40 75,27 72,24 75,20 74,22 70,13 64,6 57,2 50',1536,709,'desk-globe.webp'])
+function crop(i){let [x,y,w,h,p,sw=2688,sh=1512,src='desk.jpg']=shapes[i];return 'background-image:url('+src+');background-size:'+100*sw/w+'% '+100*sh/h+'%;background-position:'+100*x/(sw-w)+'% '+100*y/(sh-h)+'%;clip-path:polygon('+p.split(',').map(k=>k.replace(' ','% ')+'%').join(',')+')'}
+
+let room=false,z=1,X,Y,W,H,layer=10,tab=0,ctx,rain
+function reset(){z=1;W=Math.max(innerWidth,innerHeight*1.777*(innerWidth<600?.79:1));H=Math.min(W*9/16,innerHeight*1.04);X=(innerWidth-W)/2;Y=(innerHeight-H)/2;paint()}
+function paint(){let w=W*z,h=H*z;X=w<=innerWidth?(innerWidth-w)/2:clamp(X,innerWidth-w,0);Y=h<=innerHeight?(innerHeight-h)/2:clamp(Y,innerHeight-h,0);Object.assign(scene.style,{width:w+'px',height:h+'px',left:X+'px',top:Y+'px'});$('dossier').hidden=lab||room||z>1.02||moving}
+let moving=false
+function zoom(f,x=innerWidth/2,y=innerHeight/2){let n=clamp(z*f,Math.min(innerWidth/W,innerHeight/H),3);X=x-(x-X)*n/z;Y=y-(y-Y)*n/z;z=n;paint()}
+onresize=()=>{reset();render()}
+$('view').onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001),e.clientX,e.clientY)}
+function drag(el,move,tap){
+ el.onpointerdown=e=>{if(e.button||!e.isPrimary)return;e.stopPropagation();el.setPointerCapture(e.pointerId);let x=e.clientX,y=e.clientY,d=false
+ el.onpointermove=a=>{let dx=a.clientX-x,dy=a.clientY-y;if(Math.hypot(dx,dy)>5)d=true;if(d){move(dx,dy);x=a.clientX;y=a.clientY}}
+ el.onpointerup=el.onpointercancel=a=>{el.onpointermove=el.onpointerup=el.onpointercancel=null;el.classList.remove('drag');moving=false;paint();if(d)save();else if(a.type=='pointerup')tap()}
+ };el.onclick=e=>{if(!e.detail)tap()}
+}
+drag($('view'),(dx,dy)=>{X+=dx;Y+=dy;paint()},()=>{})
+function target(name,key,x,y,w,h,cls='zone'){
+ let b=document.createElement('button');b.className=cls;b.dataset.name=name;b.setAttribute('aria-label',name);b.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%';scene.append(b)
+ drag(b,(dx,dy)=>{X+=dx;Y+=dy;paint()},()=>action(key));return b
+}
+function action(k){if(k=='light'){scene.classList.toggle('dark');fx();return}if(k=='rain'){sound();return}if(k=='turn'){switchRoom();return}go(k)}
+function render(){
+ if(lab)return drawLab()
+ scene.innerHTML='';scene.style.backgroundImage='url('+(room?'room':'plate')+'.png)'
+ let targets=room?[['Rain','rain',1,8,17,58],['Globe','globe',18,35,14,46],['Wall map','map',35,5,27,41],['Archive','library',33,53,33,29],['Books','books',67,5,20,73],['Fireplace','light',88,38,12,50],['Return to desk','turn',32,83,35,12]]:[['Lamp','light',14,18,14,35],['Window','turn',1,6,12,35],['Books','books',92,8,8,32],['Evidence board','board',30,0,40,29]]
+ targets.forEach(a=>target(...a))
+ for(let j=0;j<46;j++){let d=document.createElement('span');d.className='dust';d.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*95+'%;animation-delay:-'+Math.random()*10+'s';scene.append(d)}
+ if(room)return
+ let board=scene.querySelector('[data-name="Evidence board"]')
+ board.innerHTML='<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path stroke="#983d32" stroke-width=".6" fill="none" d="M14 25L46 12L79 24L60 33L46 12L32 32"/></svg>'+['AD 30','AD 33','PILATE','JOHN 18','ROME'].map((t,i)=>'<span style="position:absolute;left:'+([4,36,69,50,22][i])+'%;top:'+([46,15,42,67,64][i])+'%;width:20%;background:#ceb592;color:#382516;font:bold 1cqw Georgia;padding:.95cqw 0;box-shadow:0 4px 7px #0009;transform:rotate('+(i%2?5:-6)+'deg)">'+t+'</span>').join('')
+ syncBoard();props.forEach(([name,k,x,y,w],i)=>{
+ let h=w*W/H*shapes[i][3]/shapes[i][2],low=k==='globe'?Math.max(12,51-h):38,pos=state.pos[i]||[x,y]
+ pos=[clamp(pos[0],1,99-w),clamp(pos[1],low,98-h)]
+ let b=target(name,k,...pos,w,h,'prop');b.innerHTML='<i style="'+crop(i)+'"></i>'
+ if(k==='globe'){b.id='miniEarth';b.append(mini)}
+ if(!i)b.innerHTML+='<span class=stamp>YESHUA<br>OF NAZARETH</span>'
+ if(i==5)b.innerHTML+=[['Capernaum',45,15],['Caesarea',19,29],['Jerusalem',40,58]].map(([t,l,u])=>'<span class=place style="left:'+l+'%;top:'+u+'%">'+t+'</span>').join('')
+ drag(b,(dx,dy)=>{if(!moving){b.style.zIndex=++layer;$('dossier').classList.add('folded');$('dossier').querySelector('.fold').textContent='Dossier +'}moving=true;paint();b.classList.add('drag');pos=state.pos[i]=[clamp(pos[0]+100*dx/(W*z),1,99-w),clamp(pos[1]+100*dy/(H*z),low,98-h)];b.style.left=pos[0]+'%';b.style.top=pos[1]+'%'},()=>go(k))
+ })
+}
+function syncBoard(){
+ if(room||!Object.keys(state.cards).length)return
+ const b=scene.querySelector('[data-name="Evidence board"]')
+ b.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none">'+state.lines.map(([i,j])=>{let [x,y]=state.cards[i],[u,v]=state.cards[j];return '<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="#a64636" stroke-width=".75"/>'}).join('')+'</svg>'+Object.values(state.cards).map(([x,y],i)=>'<span style="position:absolute;left:'+x+'%;top:'+y+'%;transform:translate(-50%,-50%) rotate(-4deg);padding:.68cqw .9cqw;background:#cfb994;color:#412719;font:bold .85cqw Georgia;box-shadow:0 4px 7px #0009">'+['AD 30 / 33','Pilate','Tacitus','Josephus','Ossuary','Nail','P52','Pliny','Paul','Easter','Divinity','Verdict'][i]+'</span>').join('')
+}
+modal.onclose=syncBoard
+function switchRoom(){if(lab)return flipDesk();room=!room;$('turn').textContent=room?'↷ Desk':'↶ Study';scene.classList.remove('dark');reset();render();fx();toast(room?'Explore the study · select a gold point':'Tap to examine · drag to arrange')}
+function sound(){if(!ctx){ctx=new AudioContext();let buf=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),a=buf.getChannelData(0),v=0;for(let i=0;i<a.length;i++){v=.92*v+.08*(Math.random()*2-1);a[i]=v*.13}rain=ctx.createBufferSource();rain.buffer=buf;rain.loop=true;rain.connect(ctx.destination);rain.start();ctx.resume()}else if(ctx.state=='running')ctx.suspend();else ctx.resume();ctx.onstatechange=()=>$('audioBtn').textContent=ctx.state=='running'?'Sound on':'Sound off';ctx.onstatechange()}
+function fx(){if(!ctx||ctx.state!='running')return;let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=220;o.frequency.exponentialRampToValueAtTime(65,ctx.currentTime+.08);g.gain.value=.09;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.12);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.13)}
+async function full(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('Fullscreen unavailable here · use zoom or rotate your device')}}
+const button=(t,k)=>'<button class=row onclick="go(\''+k+'\')">'+t+'</button>',list=keys=>keys.map(k=>button((state.read.includes(k)?'✓  ':'')+label(k),k)).join('')
+const names={index:'Case file',board:'Evidence board',map:'Places of the case',library:'Research archive',search:'Search the study',notes:'Field journal',pen:'Write a note',books:'Reference shelf',world:'World perspectives',help:'Desk controls',pins:'Saved evidence'}
+function label(k){return names[k]||(/^e/.test(k)?evidence[+k.slice(1)][0]:/^s/.test(k)?steps[+k.slice(1)-1]:'Study · Page '+k.slice(1))}
+function dossier(){let groups=[['e0','e1','e2','e3'],['e4','e5','e6','e7'],['s3','s4','s5','s6']]
+ $('dossier').innerHTML=`<button class="fold" aria-label="Toggle dossier" onclick="this.textContent=this.parentNode.classList.toggle('folded')?'Dossier +':'−'">${$('dossier').classList.contains('folded')?'Dossier +':'−'}</button>`+'<small>Active dossier &nbsp; · &nbsp; '+state.read.filter(k=>k.startsWith('e')).length+'/8</small><div id=tabs>'+['Witnesses','Exhibits','Verdict'].map((t,i)=>'<button class="'+(i==tab?'on':'')+'" onclick="tab='+i+';dossier()">'+t+'</button>').join('')+'</div>'+list(groups[tab])}
+let historyStack=[]
+function go(k){if(lab&&k.startsWith("tool"))return experiment(+k.slice(4));if(k==='globe')return openEarth();if(!modal.open){historyStack=[];modal.showModal()}historyStack.push(k);show(k);fx()}
+function pin(k){state.pins=state.pins.includes(k)?state.pins.filter(x=>x!=k):[...state.pins,k];save();show(k)}
+function show(k){if(lab&&(k==="help"||k==="labList"))return labHelp();
+ $('back').style.visibility=historyStack.length>1?'visible':'hidden';$('caption').textContent=label(k);modal.className='';content.style.padding='';modal.scrollTop=0
+ let html='<h2>'+label(k)+'</h2>',n=+k.slice(1)
+ if(/^[es]\d/.test(k)){if(!state.read.includes(k))state.read.push(k);save();dossier()}
+ if(/^s\d/.test(k)){modal.className='wide';content.style.padding='0';html='<iframe title="Original investigation" src="inquiry.html#step-'+n+'"></iframe>'}
+ if(/^e\d/.test(k)){let [t,sub,desc,q,p,s]=evidence[n],i=n-3
+ html=(n>=4?'<div class=photo style="width:225px;aspect-ratio:'+shapes[i][2]+'/'+shapes[i][3]+';'+crop(i)+'"></div><small>Illustrative reconstruction</small>':'')+html+'<small>'+sub+'</small><p>'+desc+'</p><p><em>'+q+'</em></p>'+button('Study · page '+p,'p'+p)+button(steps[s-1],'s'+s)+'<nav><button onclick="pin(\''+k+'\')">'+(state.pins.includes(k)?'Remove bookmark':'Bookmark')+'</button><button onclick="go(\'pen\')">Take notes</button></nav>'}
+ if(k=='index')html+='<small>Six investigations</small>'+list(steps.map((_,i)=>'s'+(i+1)))+'<br><small>Witnesses & exhibits</small>'+list(evidence.map((_,i)=>'e'+i))+'<br>'+list(['board','map','pins','library','search','notes'])
+ if(k=='pins')html+=list(state.pins)||'<p>Open a witness or exhibit and choose Bookmark.</p>'
+ if(k=='books'||k=='world')html+=button('World perspectives · Module 17','p11')+button('Early councils · Module 16','p10')+button('Eight-week curriculum · Module 08','p7')+button('Bibliography · Module 18','p11')+list(['library','s5'])
+ if(k=='library')html+='<nav><a href="study.pdf" target="_blank">Original PDF ↗</a><button onclick="go(\'p1\')">Cover</button></nav>'+modules.map(([t,p],i)=>button((i+1)+' · '+t,'p'+p)).join('')
+ if(/^p\d/.test(k)){modal.className='wide';html='<nav style="margin-bottom:10px">'+(n>1?'<button onclick="page('+(n-1)+')">‹ Previous</button>':'')+(n<12?'<button onclick="page('+(n+1)+')">Next ›</button>':'')+'<button onclick="let im=$(\'sheet\');im.style.width=im.style.width?\'\':\'max(850px,150%)\'">Zoom</button><a href="study.pdf#page='+n+'" target="_blank">PDF ↗</a></nav><div class=scroll><img id=sheet src="page-'+String(n).padStart(2,'0')+'.jpg" alt="Study page '+n+'"></div><details><summary>Read as text</summary><p id=transcript></p></details>'}
+ if(k=='search')html+='<input id=query type=search placeholder="Try Pilate, P52, resurrection…" oninput="findText(this.value)"><section id=hits></section>'
+ if(k=='pen'||k=='notes')html+='<small id=status>Local to this browser</small><textarea id=note placeholder="What did you find? What remains uncertain?"></textarea><nav><button onclick="download()">Export notes</button><button onclick="go(\'pins\')">Bookmarks · '+state.pins.length+'</button></nav>'
+ if(k=='help')html+='<p>Tap a desk object to inspect it. Drag the globe to reposition it, or tap it to explore Scripture Atlas. Drag to move it. Drag empty space to look around when zoomed in. Use Labels to reveal objects.</p><p>Open the board to move cards and link sources. Select Study to turn around. Try the window for rain in the study, or the lamp for lighting.</p><p>On phones, swipe sideways to explore. The dossier lists all sources. Progress records opened items.</p><button onclick="state.pos={};save();reset();render();modal.close()">Restore desk layout</button>'
+ if(k=='map')html='<div class=photo style="width:320px;aspect-ratio:559/453;'+crop(5)+'"><span class=place style="top:14%;left:44%;font-size:13px">Capernaum</span><span class=place style="top:29%;left:18%;font-size:13px">Caesarea</span><span class=place style="top:58%;left:39%;font-size:13px">Jerusalem</span></div>'+html+'<small>Illustrative locations · select a place</small>'+button('Capernaum · Galilean ministry','p9')+button('Caesarea · Pilate Stone','e4')+button('Jerusalem · Trial & burial','p5')+button('Compare trial dates','s3')
+ if(k=='board'){modal.className='wide';html='<nav><button id=linkMode onclick="toggleLink()">Link cards</button><button onclick="state.cards={};state.lines=[];save();draw()">Clear & arrange</button></nav><p id=instruction>Drag cards to arrange them. Tap a card to inspect it.</p><div id=board></div>'}
+ content.innerHTML=html
+ if(k=='board'){linking=false;first=-1;draw()}
+ if(k=='map')document.querySelectorAll('.photo .place').forEach((el,i)=>{el.style.cursor='pointer';el.onclick=()=>go(['p9','e4','p5'][i])})
+ if($('note')){let prev=historyStack.at(-2);$('note').value=state.notes;if(k=='pen'&&prev)$('note').value+='\n['+label(prev)+'] ';$('note').oninput=e=>{state.notes=e.target.value;$('status').textContent='Saved in this browser';save()};if(k=='pen')$('note').focus()}
+ if($('query')){$('query').focus();findText('')}
+ if($('transcript'))$('transcript').textContent=pages[n-1]
+}
+function page(n){historyStack.pop();go('p'+n)}
+function findText(v){let q=v.trim().toLowerCase(),out=$('hits');out.innerHTML='';pages.forEach((p,i)=>{let a=p.toLowerCase().indexOf(q);if(a<0)return;let b=document.createElement('button');b.className='row';b.textContent='p. '+(i+1)+' · '+p.slice(Math.max(0,a-30),a+75).replace(/\s+/g,' ')+'…';b.onclick=()=>go('p'+(i+1));out.append(b)});if(!out.children.length)out.textContent='No matching pages.'}
+function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([state.notes+'\n\nBookmarks\n'+state.pins.map(label).join('\n')],{type:'text/plain'}));a.download='Yeshua-Journal.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+
+
+let linking=false,first=-1
+const clues=['s3','e4','e0','e1','e5','e7','e6','e2','e3','s4','s5','s6']
+function toggleLink(){linking=!linking;first=-1;$('linkMode').classList.toggle('on',linking);$('instruction').textContent=linking?'Select two cards to add or remove a thread.':'Drag cards to arrange them. Tap a card to inspect it.';draw()}
+function draw(){
+ let b=$('board');b.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none"></svg>'
+ function lines(){b.firstChild.innerHTML=state.lines.map(([i,j])=>{let [x,y]=state.cards[i],[u,v]=state.cards[j];return '<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="#bf4a36" stroke-width="2.6" vector-effect="non-scaling-stroke"/>'}).join('')}
+ clues.forEach((k,i)=>{let pos=state.cards[i]??=[13+24.6*(i%4),17+33*Math.floor(i/4)],c=document.createElement('button');c.className='card'+(i==first?' selected':'');c.textContent=['AD 30 / 33','Pilate','Tacitus','Josephus','Ossuary','Nail','P52','Pliny','Paul','Easter','Divinity','Verdict'][i];b.append(c)
+ function set(){c.style.left=pos[0]+'%';c.style.top=pos[1]+'%'}set()
+ drag(c,(dx,dy)=>{pos[0]=clamp(pos[0]+dx*100/b.clientWidth,12,88);pos[1]=clamp(pos[1]+dy*100/b.clientHeight,12,88);set();lines()},()=>{if(!linking)return go(k);if(first==-1)first=i;else{if(first!=i){let j=state.lines.findIndex(l=>l.includes(i)&&l.includes(first));if(j>=0)state.lines.splice(j,1);else state.lines.push([first,i])}first=-1;save()}draw()})
+ });lines()
+}
+modal.onclick=e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}}
+</script><script src=globe.js></script><script src="lab.js"></script><script>reset();render();dossier();updateMode();if(!lab)toast(innerWidth<600?'Swipe to explore · flip the switch for the lab':'Drag the evidence or flip the switch to try the lab')
+</script></html>
