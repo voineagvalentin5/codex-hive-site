@@ -30,7 +30,7 @@ function toolsList(){go('labList')}
 names.labList='Lab instruments'
 function labHelp(){
  modal.className='';$('caption').textContent='The Study';$('back').style.visibility=historyStack.length>1?'visible':'hidden';content.style.padding=''
- content.innerHTML='<h2>Lab instruments</h2><p>Drag a projector to move it. Select one to adjust its model. Tap the wall display to reopen the current experiment.</p>'+labs.map((l,i)=>button((settings.done.includes(i)?'✓ ':'')+l.name,'tool'+i)).join('')+'<button class=row onclick="modal.close();setTimeout(startAstra,100)">Astra · Solar system</button><nav><button id=motion></button><button onclick="settings.pos={};save();render();modal.close()">Restore layout</button><a href="https://academy.codex-hive.com/">Hive Academy ↗</a></nav>'
+ content.innerHTML='<h2>Lab instruments</h2><p>Drag a projector to move it. Select one to adjust its model. Tap the wall display to reopen the current experiment.</p>'+labs.map((l,i)=>button((settings.done.includes(i)?'✓ ':'')+l.name,'tool'+i)).join('')+'<button class=row onclick="modal.close();setTimeout(startAstra,100)">Astra · Solar system</button><button class=row onclick="modal.close();setTimeout(startDNA,100)">Biology · DNA double helix</button><nav><button id=motion></button><button onclick="settings.pos={};save();render();modal.close()">Restore layout</button><a href="https://academy.codex-hive.com/">Hive Academy ↗</a></nav>'
  setPause()
 }
 function setPause(){let b=$('motion');b.textContent=paused?'Play':'Pause';b.onclick=()=>{paused=!paused;setPause();wake()}}
@@ -42,11 +42,11 @@ function drawLab(){
  target('History','turn',1,7,11,33)
  let wall=target('Experiment display','tool'+settings.current,30,2,40,26,'monitor')
  wall.innerHTML='<canvas id=wallChart></canvas>'
- ;[...labs,{name:'Astra'}].forEach((l,i)=>{
- let w=18,h=33,pos=settings.pos[i]||[[9,53],[32,49],[73,53],[52,49]][i]
+ ;[...labs,{name:'Astra'},{name:'DNA'}].forEach((l,i)=>{
+ let w=i===4?14:18,h=i===4?25:33,pos=settings.pos[i]||[[9,53],[32,49],[73,53],[52,49],[43,30]][i]
  let b=target(l.name,'tool'+i,...pos,w,h,'prop unit'+(i===settings.current?' active':''))
  b.innerHTML='<canvas id="unit'+i+'"></canvas><b>'+l.name+'</b>'
- drag(b,(dx,dy)=>{if(!moving)b.style.zIndex=++layer;moving=true;b.classList.add('drag');pos=settings.pos[i]=[clamp(pos[0]+100*dx/(W*z),1,99-w),clamp(pos[1]+100*dy/(H*z),22,96-h)];b.style.left=pos[0]+'%';b.style.top=pos[1]+'%'},()=>i===3?startAstra():go('tool'+i))
+ drag(b,(dx,dy)=>{if(!moving)b.style.zIndex=++layer;moving=true;b.classList.add('drag');pos=settings.pos[i]=[clamp(pos[0]+100*dx/(W*z),1,99-w),clamp(pos[1]+100*dy/(H*z),22,96-h)];b.style.left=pos[0]+'%';b.style.top=pos[1]+'%'},()=>i===3?startAstra():i===4?startDNA():go('tool'+i))
  })
  wake()
 }
@@ -74,7 +74,7 @@ function frameLab(t){
  if(!lab||window.astraActive)return
  if(paused||t-previous>31){if(!paused)timeLab+=Math.min(.1,(t-previous)/1000);previous=t
  if(modal.open&&$('demo'))plot($('demo'),settings.current,'demo')
- else{labs.forEach((l,i)=>plot($('unit'+i),i,'unit'));drawAstraIcon(t);plot($('wallChart'),settings.current,'wall')}}
+ else{labs.forEach((l,i)=>plot($('unit'+i),i,'unit'));drawAstraIcon(t);drawDNA(t);plot($('wallChart'),settings.current,'wall')}}
  if(!paused)raf=requestAnimationFrame(frameLab)
 }
 function plot(c,i,type){
