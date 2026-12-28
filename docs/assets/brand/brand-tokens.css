@@ -1,0 +1,36 @@
+/* Codex Hive Labs brand tokens — the single source for identity values.
+   Derived from the live site (cohesion.css + hub.css), not invented:
+   amber #f2a900 was already the accent in cohesion.css and legacy style.css,
+   ink #07090d is the site background and theme-color, paper #f5f6f7 and
+   steel #d8dbe0 are cohesion neutrals, amber-hot #ffc132 is the hover state.
+   The softer hub gold #f9c978 stays as --brand-gold-soft for homepage use.
+   Full system: /brand/  ·  Assets: /assets/brand/ */
+
+:root {
+  /* Color roles */
+  --brand-primary: #f2a900;        /* Hive Amber — identity, CTAs, the bars */
+  --brand-neutral: #f5f6f7;        /* Paper — light surfaces, text on dark */
+  --brand-accent: #ffc132;         /* Amber Hot — hover, focus, highlights */
+  --brand-dark: #07090d;           /* Ink — dark surfaces, text on amber */
+
+  /* Support tones (already in use on the site) */
+  --brand-graphite: #161a21;       /* raised dark surface */
+  --brand-steel: #d8dbe0;          /* the silver C, secondary text on dark */
+  --brand-muted: #9ca2ac;          /* captions, meta */
+  --brand-amber-deep: #b96a00;     /* amber text on light backgrounds (contrast) */
+  --brand-gold-soft: #f9c978;      /* homepage hub gold, large display only */
+  --brand-paper-warm: #f3f0e9;     /* warm light band (hub gallery) */
+  --brand-line: rgba(255, 255, 255, .14);
+  --brand-line-ink: rgba(7, 9, 13, .14);
+
+  /* Typography roles */
+  --brand-font-headline: "Arial Narrow", "Archivo Narrow", "Roboto Condensed",
+    "Barlow Condensed", "Helvetica Neue", Arial, sans-serif;
+  --brand-font-body: Inter, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --brand-font-interface: Inter, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --brand-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --brand-font-fallback: system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}

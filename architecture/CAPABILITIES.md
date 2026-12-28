@@ -5,6 +5,7 @@ Status definitions: **existing-local** = a documented implementation in its owne
 | ID | Capability | Source / ownership | Status | Reuse direction |
 |---|---|---|---|---|
 | hive.chrome | Shared website chrome | codex-hive-site: tools/hub_chrome.py; docs/assets/hub/hub.css | existing-local | Review existing home navigation, assets and branding before redesigning. |
+| hive.brand | Brand system: logo family, color/type tokens, file kit, social templates | codex-hive-site: docs/brand/; docs/assets/brand/ (brand-tokens.css); tools/brand/build_brand_pngs.py | existing-local | Subdomains adopt tokens/submark in their own repos; metallic emblem remains hero master. |
 | hive.inspect3d | Holographic part selection and contextual inspection | hive-academy: lesson3d/; history/pont-du-gard/; science/aqueduct/ | candidate | Extract selection, focus, dimming, part metadata and touch/keyboard adapters for Astra, anatomy, engineering and research. |
 | hive.layers | Cutaways and layer inspection | hive-academy: history/tabernacle/, history/solomons-temple/, history/great-pyramids/, science/atmosphere/, science/geology/ | candidate | Review model-specific cutaways and layers; do not assume a generic peel/explode API exists. |
 | hive.illumination | Illuminated interaction states | hive-academy: science/matter/illumination.css | existing-local | Port opt-in tokens and accessible state behavior; currently scoped to Matter Explorer. |
