@@ -2,7 +2,7 @@
 const astraStyle=document.createElement('style')
 astraStyle.textContent=`
 #deskSky{position:absolute;inset:0;z-index:1000;pointer-events:none}
-#skyVolume{position:absolute;inset:34% 0 9%;clip-path:polygon(17% 0,83% 0,98% 100%,2% 100%);background:radial-gradient(ellipse,#02477138,#03172477);touch-action:none;pointer-events:auto;cursor:grab}
+#skyVolume{position:absolute;inset:39% 0 10%;margin-inline:auto;width:min(100%,100vw);clip-path:polygon(17% 0,83% 0,98% 100%,2% 100%);background:radial-gradient(ellipse,#02477138,#03172477);touch-action:none;pointer-events:auto;cursor:grab}
 #skyVolume canvas{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 4px #5acbff5c);animation:assemble .65s ease-out}
 @keyframes assemble{from{transform:scale(.05);opacity:0}}
 #skyVolume svg{pointer-events:none}
@@ -36,7 +36,7 @@ function startAstra(){
  if(!lab){flipDesk();setTimeout(startAstra,900);return}
  if(window.astraActive)return
  window.astraActive=true;reset();document.body.classList.add('projecting');fx()
- scene.insertAdjacentHTML('beforeend','<div id="deskSky"><div id="skyRead">Starting Astra…</div><div id="skyVolume"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><radialGradient id="emit"><stop stop-color="white"/><stop offset=".18" stop-color="#4ffaff"/><stop offset="1" stop-color="#00dfff" stop-opacity="0"/></radialGradient></defs><path d="M18 10H82L97 98H3Z" fill="none" stroke="#70faff" stroke-width=".24"/>'+[[18,10],[82,10],[97,98],[3,98]].map(([a,b])=>'<ellipse cx="'+a+'" cy="'+b+'" rx="4" ry="7" fill="url(#emit)"/><path d="M'+a+' '+b+' L44 44 L56 57Z" fill="#35cfff" opacity=".095"/>').join('')+'</svg></div></div>')
+ scene.insertAdjacentHTML('beforeend','<div id="deskSky"><div id="skyRead">Starting Astra…</div><div id="skyVolume"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><radialGradient id="emit"><stop stop-color="white"/><stop offset=".18" stop-color="#4ffaff"/><stop offset="1" stop-color="#00dfff" stop-opacity="0"/></radialGradient></defs><path d="M18 3H82L96 97H4Z" fill="none" stroke="#70faff" stroke-width=".24"/>'+[[18,3],[82,3],[96,97],[4,97]].map(([a,b])=>'<ellipse cx="'+a+'" cy="'+b+'" rx="4" ry="7" fill="url(#emit)"/><path d="M'+a+' '+b+' L44 44 L56 57Z" fill="#35cfff" opacity=".095"/>').join('')+'</svg></div></div>')
  $('skyVolume').append(skySurface)
  document.body.insertAdjacentHTML('beforeend','<div id="skyDock"><select aria-label="Focus planet" id="skyPick"><option value="">Solar system</option>'+['Sun','Mercury','Venus','Earth','Moon','Mars','Jupiter','Saturn','Uranus','Neptune'].map(n=>'<option value="'+n.toLowerCase()+'">'+n+'</option>').join('')+'</select><button id="minusSky">−</button><button id="plusSky">+</button><button id="holdSky">Pause</button><button id="homeSky">Fit</button><button id="dismissSky">Close Astra</button></div>')
  $('dismissSky').onclick=astraClose
