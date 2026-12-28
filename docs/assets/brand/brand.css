@@ -1,0 +1,64 @@
+/* /brand/ page — Codex Hive Labs brand system showcase.
+   Uses brand tokens only; layout follows cohesion.css conventions. */
+
+.brand-hero { padding-block: clamp(48px, 7vw, 96px); background:
+  radial-gradient(ellipse at 78% 30%, #18232e, var(--brand-dark) 62%); }
+.brand-hero h1 { margin: 0; font: 800 clamp(44px, 6.4vw, 92px)/.94 var(--brand-font-headline);
+  letter-spacing: -.02em; text-transform: uppercase; color: var(--brand-neutral); }
+.brand-hero h1 span { display: block; color: var(--brand-primary); }
+.brand-hero .deck { max-width: 640px; color: #bac3cc; font-size: clamp(15px, 1.5vw, 19px); line-height: 1.65; }
+.brand-section { padding-block: clamp(44px, 6vw, 80px); }
+.brand-section.light { background: var(--brand-neutral); color: var(--brand-dark); }
+.brand-section h2 { margin: 0 0 8px; font: 800 clamp(32px, 4.4vw, 56px)/1 var(--brand-font-headline);
+  letter-spacing: -.02em; text-transform: uppercase; }
+.brand-section .lede { max-width: 680px; color: var(--brand-muted); line-height: 1.65; margin: 0 0 32px; }
+.light .lede { color: #545961; }
+.brand-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.brand-card { border: 1px solid var(--brand-line); border-radius: 10px; overflow: hidden; background: var(--brand-graphite); }
+.light .brand-card { border-color: var(--brand-line-ink); background: #fff; }
+.brand-card .stage { display: grid; place-items: center; min-height: 190px; padding: 28px; }
+.brand-card .stage.dark { background: var(--brand-dark); }
+.brand-card .stage.light-stage { background: var(--brand-neutral); }
+.brand-card .stage img { max-width: 100%; max-height: 150px; width: auto; }
+.brand-card .meta { padding: 16px 18px 18px; }
+.brand-card h3 { margin: 0 0 4px; font: 800 20px/1.1 var(--brand-font-headline);
+  letter-spacing: .04em; text-transform: uppercase; }
+.brand-card p { margin: 0 0 12px; color: var(--brand-muted); font-size: 14px; line-height: 1.55; }
+.light .brand-card p { color: #545961; }
+.brand-card .dl { display: flex; flex-wrap: wrap; gap: 8px; }
+.brand-card .dl a { font: 700 11px/1 var(--brand-font-mono); letter-spacing: .08em;
+  padding: 9px 12px; border: 1px solid var(--brand-line-strong, rgba(255,255,255,.24));
+  border-radius: 5px; color: var(--brand-accent); text-transform: uppercase; }
+.light .brand-card .dl a { border-color: var(--brand-line-ink); color: var(--brand-amber-deep); }
+.brand-card .dl a:hover, .brand-card .dl a:focus-visible { border-color: var(--brand-primary); color: var(--brand-primary); }
+
+.swatch { border-radius: 10px; overflow: hidden; border: 1px solid var(--brand-line-ink); background: #fff; }
+.swatch .chip { height: 120px; }
+.swatch .meta { padding: 14px 16px 16px; }
+.swatch h3 { margin: 0; font: 800 19px/1.1 var(--brand-font-headline); text-transform: uppercase; letter-spacing: .04em; }
+.swatch .role { font: 700 11px/1 var(--brand-font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--brand-amber-deep); }
+.swatch .hex { font: 700 15px/1.4 var(--brand-font-mono); }
+.swatch p { margin: 6px 0 0; color: #545961; font-size: 14px; line-height: 1.55; }
+
+.type-row { display: grid; grid-template-columns: 190px 1fr; gap: 24px; padding: 26px 0;
+  border-top: 1px solid var(--brand-line); align-items: baseline; }
+.type-row .role { font: 700 11px/1.6 var(--brand-font-mono); letter-spacing: .14em;
+  text-transform: uppercase; color: var(--brand-primary); }
+.type-row .role small { display: block; color: var(--brand-muted); letter-spacing: 0; text-transform: none; font-weight: 400; }
+.type-headline { font: 800 clamp(38px, 5.4vw, 68px)/.95 var(--brand-font-headline);
+  text-transform: uppercase; letter-spacing: -.01em; margin: 0; }
+.type-body { font: 400 18px/1.65 var(--brand-font-body); max-width: 620px; margin: 0; color: #d6dae0; }
+.type-ui { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-family: var(--brand-font-interface); }
+.type-ui .fake-input { padding: 12px 16px; border: 1px solid var(--brand-line-strong, rgba(255,255,255,.24));
+  border-radius: 6px; color: var(--brand-muted); min-width: 240px; }
+.type-fallback { font: 400 18px/1.6 var(--brand-font-fallback); margin: 0; color: #d6dae0; }
+@media (max-width: 640px) { .type-row { grid-template-columns: 1fr; gap: 8px; } }
+
+.ratio-stage { display: grid; place-items: end center; background: var(--brand-dark); padding: 22px; min-height: 230px; }
+.ratio-stage img { max-height: 300px; width: auto; max-width: 100%; border: 1px solid var(--brand-line); }
+.role-img { width: 100%; height: 190px; object-fit: cover; display: block; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.rules .brand-card .meta { padding-top: 18px; }
+.rules ul { margin: 0; padding-left: 18px; color: var(--brand-muted); font-size: 14px; line-height: 1.7; }
+code.token { font-family: var(--brand-font-mono); font-size: .92em; color: var(--brand-accent); }
+.light code.token { color: var(--brand-amber-deep); }

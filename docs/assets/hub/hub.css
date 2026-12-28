@@ -1,8 +1,11 @@
+/* Brand system tokens (color + type roles): see /brand/ */
+@import url("../brand/brand-tokens.css");
+
 :root {
   --hub-black: #0a0d10;
-  --hub-gold: #f9c978;
-  --hub-paper: #f3f0e9;
-  --hub-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --hub-gold: var(--brand-gold-soft);
+  --hub-paper: var(--brand-paper-warm);
+  --hub-mono: var(--brand-font-mono);
 }
 
 .site-header .site-nav a:not(.btn) {
