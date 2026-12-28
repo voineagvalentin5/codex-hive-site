@@ -36,28 +36,36 @@ function startAstra(){
  window.astraActive=true;reset();document.body.classList.add('projecting');fx()
  scene.insertAdjacentHTML('beforeend','<div id="deskSky"><div id="skyRead">Starting Astra…</div><div id="skyVolume"></div></div>')
  $('skyVolume').append(skySurface)
- document.body.insertAdjacentHTML('beforeend','<div id="skyDock"><select aria-label="Focus planet" id="skyPick"><option value="">Solar system</option>'+['Sun','Mercury','Venus','Earth','Moon','Mars','Jupiter','Saturn','Uranus','Neptune'].map(n=>'<option value="'+n.toLowerCase()+'">'+n+'</option>').join('')+'</select><button id="minusSky">−</button><button id="plusSky">+</button><button id="holdSky">Pause</button><button id="homeSky">Fit</button><button id="dismissSky">Close Astra</button></div>')
+ document.body.insertAdjacentHTML('beforeend','<div id="skyDock"><select aria-label="Focus planet" id="skyPick"><option value="">Solar system</option>'+['Sun','Mercury','Venus','Earth','Moon','Mars','Jupiter','Saturn','Uranus','Neptune'].map(n=>'<option value="'+n.toLowerCase()+'">'+n+'</option>').join('')+'</select><button id="minusSky">−</button><button id="plusSky">+</button><button id="holdSky">Pause</button><button id="rateSky" title="Simulation speed in days per second">1 d/s</button><button id="homeSky">Fit</button><button id="dismissSky">Close Astra</button></div>')
  $('dismissSky').onclick=astraClose
  const read=$('skyRead'),pick=$('skyPick'),vol=$('skyVolume')
  const fail=()=>read.textContent='3D unavailable · Check WebGL and reload'
  skySurface.onwebglcontextlost=fail
- if(!loadingModel)loadingModel=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='orrery/astronomy.browser.min.js';s.onload=()=>resolve(import('./orrery/model.js?v=6'));s.onerror=reject;document.head.append(s)}).then(m=>m.project(skySurface))
+ if(!loadingModel)loadingModel=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='orrery/astronomy.browser.min.js';s.onload=()=>resolve(import('./orrery/model.js?v=7'));s.onerror=reject;document.head.append(s)}).then(m=>m.project(skySurface))
  loadingModel.then(m=>{
  if(!read.isConnected)return
  if(liveModel)m.reset()
  liveModel=m
- function display(){read.innerHTML='<strong>'+pick.selectedOptions[0].textContent+'</strong>'+ (skySurface.dataset.day||'Astra')+' · Drag to orbit · Two fingers to pan & zoom'}
+ const facts={mercury:'0.39 AU · 88 days',venus:'0.72 AU · 225 days',earth:'1 AU · 365 days',mars:'1.52 AU · 687 days',jupiter:'5.2 AU · 11.9 years',saturn:'9.58 AU · 29.5 years',uranus:'19.2 AU · 84 years',neptune:'30.1 AU · 165 years',moon:'Around Earth · 27.3 days',sun:'Central star'}
+ function display(){read.innerHTML='<strong>'+pick.selectedOptions[0].textContent+'</strong>'+(skySurface.dataset.day||'Astra')+' · '+(facts[pick.value]||'Tap a planet · Drag to orbit · Pinch to zoom')}
  activeTimer=setInterval(display,500);display()
  pick.onchange=()=>{m.select(pick.value);display()}
  $('minusSky').onclick=()=>m.zoom(1.4);$('plusSky').onclick=()=>m.zoom(.7)
  $('homeSky').onclick=()=>{pick.value='';m.select('');m.fit();display()}
- let running=true
- $('holdSky').onclick=e=>{running=!running;m.speed(+running);e.target.textContent=running?'Pause':'Play'}
+ let running=true,rate=1,tap=null
+ $('rateSky').onclick=e=>{rate=rate===1?5:rate===5?30:rate===30?.25:1;e.target.textContent=rate+' d/s';m.speed(running?rate:0)}
+ $('holdSky').onclick=e=>{running=!running;m.speed(running?rate:0);e.target.textContent=running?'Pause':'Play'}
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)$('holdSky').click()
  let fingers=new Map(),gap=0,lastX=0,lastY=0
- vol.onpointerdown=e=>{e.stopPropagation();vol.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e);gap=0}
- vol.onpointermove=e=>{let old=fingers.get(e.pointerId);if(!old)return;fingers.set(e.pointerId,e);if(fingers.size>1){let [a,b]=[...fingers.values()],next=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);let x=(a.clientX+b.clientX)/2,y=(a.clientY+b.clientY)/2;if(gap&&next){m.zoom(gap/next);m.pan(x-lastX,y-lastY)}gap=next;lastX=x;lastY=y}else m.spin(e.clientX-old.clientX,e.clientY-old.clientY)}
- vol.onpointercancel=vol.onpointerup=e=>fingers.delete(e.pointerId)
+ vol.onpointerdown=e=>{e.stopPropagation();vol.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e);tap=fingers.size===1?e:null;gap=0}
+ vol.onpointermove=e=>{let old=fingers.get(e.pointerId);if(!old)return;if(tap&&Math.hypot(tap.clientX-e.clientX,tap.clientY-e.clientY)>6)tap=null;fingers.set(e.pointerId,e);if(fingers.size>1){let [a,b]=[...fingers.values()],next=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);let x=(a.clientX+b.clientX)/2,y=(a.clientY+b.clientY)/2;if(gap&&next){m.zoom(gap/next);m.pan(x-lastX,y-lastY)}gap=next;lastX=x;lastY=y}else m.spin(e.clientX-old.clientX,e.clientY-old.clientY)}
+ vol.onpointercancel=vol.onpointerup=e=>{
+ if(tap&&e.type==='pointerup'&&tap.pointerId===e.pointerId){
+  const r=vol.getBoundingClientRect(),id=m.pick(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height)
+  if(id){pick.value=id;pick.onchange()}
+ }
+ tap=null;fingers.delete(e.pointerId)
+ }
  vol.onwheel=e=>{e.preventDefault();e.stopPropagation();m.zoom(Math.exp(e.deltaY*.001))}
  }).catch(e=>{loadingModel=null;fail();console.error(e)})
 }
