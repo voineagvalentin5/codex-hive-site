@@ -102,7 +102,7 @@ function draw(now){
 }
 function enter(){if(d.open)return;ending=false;deep=false;d.classList.remove('deep');d.showModal();info();resize();start=last=performance.now();fx();anim=requestAnimationFrame(draw)}
 function leave(){if(ending)return;if(reduce){d.close();return}if(deep){deep=false;d.classList.remove('deep');info();resize()}ending=true;start=performance.now();fx()}
-d.onclose=()=>cancelAnimationFrame(anim)
+d.onclose=()=>{cancelAnimationFrame(anim);if(document.body.hasAttribute('data-standalone'))location.replace('./?v=astra2#lab');else if(document.body.hasAttribute('data-standalone')||location.hash==='#astra'||location.search.includes('view=astra'))history.replaceState(null,'',location.pathname)}
 d.oncancel=e=>{e.preventDefault();leave()}
 $('launchAstra').onclick=enter;$('leaveSky').onclick=leave
 $('expandSky').onclick=()=>{if(ending)return;deep=!deep;d.classList.toggle('deep',deep);zoom=1;resize();info();fx()}
@@ -124,5 +124,11 @@ c.onpointerup=e=>{fingers.delete(e.pointerId);if(!initial)return
  for(let [a,b,r,i] of hits){let delta=Math.hypot((e.clientX-rect.left)*k-a,(e.clientY-rect.top)*k-b);if(delta<best&&delta<Math.max(20*k,1.6*r)){selected=i;best=delta}}
  info();initial=null}
 c.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();angle+=e.key==='ArrowLeft'?-.15:e.key==='ArrowRight'?.15:0;tilt=clamp(tilt+(e.key==='ArrowUp'?.05:e.key==='ArrowDown'?-.05:0),.1,.85)}}
-if(location.hash==='#astra')addEventListener('load',enter,{once:true})
+function routeSky(){
+ if(location.hash==='#astra'||new URLSearchParams(location.search).get('view')==='astra')enter()
+}
+addEventListener('hashchange',routeSky)
+addEventListener('pageshow',routeSky)
+if(document.readyState==='loading')addEventListener('DOMContentLoaded',routeSky,{once:true})
+else routeSky()
 })()
