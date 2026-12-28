@@ -1,0 +1,27 @@
+#dossier.folded{top:15%;padding:0}
+#miniEarth canvas{position:absolute;left:-2.3%;top:4.4%;width:96%;border-radius:50%;pointer-events:none;opacity:0}
+#miniEarth canvas.turned{opacity:.89;filter:sepia(.35) brightness(1.14)}
+#earthPanel{width:min(1180px,97vw);height:min(850px,94dvh);max-height:96dvh;overflow:hidden}
+#earthPanel[open]{display:flex;flex-direction:column;animation:approach .38s ease-out}
+@keyframes approach{from{opacity:.25;transform:translate(-12%,4%) scale(.58)}}
+#earthPanel::backdrop{background:#100900ab;backdrop-filter:blur(10px)}
+#earthLayout{display:grid;grid-template-columns:1fr minmax(300px,33%);flex:1;min-height:0}
+#viewer{display:flex;position:relative;flex-direction:column;min-height:0;min-width:0;background:radial-gradient(ellipse at 45% 40%,#423325,#100f0e 72%);overflow:hidden;isolation:isolate}
+#sphere{width:100%;flex:1;min-height:0;display:block;touch-action:none;cursor:grab}
+#sphere:active{cursor:grabbing}
+#viewer nav{justify-content:center;padding:9px;gap:4px}
+#earthPanel button,#earthPanel a,#earthPanel select{font:14px system-ui;padding:10px 12px}
+#earthPanel select{background:#211b15;color:#f9e5c0;border:1px solid #745735;border-radius:6px;width:100%}
+#earthInfo{padding:18px;overflow:auto;border-left:1px solid #c8a77540;background:#211b16}
+#earthInfo h2{font-size:28px;margin:15px 0 6px}
+#earthInfo p{font-size:15px;margin:10px 0}
+#earthInfo a{display:block;text-align:center;background:#e8c68e;color:#2a1c10;margin:12px 0;font-weight:bold}
+#earthInfo input{font-size:16px}
+#earthInfo nav button{flex:1}
+#earthInfo button:disabled{opacity:.4;cursor:default}
+#earthInfo .sub{letter-spacing:1px}
+#earthMatches{max-height:170px;overflow:auto}
+#coords{text-align:center;letter-spacing:1px;font:12px system-ui;color:#d4bb95;padding-bottom:10px}
+@media(max-aspect-ratio:1/1){#earthLayout{grid-template-columns:1fr;grid-template-rows:50% 50%}#earthInfo{padding:12px 16px;border-top:1px solid #98754c}#earthInfo h2{margin-top:10px}}
+@media(max-width:600px),(max-height:540px){#earthPanel button,#earthPanel a{font-size:13px;padding:9px}#viewer nav{padding:5px}#earthPanel .bar{padding:6px}#earthPanel .bar small{font-size:9px}#earthInfo{padding:10px}footer nav button{padding:6px 8px;font-size:12px;min-width:30px}#coords{padding-bottom:5px;font-size:11px}}
+@media(max-height:510px){#earthLayout{grid-template-columns:1fr 40%;grid-template-rows:100%}#earthPanel{height:97dvh}#earthInfo h2{font-size:21px}}

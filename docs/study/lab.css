@@ -1,0 +1,47 @@
+.homeLink{display:inline-block;color:#f0cd91;background:none;padding:0;text-decoration:none;font-weight:600;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;border:none}
+.homeLink:hover{color:white;background:none}
+#flip{display:flex;align-items:center;gap:9px;border-color:#a98a5a;padding:8px 13px;background:#141311ee;color:#e4c692}
+#flip i{width:44px;height:23px;border-radius:14px;box-shadow:inset 0 2px 5px #000;background:#453721;display:block;padding:3px}
+#flip i:before{content:"";display:block;width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8dd,#b38344);transition:transform .3s;box-shadow:0 0 10px #f2b75470}
+#flip span:last-child{color:#c3c6c7}
+.lab #flip i:before{transform:translateX(21px);background:#a3faff;box-shadow:0 0 12px cyan}
+.lab #flip i{background:#0b4556}.lab #flip span:last-child,.lab .homeLink,.lab small{color:#84ecff}
+.lab #flip span:first-child{color:#ccc}
+.lab #flip,.lab nav button,.lab dialog,.lab .bar{border-color:#558899;background:#071827e8;color:#defaff}
+.lab h1{font-family:system-ui;letter-spacing:-.04em;font-weight:350}
+.lab nav button:hover,.lab button.on{background:#9eefff;color:#041826}
+.lab footer nav:first-child button{display:none}
+.lab footer nav:first-child #turn{display:block}
+.lab footer nav:first-child #labTools,.lab footer nav:first-child #labLog{display:block}
+body:not(.lab) #labTools,body:not(.lab) #labLog{display:none}
+#view.changing:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 43%,#56e6ff33 49%,#c3faffcc 50%,transparent 52%);animation:sweep .85s both}
+.changing #scene{animation:reveal .8s both}
+@keyframes sweep{from{transform:translateX(-75%)}to{transform:translateX(75%)}}
+@keyframes reveal{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0)}}
+#oldScene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#oldScene>div{position:absolute;background:center/100% 100%;container-type:inline-size}
+.unit canvas,.monitor canvas{width:100%;height:100%;display:block;pointer-events:none}
+.unit{filter:drop-shadow(0 8px 6px #0009)}
+.unit b{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:600 clamp(10px,1.03cqw,19px) system-ui;letter-spacing:.07em;padding:.42em .8em;color:#aeedff;background:#05121df2;border:1px solid #5897a6;border-radius:4px;white-space:nowrap}
+.unit.active b,.unit:hover b{border-color:#9affff;color:white;box-shadow:0 0 14px #3cecff80}
+.monitor{position:absolute;background:none!important;border:none;padding:0;cursor:pointer}
+.labDialog{width:min(970px,96vw)}
+.labDialog #body{padding:0}
+#bench{display:grid;grid-template-columns:1.25fr 1fr}
+#bench canvas{width:100%;height:100%;min-height:240px;background:radial-gradient(#10344a,#020c16)}
+#settings{padding:22px;min-width:0}
+#settings label{display:block;color:#cbf6ff;margin:12px 0;font-size:14px}
+#settings output{float:right;color:#ffda92;font-variant-numeric:tabular-nums}
+#settings input{padding:0;accent-color:#80e9ff;display:block;height:26px}
+#settings h2{font:400 28px system-ui}
+#settings p{font-size:14px;line-height:1.5;color:#d3e2ed}
+#settings strong{display:block;font:500 19px/1.45 system-ui;color:#f4d597}
+#settings button{font-size:14px}
+#challenge{padding:10px 12px;border-left:2px solid #68cce9;background:#4bd8ff12}
+#challenge.hit{border-color:#66e4b9;color:#97ffca}
+@media(max-width:850px){header nav{max-width:174px;gap:4px}#flip{order:-1;font-size:13px;min-height:38px}#audioBtn{font-size:12px}header nav button:not(#flip){min-width:34px;min-height:34px;padding:5px}#brand{min-width:0;width:auto}h1{font-size:clamp(18px,3.4vw,25px)}.homeLink{font-size:10px;letter-spacing:.8px}}
+@media(max-width:620px){#bench{display:block}#bench canvas{height:26dvh;min-height:140px}#settings{padding:14px}#settings h2{font-size:21px;margin:0}header nav{flex-shrink:0;width:156px}#flip{gap:6px;padding:6px 9px}.lab footer{flex-wrap:wrap}}
+@media(max-height:510px){header nav{width:auto;max-width:none}#brand{max-width:29%}h1{font-size:17px}.homeLink{font-size:9px}#bench canvas{position:sticky;top:0;height:62dvh;min-height:140px}}
+@media(prefers-reduced-motion:reduce){#oldScene{display:none}}
+@media(max-width:600px){.lab .monitor{width:30%!important;left:35%!important}.lab header nav{width:150px}.lab header nav button:not(#flip){padding:4px;min-width:30px;font-size:11px}.lab #brand h1{font-size:18px}}
+@media(max-height:520px) and (min-width:601px){header nav{max-width:29%;justify-content:end}header nav #flip{padding:6px;gap:5px}header nav #audioBtn{max-width:68px}header nav button{font-size:12px}.lab .unit b{bottom:6%}}
