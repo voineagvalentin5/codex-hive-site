@@ -1,0 +1,40 @@
+#trail{position:fixed;bottom:104px;left:50%;transform:translateX(-50%);background:#241b12ef;color:#ffe0a7;white-space:nowrap;border:1px solid #b7945e;padding:9px 18px;border-radius:32px;font:15px Georgia;box-shadow:0 6px 18px #0008}
+.lab #trail,.hint~#trail{display:none}.exTag{position:absolute;right:6%;bottom:12%;background:#ddc496;color:#472615;font:bold .7cqw Georgia;transform:rotate(-6deg)}
+.field{background:radial-gradient(ellipse at top left,#352a20,#141311 75%);color:#f3e5cd}
+.field h2{font:normal clamp(25px,3vw,38px)/1.14 Georgia;margin:14px 0;color:#f4d59c}
+.field p{font:18px/1.48 Georgia;color:inherit}
+.field nav{margin:12px 0;flex-wrap:wrap;justify-content:flex-start}
+.field button,.field a,.field select{font:15px/1.35 system-ui;padding:10px 13px;min-height:40px}
+.field input[hidden]{display:none}.field select,.field input{background:#171511;border:1px solid #80684a;border-radius:6px;color:#ffe7bf;max-width:100%}
+.field details{margin:16px 0}.field summary{cursor:pointer;color:#e4c491;padding:8px 0}
+.field .gold,.field .yes{background:#dcb67b;color:#261a10}.field .retry{border-color:#e48665}
+.split,.journal{display:grid;grid-template-columns:1fr 1fr;gap:clamp(15px,3vw,42px);align-items:center}
+.test,.specimen{padding:clamp(12px,2vw,28px)}.specimen{background:radial-gradient(#7056385e,#110e0a);text-align:center;border:1px solid #99815566;border-radius:10px}
+.specimen .photo{display:block;width:min(68%,260px);border:none;cursor:zoom-in;margin:15px auto;transition:width .3s}.specimen .enlarged{width:98%;cursor:zoom-out}
+.seal{border:5px double #f8c38055;border-radius:50%;width:108px;margin:30px auto;background:radial-gradient(#994d34,#561c11);font:48px/98px Georgia;color:#f1c493;box-shadow:inset 0 0 18px #280601,0 7px 18px #0007}
+.meter{background:#060503;height:5px}.meter i{display:block;height:100%;background:#e6be75}
+.grid,.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pick{text-align:left}.pick strong,.cover strong{display:block;font:21px Georgia;margin:9px 0}
+.shelf{grid-template-columns:repeat(6,1fr);padding:18px 8px;border-bottom:12px ridge #6b4429;gap:15px;background:linear-gradient(#090605,#221a12)}
+.field .cover{padding:18px 6px 14px 14px;display:flex;flex-direction:column;align-items:center;justify-content:space-around;aspect-ratio: .68;border-radius:4px 8px 6px 3px;box-shadow:-5px 5px 7px #0009,2px 4px #c2aa80,inset 0 0 0 4px #21120255,inset 0 0 0 5px #c59b5666;color:#ffe4a8;background:linear-gradient(90deg,#0007,transparent 6%,#0006 9%,transparent 12%),radial-gradient(#ffffff13,transparent),var(--leather);transition:transform .25s}
+.cover:hover{transform:translateY(-9px) rotate(-2deg)}.field .credit{font:13px system-ui;color:#cebfa7}
+.paper{color:#372311;background:linear-gradient(95deg,#bfa478,#e8d2a6 3%,#f8ebcd 8%,#efdbb5);padding:clamp(17px,3vw,42px);border-radius:5px 14px 14px 4px;box-shadow:0 3px #b4935c,0 6px #ebd3a9,0 10px 24px #0009}
+.paper h2,.paper small{color:#6c411e}.paper button:not(.verse){color:#ffe9c2;background:#483323}.paper .verse{font:19px/1.6 Georgia;text-align:left;border:none;padding:6px 4px;display:block;width:100%;color:#362519;background:transparent}
+.paper .verse:hover,.paper .highlight{background:#daae5c66}.verse sup{color:#8f5124;padding-right:6px}
+#leaves{height:59dvh;overflow:auto;animation:leaf .32s;transform-origin:left}
+@keyframes leaf{from{transform:perspective(900px) rotateY(-14deg);opacity:.4}}
+#binding{max-width:820px;margin:auto}.field button:disabled{opacity:.4}
+.journal{grid-template-columns:30% 1fr;align-items:start}
+#entries{max-height:45dvh;overflow:auto;overflow-wrap:anywhere}
+#heading,#writing{display:block;border:0;border-radius:0;color:#3d2818;background:transparent;width:100%;font:25px Georgia;padding:10px 0}
+#writing{font:18px/32px Georgia;background:repeating-linear-gradient(transparent 0 31px,#6d533733 31px 32px);height:39dvh;resize:vertical;padding:0}
+#writing::placeholder,#heading::placeholder{color:#896c47}
+#terrain{position:relative;aspect-ratio:780/900;overflow:hidden;border:3px ridge #a58a61;max-height:62dvh;margin:auto;background:#132a31}
+#land,#markers{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#markers{pointer-events:none}
+.field .pinMap{pointer-events:auto;position:absolute;padding:0;border:2px solid #ffebbb;border-radius:100%;background:#9b4930;box-shadow:0 4px 5px #0008;min-height:0;width:15px;height:15px;transform:translate(-50%,-50%)}
+.pinMap span{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);white-space:nowrap;background:#22170fdb;color:#fff2d0;padding:2px 6px;border-radius:3px;font:14px Georgia}
+.field .activePin{z-index:2;background:#ffe6a6;box-shadow:0 0 0 7px #fdde884d,0 0 17px #ffe0aa}.activePin span{background:#ffe5a6;color:#342111}
+@media(max-width:800px){.shelf{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr 1fr}.field .cover strong{font-size:17px}.field .cover{min-height:150px}.field #body{padding:13px}.field nav{gap:5px}.field button,.field a,.field select{font-size:14px;padding:8px 10px}.split,.journal{grid-template-columns:1fr;gap:6px}.journal aside{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.journal aside nav{margin:3px 0}#entries{display:flex;max-width:80vw;gap:4px}#entries button{min-width:124px;max-height:56px;overflow:hidden}.journal section,.journal aside{min-width:0}#writing{height:32dvh}#terrain{height:39dvh;max-width:100%;aspect-ratio:1.05}.pinMap span{font-size:12px}.specimen .photo{width:112px}.specimen .enlarged{width:75%}.specimen .seal{font:24px/44px Georgia;width:54px;margin:8px auto}.field p{font-size:16px;margin:8px 0}.field h2{margin:7px 0}.field .test{padding-top:6px}.field small{letter-spacing:.6px}#town{max-width:65%}}
+@media(max-width:600px){#trail{bottom:max(119px,calc(env(safe-area-inset-bottom) + 105px))}body:not(.lab) footer nav:first-child{max-width:100%;justify-content:center}body:not(.lab) footer nav:first-child button{padding:9px 6px;font-size:12px}}
+@media(max-width:360px){#trail{bottom:152px}.shelf{grid-template-columns:1fr 1fr}}
+@media(max-height:520px){#trail{bottom:54px;padding:5px 12px;font-size:13px}.split{grid-template-columns:1fr 1fr}#terrain{height:54dvh}#writing{height:40dvh}}#terrain{box-shadow:inset 0 0 25px #0008}.specimen .photo{border-radius:0}.field .cover small{color:#f4cd88}.field .cover strong{overflow-wrap:anywhere}.field .shelf{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}@media(max-width:600px){.field .shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.field .cover{padding:12px 3px 10px 9px}.field .cover strong{font-size:15px}.field .cover small{font-size:9px}#trail{bottom:max(126px,calc(env(safe-area-inset-bottom) + 110px))}#entries button{font-size:12px}.journal aside{gap:2px}.journal aside button{font-size:12px;padding:6px}.journal #noteFind{padding:6px}.field nav{max-width:none}}.split>section{min-width:0}.field .atlas nav{margin:7px 0}.field #terrain{width:100%;height:auto;max-height:59dvh}.pinMap span{z-index:3}.field #mapQuest{background:#e8c18812;border-left:2px solid #d3af72;padding:8px 12px;margin:8px 0;font:16px/1.4 Georgia}.field #mapQuest button{display:block;margin-top:5px}#terrain canvas{filter:contrast(1.05)}@media(max-width:600px){.field #terrain{height:35dvh;aspect-ratio:auto}.field .atlas nav{margin:5px 0}.field .atlas p{font-size:15px}.atlas section:last-child{padding-bottom:12px}.field .atlas nav button{min-height:36px}.field .cover{width:100%}}

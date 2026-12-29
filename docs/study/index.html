@@ -15,13 +15,13 @@ dialog{color:inherit;background:linear-gradient(135deg,#30251b,#141413 80%);bord
 <noscript>Turn on JavaScript for the interactive desk. <a href="study.pdf">Read the study</a> <a href="https://academy.codex-hive.com/">Hive Academy</a></noscript><div id=view><div id=scene></div></div>
 <header><div id=brand><a href="https://codex-hive.com/" class=homeLink>‹ Codex Hive · The Study</a><h1>Yeshua<span style="color:#dfb67a"> / </span>The Case File</h1></div><nav><button id=flip role=switch aria-checked=false onclick="flipDesk()"><span>History</span><i></i><span>Lab</span></button><button onclick="sound()" id=audioBtn>Sound off</button><button onclick="go('help')" aria-label="Help">?</button><button onclick="full()" aria-label="Fullscreen">⛶</button></nav></header>
 <aside id=dossier class=folded></aside><div id=tip hidden></div>
-<footer><nav><button onclick="openEarth()">Globe</button><button id=turn onclick="switchRoom()">↶ Study</button><button onclick="go('index')">Dossier</button><button onclick="go('notes')">Journal</button><button onclick="go('search')" aria-label="Search">Search</button></nav><nav><button onclick="scene.classList.toggle('hint');this.classList.toggle('on')">Labels</button><button onclick="zoom(.8)" aria-label="Zoom out">−</button><button onclick="reset()">Fit</button><button onclick="zoom(1.25)" aria-label="Zoom in">+</button></nav></footer>
+<footer><nav><button onclick="go('map')">Map</button><button id=turn onclick="switchRoom()">↶ Study</button><button onclick="go('index')">Dossier</button><button onclick="go('notes')">Journal</button><button onclick="go('search')" aria-label="Search">Search</button><button onclick="go('books')">Books</button></nav><nav><button onclick="scene.classList.toggle('hint');this.classList.toggle('on')">Labels</button><button onclick="zoom(.8)" aria-label="Zoom out">−</button><button onclick="reset()">Fit</button><button onclick="zoom(1.25)" aria-label="Zoom in">+</button></nav></footer>
 <dialog id=modal><div class=bar><button id=back onclick="historyStack.pop();show(historyStack.at(-1))">‹ Back</button><small id=caption></small><button onclick="modal.close()" aria-label="Close">✕</button></div><div id=body></div></dialog>
 <link rel="stylesheet" href="globe.css"><script src=places.js></script><script src=data.js></script><script>
 const $=id=>document.getElementById(id),scene=$('scene'),modal=$('modal'),content=$('body'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 let state={pos:{},read:[],pins:[],notes:'',lines:[[0,1],[1,2],[2,3],[1,5],[5,6]],cards:{}}
 try{Object.assign(state,JSON.parse(localStorage.yeshuaDesk||'{}'))}catch{}
-function save(){try{localStorage.yeshuaDesk=JSON.stringify(state)}catch{toast('Session only · export notes before leaving')}}
+function save(){try{localStorage.yeshuaDesk=JSON.stringify(state);return true}catch{toast('Session only · export notes before leaving')}}
 let timer
 function toast(s){$('tip').textContent=s;$('tip').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('tip').hidden=true,3500)}
 const steps=['Sources & timeline','Manuscripts & variants','AD 30 or AD 33?','Resurrection accounts','The identity of Jesus','Weigh the evidence']
@@ -44,8 +44,8 @@ const shapes=[
 [1358,936,483,344,'0 90,9 0,73 7,73 57,98 89,99 95,96 97,73 67,73 98'],
 [1918,1036,149,245,'0 100,7 82,74 3,88 0,98 5,93 14,27 87,15 94'],
 [2113,1017,357,271,'1 71,15 0,100 0,84 95,78 99,5 74,4 91,3 72']]
-const props=[['Case file','index',9,56,29],['Pilate Stone','e4',32,41,8],['Ossuary','e5',41.5,43,8.5],['Papyrus','e6',51,46,8.5],['Nail','e7',39,62,9],['Map','map',60,43,16],['Search','search',50,68,17],['Pen','pen',69,71,5],['Journal','notes',75,69,14],['Scripture Atlas','globe',78,30,9.5]]
-shapes.push([1146,216,126,169,'0 40,2 31,6 25,13 18,23 12,34 8,46 7,60 8,65 0,71 1,69 7,80 14,93 26,98 34,99 46,96 54,90 62,80 69,68 74,53 77,50 81,53 85,66 87,72 90,72 94,67 97,56 99,29 99,19 96,15 93,16 89,25 86,36 84,40 79,40 75,27 72,24 75,20 74,22 70,13 64,6 57,2 50',1536,709,'desk-globe.webp'])
+const props=[['Case file','index',9,56,29],['Pilate Stone','e4',32,41,8],['Ossuary','e5',41.5,43,8.5],['Papyrus','e6',51,46,8.5],['Crucifixion nail','e7',39,62,9],['Map','map',61,40,20],['Search','search',50,68,17],['Pen','pen',69,71,5],['Journal','notes',76,69,15]]
+
 function crop(i){let [x,y,w,h,p,sw=2688,sh=1512,src='desk.jpg']=shapes[i];return 'background-image:url('+src+');background-size:'+100*sw/w+'% '+100*sh/h+'%;background-position:'+100*x/(sw-w)+'% '+100*y/(sh-h)+'%;clip-path:polygon('+p.split(',').map(k=>k.replace(' ','% ')+'%').join(',')+')'}
 
 let room=false,z=1,X,Y,W,H,layer=10,tab=0,ctx,rain
@@ -68,6 +68,7 @@ function target(name,key,x,y,w,h,cls='zone'){
 }
 function action(k){if(k=='light'){scene.classList.toggle('dark');fx();return}if(k=='rain'){sound();return}if(k=='turn'){switchRoom();return}go(k)}
 function render(){
+ $('trail')?.remove()
  if(lab)return drawLab()
  scene.innerHTML='';scene.style.backgroundImage='url('+(room?'room':'plate')+'.png)'
  let targets=room?[['Rain','rain',1,8,17,58],['Globe','globe',18,35,14,46],['Wall map','map',35,5,27,41],['Archive','library',33,53,33,29],['Books','books',67,5,20,73],['Fireplace','light',88,38,12,50],['Return to desk','turn',32,83,35,12]]:[['Lamp','light',14,18,14,35],['Window','turn',1,6,12,35],['Books','books',92,8,8,32],['Evidence board','board',30,0,40,29]]
@@ -76,55 +77,58 @@ function render(){
  if(room)return
  let board=scene.querySelector('[data-name="Evidence board"]')
  board.innerHTML='<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path stroke="#983d32" stroke-width=".6" fill="none" d="M14 25L46 12L79 24L60 33L46 12L32 32"/></svg>'+['AD 30','AD 33','PILATE','JOHN 18','ROME'].map((t,i)=>'<span style="position:absolute;left:'+([4,36,69,50,22][i])+'%;top:'+([46,15,42,67,64][i])+'%;width:20%;background:#ceb592;color:#382516;font:bold 1cqw Georgia;padding:.95cqw 0;box-shadow:0 4px 7px #0009;transform:rotate('+(i%2?5:-6)+'deg)">'+t+'</span>').join('')
- syncBoard();props.forEach(([name,k,x,y,w],i)=>{
- let h=w*W/H*shapes[i][3]/shapes[i][2],low=k==='globe'?Math.max(12,51-h):38,pos=state.pos[i]||[x,y]
+ syncBoard();welcomeCase();props.forEach(([name,k,x,y,w],i)=>{
+ let h=w*W/H*shapes[i][3]/shapes[i][2],low=38,pos=state.pos[i]||[x,y]
  pos=[clamp(pos[0],1,99-w),clamp(pos[1],low,98-h)]
  let b=target(name,k,...pos,w,h,'prop');b.innerHTML='<i style="'+crop(i)+'"></i>'
- if(k==='globe'){b.id='miniEarth';b.append(mini)}
+
  if(!i)b.innerHTML+='<span class=stamp>YESHUA<br>OF NAZARETH</span>'
+ if(i==4)b.innerHTML+='<span class=exTag>EXHIBIT 04</span>'
  if(i==5)b.innerHTML+=[['Capernaum',45,15],['Caesarea',19,29],['Jerusalem',40,58]].map(([t,l,u])=>'<span class=place style="left:'+l+'%;top:'+u+'%">'+t+'</span>').join('')
  drag(b,(dx,dy)=>{if(!moving){b.style.zIndex=++layer;$('dossier').classList.add('folded');$('dossier').querySelector('.fold').textContent='Dossier +'}moving=true;paint();b.classList.add('drag');pos=state.pos[i]=[clamp(pos[0]+100*dx/(W*z),1,99-w),clamp(pos[1]+100*dy/(H*z),low,98-h)];b.style.left=pos[0]+'%';b.style.top=pos[1]+'%'},()=>go(k))
  })
 }
 function syncBoard(){
- if(room||!Object.keys(state.cards).length)return
+ if(lab)return
+ if(room||Object.keys(state.cards).length<12)return
  const b=scene.querySelector('[data-name="Evidence board"]')
  b.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none">'+state.lines.map(([i,j])=>{let [x,y]=state.cards[i],[u,v]=state.cards[j];return '<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="#a64636" stroke-width=".75"/>'}).join('')+'</svg>'+Object.values(state.cards).map(([x,y],i)=>'<span style="position:absolute;left:'+x+'%;top:'+y+'%;transform:translate(-50%,-50%) rotate(-4deg);padding:.68cqw .9cqw;background:#cfb994;color:#412719;font:bold .85cqw Georgia;box-shadow:0 4px 7px #0009">'+['AD 30 / 33','Pilate','Tacitus','Josephus','Ossuary','Nail','P52','Pliny','Paul','Easter','Divinity','Verdict'][i]+'</span>').join('')
 }
-modal.onclose=syncBoard
-function switchRoom(){if(lab)return flipDesk();room=!room;$('turn').textContent=room?'↷ Desk':'↶ Study';scene.classList.remove('dark');reset();render();fx();toast(room?'Explore the study · select a gold point':'Tap to examine · drag to arrange')}
+modal.onclose=()=>{if(!lab){syncBoard();welcomeCase()}}
+function switchRoom(){if(typeof lab==='undefined')return;if(lab)return flipDesk();room=!room;$('turn').textContent=room?'↷ Desk':'↶ Study';scene.classList.remove('dark');reset();render();fx();toast(room?'Explore the study · select a gold point':'Tap to examine · drag to arrange')}
 function sound(){if(!ctx){ctx=new AudioContext();let buf=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),a=buf.getChannelData(0),v=0;for(let i=0;i<a.length;i++){v=.92*v+.08*(Math.random()*2-1);a[i]=v*.13}rain=ctx.createBufferSource();rain.buffer=buf;rain.loop=true;rain.connect(ctx.destination);rain.start();ctx.resume()}else if(ctx.state=='running')ctx.suspend();else ctx.resume();ctx.onstatechange=()=>$('audioBtn').textContent=ctx.state=='running'?'Sound on':'Sound off';ctx.onstatechange()}
 function fx(){if(!ctx||ctx.state!='running')return;let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=220;o.frequency.exponentialRampToValueAtTime(65,ctx.currentTime+.08);g.gain.value=.09;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.12);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.13)}
 async function full(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('Fullscreen unavailable here · use zoom or rotate your device')}}
 const button=(t,k)=>'<button class=row onclick="go(\''+k+'\')">'+t+'</button>',list=keys=>keys.map(k=>button((state.read.includes(k)?'✓  ':'')+label(k),k)).join('')
-const names={index:'Case file',board:'Evidence board',map:'Places of the case',library:'Research archive',search:'Search the study',notes:'Field journal',pen:'Write a note',books:'Reference shelf',world:'World perspectives',help:'Desk controls',pins:'Saved evidence'}
+const names={index:'Case file',board:'Evidence board',map:'Places of the case',library:'Research archive',search:'Search the study',notes:'Field journal',pen:'Write a note',books:'Reference shelf',reader:'Reading room',world:'World perspectives',help:'Desk controls',pins:'Saved evidence'}
 function label(k){return names[k]||(/^e/.test(k)?evidence[+k.slice(1)][0]:/^s/.test(k)?steps[+k.slice(1)-1]:'Study · Page '+k.slice(1))}
 function dossier(){let groups=[['e0','e1','e2','e3'],['e4','e5','e6','e7'],['s3','s4','s5','s6']]
  $('dossier').innerHTML=`<button class="fold" aria-label="Toggle dossier" onclick="this.textContent=this.parentNode.classList.toggle('folded')?'Dossier +':'−'">${$('dossier').classList.contains('folded')?'Dossier +':'−'}</button>`+'<small>Active dossier &nbsp; · &nbsp; '+state.read.filter(k=>k.startsWith('e')).length+'/8</small><div id=tabs>'+['Witnesses','Exhibits','Verdict'].map((t,i)=>'<button class="'+(i==tab?'on':'')+'" onclick="tab='+i+';dossier()">'+t+'</button>').join('')+'</div>'+list(groups[tab])}
 let historyStack=[]
-function go(k){if(lab&&k.startsWith("tool"))return experiment(+k.slice(4));if(k==='globe')return openEarth();if(!modal.open){historyStack=[];modal.showModal()}historyStack.push(k);show(k);fx()}
+function go(k){if(typeof lab==="undefined"){addEventListener("DOMContentLoaded",()=>go(k),{once:true});return}if(lab&&k.startsWith("tool"))return experiment(+k.slice(4));if(k==='globe')return openEarth();if(!modal.open){historyStack=[];modal.showModal()}historyStack.push(k);show(k);fx()}
 function pin(k){state.pins=state.pins.includes(k)?state.pins.filter(x=>x!=k):[...state.pins,k];save();show(k)}
-function show(k){if(lab&&(k==="help"||k==="labList"))return labHelp();
+function show(k){if(studyView(k))return;if(lab&&(k==="help"||k==="labList"))return labHelp();
  $('back').style.visibility=historyStack.length>1?'visible':'hidden';$('caption').textContent=label(k);modal.className='';content.style.padding='';modal.scrollTop=0
  let html='<h2>'+label(k)+'</h2>',n=+k.slice(1)
  if(/^[es]\d/.test(k)){if(!state.read.includes(k))state.read.push(k);save();dossier()}
  if(/^s\d/.test(k)){modal.className='wide';content.style.padding='0';html='<iframe title="Original investigation" src="inquiry.html#step-'+n+'"></iframe>'}
- if(/^e\d/.test(k)){let [t,sub,desc,q,p,s]=evidence[n],i=n-3
- html=(n>=4?'<div class=photo style="width:225px;aspect-ratio:'+shapes[i][2]+'/'+shapes[i][3]+';'+crop(i)+'"></div><small>Illustrative reconstruction</small>':'')+html+'<small>'+sub+'</small><p>'+desc+'</p><p><em>'+q+'</em></p>'+button('Study · page '+p,'p'+p)+button(steps[s-1],'s'+s)+'<nav><button onclick="pin(\''+k+'\')">'+(state.pins.includes(k)?'Remove bookmark':'Bookmark')+'</button><button onclick="go(\'pen\')">Take notes</button></nav>'}
- if(k=='index')html+='<small>Six investigations</small>'+list(steps.map((_,i)=>'s'+(i+1)))+'<br><small>Witnesses & exhibits</small>'+list(evidence.map((_,i)=>'e'+i))+'<br>'+list(['board','map','pins','library','search','notes'])
+
+
  if(k=='pins')html+=list(state.pins)||'<p>Open a witness or exhibit and choose Bookmark.</p>'
- if(k=='books'||k=='world')html+=button('World perspectives · Module 17','p11')+button('Early councils · Module 16','p10')+button('Eight-week curriculum · Module 08','p7')+button('Bibliography · Module 18','p11')+list(['library','s5'])
+
  if(k=='library')html+='<nav><a href="study.pdf" target="_blank">Original PDF ↗</a><button onclick="go(\'p1\')">Cover</button></nav>'+modules.map(([t,p],i)=>button((i+1)+' · '+t,'p'+p)).join('')
  if(/^p\d/.test(k)){modal.className='wide';html='<nav style="margin-bottom:10px">'+(n>1?'<button onclick="page('+(n-1)+')">‹ Previous</button>':'')+(n<12?'<button onclick="page('+(n+1)+')">Next ›</button>':'')+'<button onclick="let im=$(\'sheet\');im.style.width=im.style.width?\'\':\'max(850px,150%)\'">Zoom</button><a href="study.pdf#page='+n+'" target="_blank">PDF ↗</a></nav><div class=scroll><img id=sheet src="page-'+String(n).padStart(2,'0')+'.jpg" alt="Study page '+n+'"></div><details><summary>Read as text</summary><p id=transcript></p></details>'}
  if(k=='search')html+='<input id=query type=search placeholder="Try Pilate, P52, resurrection…" oninput="findText(this.value)"><section id=hits></section>'
- if(k=='pen'||k=='notes')html+='<small id=status>Local to this browser</small><textarea id=note placeholder="What did you find? What remains uncertain?"></textarea><nav><button onclick="download()">Export notes</button><button onclick="go(\'pins\')">Bookmarks · '+state.pins.length+'</button></nav>'
- if(k=='help')html+='<p>Tap a desk object to inspect it. Drag the globe to reposition it, or tap it to explore Scripture Atlas. Drag to move it. Drag empty space to look around when zoomed in. Use Labels to reveal objects.</p><p>Open the board to move cards and link sources. Select Study to turn around. Try the window for rain in the study, or the lamp for lighting.</p><p>On phones, swipe sideways to explore. The dossier lists all sources. Progress records opened items.</p><button onclick="state.pos={};save();reset();render();modal.close()">Restore desk layout</button>'
- if(k=='map')html='<div class=photo style="width:320px;aspect-ratio:559/453;'+crop(5)+'"><span class=place style="top:14%;left:44%;font-size:13px">Capernaum</span><span class=place style="top:29%;left:18%;font-size:13px">Caesarea</span><span class=place style="top:58%;left:39%;font-size:13px">Jerusalem</span></div>'+html+'<small>Illustrative locations · select a place</small>'+button('Capernaum · Galilean ministry','p9')+button('Caesarea · Pilate Stone','e4')+button('Jerusalem · Trial & burial','p5')+button('Compare trial dates','s3')
+
+ if(k=='help')html+='<p>Tap a desk object to inspect it. Drag objects to reposition them. Map opens the regional relief. Books opens six complete volumes. Drag empty space to look around when zoomed in. Use Labels to reveal objects.</p><p>Open the board to move cards and link sources. Select Study to turn around. Try the window for rain in the study, or the lamp for lighting.</p><p>On phones, swipe sideways to explore. The dossier lists all sources. Progress records opened items.</p><button onclick="state.pos={};save();reset();render();modal.close()">Restore desk layout</button>'
+
  if(k=='board'){modal.className='wide';html='<nav><button id=linkMode onclick="toggleLink()">Link cards</button><button onclick="state.cards={};state.lines=[];save();draw()">Clear & arrange</button></nav><p id=instruction>Drag cards to arrange them. Tap a card to inspect it.</p><div id=board></div>'}
+ if(/^[ps]\d+$/.test(k))html='<nav style="padding:6px"><button id="saveResearch">＋ Study note</button><button onclick="go(\'index\')">Case file</button></nav>'+html
  content.innerHTML=html
+ if($('saveResearch'))$('saveResearch').onclick=()=>saveResearch(k)
  if(k=='board'){linking=false;first=-1;draw()}
- if(k=='map')document.querySelectorAll('.photo .place').forEach((el,i)=>{el.style.cursor='pointer';el.onclick=()=>go(['p9','e4','p5'][i])})
- if($('note')){let prev=historyStack.at(-2);$('note').value=state.notes;if(k=='pen'&&prev)$('note').value+='\n['+label(prev)+'] ';$('note').oninput=e=>{state.notes=e.target.value;$('status').textContent='Saved in this browser';save()};if(k=='pen')$('note').focus()}
+
+
  if($('query')){$('query').focus();findText('')}
  if($('transcript'))$('transcript').textContent=pages[n-1]
 }
@@ -145,5 +149,5 @@ function draw(){
  });lines()
 }
 modal.onclick=e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}}
-</script><script src=globe.js></script><script src="lab.js?v=8"></script><script src="astra.js?v=8"></script><script src="biology.js?v=8"></script><script>reset();render();dossier();updateMode();if(!lab)toast(innerWidth<600?'Switch to Lab and tap Astra':'Switch to Lab and tap the Astra instrument')
+</script><link rel="stylesheet" href="case.css?v=9"><script src="case.js?v=9"></script><script src=globe.js></script><script src="lab.js?v=8"></script><script src="astra.js?v=8"></script><script src="biology.js?v=8"></script><script>reset();render();dossier();updateMode();if(!lab&&!room)welcomeCase()
 </script></html>
