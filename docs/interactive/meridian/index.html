@@ -823,7 +823,7 @@ body.mission-ended #touch-controls,body.mission-ended #pip-feed-frame,body.missi
         <div id="bootState" role="status">Enable JavaScript and WebGL 2 to play.</div><div class="title-hint">
           T stop or resume · Hold T for powers · WASD / stick move · L-click fire · R-click / E Prism Bubble · C pop · hold R rewind · F Pip recon
         </div>
-        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 12</div>
+        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 13</div>
       </div>
     </div>
   </div>
@@ -5341,11 +5341,77 @@ const rooftopArt=(()=>{
  for(const r of [2.5,3.0,4.15,4.6])ring(0,-44.5,r,r===4.15?gold:steel,r===4.15?.075:.04);
  for(let k=0;k<8;k++){let a=k*Math.PI/4;box(gold,4.0*Math.sin(a),.06,-44.5+4.0*Math.cos(a),.28,.08,1.05,a);box(dark,2.3*Math.sin(a),.045,-44.5+2.3*Math.cos(a),.24,.072,2.5,a)}
  // Fractal crystal outcrops and warning lights.
+ // Visual pass 02 — sampled geometric displacement. Render-only; physics stays flat.
+ const reliefMat=b8.clone();reliefMat.vertexColors=true;
+ const reliefSmooth=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+ const reliefHash=(a,b)=>{let h=Math.sin(a*127.1+b*311.7)*43758.5453;return h-Math.floor(h)};
+ const lutSize=128,reliefSpan=2.1;
+ const crackLUT=new Float32Array(lutSize*lutSize*2);
+ const crackSegments=[];
+ for(let k=0;k<7;k++){
+  const a=k*Math.PI*2/7+reliefHash(k,8)*.48,length=.97+reliefHash(k,17)*.91;
+  let px=0,pz=0;
+  for(let i=1;i<=4;i++){
+   const d=length*i/4,ang=a+(reliefHash(k,i)-.5)*.47,nx=Math.cos(ang)*d,nz=Math.sin(ang)*d;
+   crackSegments.push([px,pz,nx,nz]);
+   if(i===2||i===3){const branch=ang+(i%2?-.86:.92),l=.35+reliefHash(k,i+20)*.31;crackSegments.push([nx,nz,nx+Math.cos(branch)*l,nz+Math.sin(branch)*l])}
+   px=nx;pz=nz;
+  }
+ }
+ function crackDistance(x,z){
+  let d=100;
+  for(const [ax,az,bx,bz] of crackSegments){const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));d=Math.min(d,Math.hypot(x-ax-dx*t,z-az-dz*t))}
+  return d
+ }
+ for(let j=0;j<lutSize;j++)for(let i=0;i<lutSize;i++){
+  const x=(i/(lutSize-1)*2-1)*reliefSpan,z=(j/(lutSize-1)*2-1)*reliefSpan,r=Math.hypot(x,z),d=crackDistance(x,z),taper=1-reliefSmooth(1.45,2.06,r);
+  const shoulder=Math.exp(-Math.pow((d-.085)/.055,2)),fissure=Math.exp(-Math.pow(d/.036,2));
+  const grain=(Math.sin(x*21.1+z*19.7)*Math.cos(z*23.9-x*13.1)*.5+.5)*.012;
+  const height=taper*(.023+shoulder*.087-fissure*.021+grain),shade=1-taper*(.58*Math.exp(-Math.pow(d/.066,2))+.10*shoulder);
+  const at=(j*lutSize+i)*2;crackLUT[at]=height;crackLUT[at+1]=shade;
+ }
+ function sampleRelief(x,z,c){
+  const u=Math.max(0,Math.min(lutSize-1,(x/reliefSpan*.5+.5)*(lutSize-1))),v=Math.max(0,Math.min(lutSize-1,(z/reliefSpan*.5+.5)*(lutSize-1))),i=Math.floor(u),j=Math.floor(v),un=Math.min(i+1,lutSize-1),vn=Math.min(j+1,lutSize-1),fx=u-i,fz=v-j;
+  const a=crackLUT[(j*lutSize+i)*2+c],b=crackLUT[(j*lutSize+un)*2+c],d=crackLUT[(vn*lutSize+i)*2+c],e=crackLUT[(vn*lutSize+un)*2+c];return (a+(b-a)*fx)*(1-fz)+(d+(e-d)*fx)*fz
+ }
+ function fracturedSurface(x,z){
+  const r=roofZone(x,z);if(!r)return;
+  const x0=Math.max(x-reliefSpan,r.x0+.02),x1=Math.min(x+reliefSpan,r.x1-.02),z0=Math.max(z-reliefSpan,r.z0+.02),z1=Math.min(z+reliefSpan,r.z1-.02);
+  const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;
+  const g=new ot(w,d,Math.ceil(w*12),Math.ceil(d*12));g.rotateX(-Math.PI/2);
+  const pos=g.attributes.position,uv=g.attributes.uv,colors=new Float32Array(pos.count*3);
+  const ang=reliefHash(x,z)*Math.PI*2,co=Math.cos(ang),si=Math.sin(ang);
+  for(let i=0;i<pos.count;i++){
+   const wx=cx+pos.getX(i),wz=cz+pos.getZ(i),dx=wx-x,dz=wz-z,sx=dx*co-dz*si,sz=dx*si+dz*co;
+   const edge=reliefSmooth(0,.16,Math.min(wx-x0,x1-wx,wz-z0,z1-wz));
+   const h=sampleRelief(sx,sz,0)*edge,shade=1+(sampleRelief(sx,sz,1)-1)*edge;
+   pos.setY(i,.006+Math.max(0,h));uv.setXY(i,(wx-r.x0)/(r.x1-r.x0),1-(wz-r.z0)/(r.z1-r.z0));colors.set([shade,shade,shade],i*3)
+  }
+  g.setAttribute('color',new ue(colors,3));g.computeVertexNormals();g.computeBoundingSphere();
+  const o=shape(g,reliefMat,cx,0,cz);o.name='Meridian concrete relief';o.raycast=()=>{};
+ }
+ const crystalMaterials=new Map();
+ function crystalSurface(m){if(!crystalMaterials.has(m)){const a=m.clone();a.flatShading=true;crystalMaterials.set(m,a)}return crystalMaterials.get(m)}
+ const crystalLUT=new Float32Array(48*48);
+ for(let j=0;j<48;j++)for(let i=0;i<48;i++){
+  const u=i/47,v=j/47,groove=Math.pow(Math.max(0,Math.cos(u*Math.PI*2*10+v*4.1)),8),chip=Math.exp(-Math.pow((v-.36-.12*Math.sin(u*6.283))/.033,2));
+  crystalLUT[j*48+i]=.045*Math.sin(u*6.283*15+v*5)-groove*.10-chip*.065;
+ }
+ function crystalRelief(r,h){
+  const g=new ee(.012,r,h,20,12,false),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),z=p.getZ(i),y=p.getY(i),rr=Math.hypot(x,z);if(rr<.00001)continue;
+   const angle=(Math.atan2(x,z)+Math.PI*2)%(Math.PI*2),u=angle/(Math.PI*2),v=Math.max(0,Math.min(1,y/h+.5)),sector=angle%(Math.PI*2/5),fac=Math.cos(Math.PI/5)/Math.cos(sector-Math.PI/5);
+   const taper=Math.sin(v*Math.PI),offset=crystalLUT[Math.round(v*47)*48+Math.round(u*47)]*taper;
+   const radius=rr*fac*(1+offset);p.setXYZ(i,x/rr*radius,y,z/rr*radius)
+  }
+  g.computeVertexNormals();g.computeBoundingSphere();g.name='Meridian crystal displacement';return g;
+ }
  function crystal(x,z,m){
-  for(let k=0;k<5;k++){let h=.4+rand()*.95,r=.12+rand()*.14,o=shape(new ee(.012,r,h,5),m,x+(rand()-.5)*.64,h*.5,z+(rand()-.5)*.64,(rand()-.5)*.44,rand()*6,(rand()-.5)*.4)}
+  for(let k=0;k<5;k++){let h=.4+rand()*.95,r=.12+rand()*.14,o=shape(crystalRelief(r,h),crystalSurface(m),x+(rand()-.5)*.64,h*.5,z+(rand()-.5)*.64,(rand()-.5)*.44,rand()*6,(rand()-.5)*.4)}
   box(dark,x,.045,z,.66,.09,.66)
  }
- for(const [i,a] of [[-12,21],[12,21],[-12,4],[12,4],[-18,-21],[-4.5,-20],[4.5,-8],[18,-21],[-12,-50],[12,-50]])crystal(i,a,rand()>.4?crystalBlue:crystalGold);
+ for(const [i,a] of [[-12,21],[12,21],[-12,4],[12,4],[-18,-21],[-4.5,-20],[4.5,-8],[18,-21],[-12,-50],[12,-50]]){crystal(i,a,rand()>.4?crystalBlue:crystalGold);fracturedSurface(i,a)}
  for(const b of [...roofPlan.bridges,roofPlan.fracture]){
   const x=(b.x0+b.x1)/2;
   if(b.x1-b.x0>b.z1-b.z0)continue;
