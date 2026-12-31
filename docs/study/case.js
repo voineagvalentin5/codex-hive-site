@@ -1,4 +1,5 @@
 // The Study • local case progress, reading and journal
+if(window.StudyStore)StudyStore.migrate(state)
 const field=state.field??={solved:[],entries:[],marks:[],position:{},volume:3,site:0}
 const volumes=['Matthew','Mark','Luke','John','Acts','1 Corinthians'],ids=['Matt','Mark','Luke','John','Acts','1Cor']
 const questions=[
@@ -12,13 +13,18 @@ const questions=[
  ['Whose remains were found?','Yehohanan’s','Jesus’s',0,'This find illustrates a Roman practice. Compare it with John 19 while keeping the two individuals distinct.',5,3,19]
 ]
 const sequence=[4,0,1,6,5,7,2,3]
+const exhibitPhoto={
+ 4:{src:'exhibits/pilate-stone.jpg',credit:'Photograph: BRBurton · CC0 · <a href="https://commons.wikimedia.org/wiki/File:Pontius_Pilate_Inscription.JPG" target="_blank" rel="noopener">Wikimedia Commons</a>'},
+ 5:{src:'exhibits/caiaphas-ossuary.jpg',credit:'Photograph: BRBurton · CC0 · <a href="https://commons.wikimedia.org/wiki/File:Kayafa%27s_Ossuary_3.JPG" target="_blank" rel="noopener">Wikimedia Commons</a>'},
+ 6:{src:'exhibits/p52-recto.jpg',credit:'Photograph: RylandsImaging, John Rylands Library · CC BY-SA 4.0 · <a href="https://commons.wikimedia.org/wiki/File:JRL19060215_(cropped).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>'}
+}
 const clean=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function welcomeCase(){
  $('trail')?.remove()
  if(lab||room)return
  const next=sequence.find(i=>!field.solved.includes(i))
  const b=document.createElement('button');b.id='trail'
- b.textContent=next===undefined?'Review your findings  ›':(field.solved.length?'Continue':'Start')+' the case  ·  '+field.solved.length+'/8  ›'
+ b.textContent=next===undefined?'Review Case File 01  ›':(field.solved.length?'Continue':'Start')+' Case File 01  ·  '+field.solved.length+'/8  ›'
  b.onclick=()=>go(next===undefined?'index':'e'+next)
  document.body.append(b)
 }
@@ -37,21 +43,32 @@ function studyView(k){
 }
 function caseIndex(){
  const done=field.solved.length
- content.innerHTML=`<small>Yeshua  /  Investigation 01</small><h2>What can the evidence establish?</h2>
+ const C=window.STUDY?STUDY.cases.yeshua:{title:'Case File 01 · Yeshua',intro:'',partA:'Part A · The eight sources',partB:'Part B · The six investigations',archive:'Research archive'}
+ const A=window.STUDY?STUDY.cases.abraham:{title:"Case File 02 · Abraham's Journey",intro:''}
+ content.innerHTML=`<small>${C.title}</small><h2>${C.question||'What can the evidence establish?'}</h2>
+ <p>${C.intro}</p>
  <div class="meter"><i style="width:${done*12.5}%"></i></div>
- <p>${done} of 8 sources evaluated · Compare each source with a second witness or object.</p>
- <div class="grid">${sequence.map((i,j)=>`<button class="pick" onclick="go('e${i}')"><small>${field.solved.includes(i)?'✓ Reviewed':String(j+1).padStart(2,'0')} · ${i<4?'Witness':'Exhibit'}</small><strong>${evidence[i][0]}</strong></button>`).join('')}</div>
+ <p>${done} of 8 sources reviewed · Compare each source with a second witness or object.</p>
+ <h3>${C.partA}</h3>
+ <div class="grid">${sequence.map((i,j)=>`<button class="pick" onclick="go('e${i}')"><small>${field.solved.includes(i)?'✓ Reviewed':String(j+1).padStart(2,'0')+' / 08'} · ${i<4?'Witness':'Exhibit'}</small><strong>${evidence[i][0]}</strong></button>`).join('')}</div>
+ <h3>${C.partB}</h3>
+ <div class="grid steps">${(window.STUDY?STUDY.steps:steps.map((name,i)=>({n:i+1,name}))).map((s,i)=>`<button class="pick" onclick="go('s${i+1}')"><small>${window.STUDY?STUDY.stepLabel(i):s}</small><strong>${window.STUDY?s.name:steps[i]}</strong>${window.STUDY&&s.subtitle?`<span>${s.subtitle}</span>`:''}</button>`).join('')}</div>
  <nav><button class="gold" id="verdict">Write your finding</button><button onclick="go('board')">Connect clues</button><button onclick="go('map')">Map</button><button onclick="go('books')">Books</button><button onclick="go('notes')">Journal</button></nav>
- <a style="display:block;padding:14px 18px;margin:12px 0;background:#142232;color:#ffe1a6;border:1px solid #967447;border-radius:9px;text-decoration:none" href="./abraham/">✦ &nbsp; Abraham’s Journey · Genesis 11–22 &nbsp; ›</a><details><summary>Six investigations & research archive</summary>${list(steps.map((_,i)=>'s'+(i+1)))}${list(['library','pins','search','world'])}</details>`
- $('verdict').onclick=()=>newEntry('My finding','Sources evaluated · '+field.solved.map(i=>evidence[i][0]).join(' / ')+'\n\nMy conclusion\n\nStrongest support\n\nWhat remains uncertain\n')
+ <a class="caseLink" href="./abraham/">✦ &nbsp; ${A.title} · Genesis 11–22 &nbsp; ›</a>
+ <p class="muted">${A.intro||''}</p>
+ <h3>${C.archive}</h3>
+ ${list(['library','pins','search','world'])}`
+ $('verdict').onclick=()=>newEntry('My finding','Sources reviewed · '+field.solved.map(i=>evidence[i][0]).join(' / ')+'\n\nMy conclusion\n\nStrongest support\n\nWhat remains uncertain\n')
 }
 function inspectSource(i){
  const [title,sub,desc,prompt,pageNum,step]=evidence[i],k='e'+i,j=i-3
  const [ask,a,b,answer,why,other,book,ch]=questions[i]
  if(!state.read.includes(k))state.read.push(k)
  save();dossier()
- content.innerHTML=`<div class="split"><section class="specimen"><small>${i<4?'Witness record':'Illustrative reconstruction'} · ${sequence.indexOf(i)+1} / 8</small>
- ${i>=4?`<button id="object" aria-label="Magnify exhibit" class="photo" style="aspect-ratio:${shapes[j][2]}/${shapes[j][3]};${crop(j)}"></button>`:`<div class="seal">${['T','J','P','XV'][i]}</div>`}
+ const photo=exhibitPhoto[i]
+ const kind=i<4?'Witness record':photo?'Photograph':'Illustrative reconstruction'
+ content.innerHTML=`<div class="split"><section class="specimen"><small>${kind} · ${String(sequence.indexOf(i)+1).padStart(2,'0')} / 08</small>
+ ${photo?`<button id="object" aria-label="Magnify exhibit" class="photo real"><img src="${photo.src}" alt="${title}"></button><p class="credit">${photo.credit}</p>`:i>=4?`<button id="object" aria-label="Magnify exhibit" class="photo" style="aspect-ratio:${shapes[j][2]}/${shapes[j][3]};${crop(j)}"></button><p class="credit">AI illustration · lettering is not the real inscription</p>`:`<div class="seal">${['T','J','P','XV'][i]}</div>`}
  <h2>${title}</h2><small>${sub}</small><p>${desc}</p></section>
  <section class="test"><small>Weigh the evidence</small><h2>${ask}</h2><div id="choices"><button class="row">${a}</button><button class="row">${b}</button></div>
  <div id="feedback" aria-live="polite"></div><nav><button id="compare">Compare</button><button id="bookmark"></button><button id="record">Journal</button></nav>
@@ -68,6 +85,7 @@ function inspectSource(i){
  if(ok&&!field.solved.includes(i)){field.solved.push(i);save();welcomeCase()}
  const next=sequence.find(x=>!field.solved.includes(x))
  $('feedback').innerHTML=ok?`<p>✓ ${why}</p><button class="gold" onclick="go('${next===undefined?'index':'e'+next}')">${next===undefined?'Review findings':'Next clue'} · ${field.solved.length}/8  ›</button>`:`<p>Look again. ${prompt}</p>`
+ welcomeCase();dossier()
  }
  Array.from($('choices').children).forEach((el,n)=>el.onclick=()=>respond(n))
  if(field.solved.includes(i))respond(answer)
@@ -79,7 +97,7 @@ function saveResearch(k){
 }
 const texts={},bookColors=['#78372d','#244641','#363f57','#59354b','#785127','#29475a']
 function shelf(){
- content.innerHTML='<small>Reading room · King James Version</small><h2>Gospels & early witnesses</h2><a style="display:block;padding:14px 18px;margin:12px 0;background:#142232;color:#ffe1a6;border:1px solid #967447;border-radius:9px;text-decoration:none" href="./abraham/">✦ &nbsp; Abraham’s Journey · Genesis 11–22 &nbsp; ›</a><div class="shelf">'+volumes.map((t,i)=>`<button class="cover" style="--leather:${bookColors[i]}" onclick="openVolume(${i})"><small>K J V</small><strong>${t}</strong><span>✦</span><small>${field.position[i]?'Resume · '+field.position[i]:'Open book'}</small></button>`).join('')+'</div><nav><button onclick="go(\'library\')">Research archive</button><button onclick="go(\'world\')">Perspectives</button><button onclick="go(\'notes\')">Journal</button></nav><details><summary>Saved chapters · '+field.marks.length+'</summary>'+field.marks.map(m=>{const [i,c]=m.split('-');return `<button class="row" onclick="openVolume(${i},${c})">${volumes[i]} ${c}</button>`}).join('')+'</details><p class="credit">Complete books from Hive Scribe · KJV, eBible.org eng-kjv. Brackets mark supplied words.</p>'
+ content.innerHTML='<small>Reading room · King James Version</small><h2>Gospels & early witnesses</h2><a class="caseLink" href="./abraham/">✦ &nbsp; Case File 02 · Abraham\'s Journey · Genesis 11–22 &nbsp; ›</a><div class="shelf">'+volumes.map((t,i)=>`<button class="cover" style="--leather:${bookColors[i]}" onclick="openVolume(${i})"><small>K J V</small><strong>${t}</strong><span>✦</span><small>${field.position[i]?'Resume · '+field.position[i]:'Open book'}</small></button>`).join('')+'</div><nav><button onclick="go(\'library\')">Research archive</button><button onclick="go(\'world\')">Perspectives</button><button onclick="go(\'notes\')">Journal</button></nav><details><summary>Saved chapters · '+field.marks.length+'</summary>'+field.marks.map(m=>{const [i,c]=m.split('-');return `<button class="row" onclick="openVolume(${i},${c})">${volumes[i]} ${c}</button>`}).join('')+'</details><p class="credit">Complete books from Hive Scribe · KJV, eBible.org eng-kjv. Brackets mark supplied words.</p>'
 }
 function openVolume(i,ch,v){
  field.volume=i;field.position[i]=ch||field.position[i]||1;field.verse=v||0;save()
@@ -104,7 +122,8 @@ async function readVolume(){
  $('quote').onclick=()=>newEntry(ref+' · KJV',[...chosen].sort((a,b)=>a-b).map(n=>ref+':'+n+'  '+chapter[n]).join('\n')+'\n\n','book:'+i+':'+c)
  }catch{host.innerHTML='<p>Book unavailable. Check your connection.</p><button onclick="readVolume()">Retry</button>'}
 }
-if(state.notes&&!field.migrated){field.entries.unshift({title:'Original field notes',body:state.notes,date:'Imported'});field.migrated=true;save()}
+if(window.StudyStore)StudyStore.migrate(state)
+else if(state.notes&&!field.migrated){field.entries.unshift({title:'Original field notes',body:state.notes,date:'Imported'});field.migrated=true;save()}
 function newEntry(title='',body='',source=''){
  field.entries.unshift({title,body,source,date:new Date().toLocaleDateString()});field.entry=0;save()
  if(['notes','pen'].includes(historyStack.at(-1)))journal('notes');else go('notes')
@@ -121,10 +140,10 @@ function journal(k){
  const refresh=()=>{$('entries').innerHTML=entries.map((e,i)=>(e.title+' '+e.body).toLowerCase().includes($('noteFind').value.toLowerCase())?`<button class="row ${entry===e?'on':''}" onclick="field.entry=${i};save();journal('notes')">${clean((e.title||e.body||'Untitled').slice(0,44))}</button>`:'').join('')||'No results'}
  refresh();$('noteFind').oninput=refresh;$('fresh').onclick=()=>newEntry()
  $('heading').value=entry.title;$('writing').value=entry.body
- function update(){entry.title=$('heading').value;entry.body=$('writing').value;refresh();$('saved').textContent=save()?'Saved locally · '+entry.body.trim().split(/\s+/).filter(Boolean).length+' words':'Storage full · Export now'}
+ function update(){entry.title=$('heading').value;entry.body=$('writing').value;if(entry.source&&entry.source.indexOf('abraham:')===0&&window.StudyStore){const stop=entry.source.slice(8);const label=(STUDY.abrahamStops.find(s=>s[0]===stop)||[stop,stop])[1];StudyStore.saveAbrahamNote(stop,label,entry.body)}refresh();$('saved').textContent=save()?'Saved locally · '+entry.body.trim().split(/\s+/).filter(Boolean).length+' words':'Storage full · Export now'}
  $('heading').oninput=$('writing').oninput=update
  $('attach').onclick=()=>{const box=$('attachments');box.hidden=!box.hidden;box.replaceChildren();evidence.forEach(([title,sub,desc],i)=>{const b=document.createElement('button');b.className='row';b.textContent=title;b.onclick=()=>{$('writing').value+='\n\n['+title+' · '+sub+']\n'+desc+'\n';box.hidden=true;update()};box.append(b)})}
- if(src)$('origin').onclick=()=>{if(src.startsWith('book:')){const [,i,c]=src.split(':');openVolume(+i,+c)}else if(src.startsWith('map:')){field.site=+src.split(':')[1];go('map')}else go(src)}
+ if(src)$('origin').onclick=()=>{if(src.startsWith('book:')){const [,i,c]=src.split(':');openVolume(+i,+c)}else if(src.startsWith('map:')){field.site=+src.split(':')[1];go('map')}else if(src.startsWith('abraham:'))location.href='abraham/#'+src.slice(8);else go(src)}
  $('backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({study:1,entries},null,2)],{type:'application/json'}));a.download='Study-Notes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
  $('restore').onclick=()=>$('archiveFile').click()
  $('archiveFile').onchange=async e=>{
@@ -137,7 +156,7 @@ function journal(k){
  for(const n of data.entries){
  if(typeof n.title!=='string'||typeof n.body!=='string')throw Error()
  const key=JSON.stringify([n.title,n.body]);if(seen.has(key))continue;seen.add(key)
- const src=typeof n.source==='string'&&/^(e[0-7]|s[1-6]|p([1-9]|1[012])|map:([0-9]|1[01])|book:[0-5]:[1-9][0-9]?)$/.test(n.source)?n.source:''
+ const src=typeof n.source==='string'&&/^(e[0-7]|s[1-6]|p([1-9]|1[012])|map:([0-9]|1[01])|book:[0-5]:[1-9][0-9]?|abraham:(ur|call|egypt|stars|hagar|names|isaac|moriah))$/.test(n.source)?n.source:''
  fresh.push({title:n.title,body:n.body,date:'Imported',source:src})
  }
  if(!fresh.length){$('saved').textContent='No new entries';return}
