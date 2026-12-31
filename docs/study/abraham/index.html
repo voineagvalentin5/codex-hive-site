@@ -1,7 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Abraham’s Journey · The Study</title>
-<meta name="description" content="Follow Abraham from Ur to Moriah through eight scenes in Genesis. Explore the passages and keep your reflections.">
+<title>Case File 02 · Abraham's Journey · The Study</title>
+<meta name="description" content="Walk with Abraham from Ur to Moriah, through a promise that took a lifetime to keep.">
+<link rel="icon" href="/assets/logo-header.png">
+<script src="../study-config.js"></script>
+<script src="../study-store.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#fff3d9;background:#080f19;font:16px/1.5 system-ui;--gold:#ffd38c;--line:#deb67855}
 a,button{color:inherit;touch-action:manipulation}a{text-underline-offset:5px}button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:30px;padding:9px 17px;font:inherit;min-height:44px}button:hover,button:focus-visible{border-color:var(--gold);color:var(--gold)}:focus-visible{outline:2px solid white;outline-offset:3px}
@@ -76,9 +79,15 @@ header h1{font:clamp(21px,2.3vw,39px) Georgia;color:#ffe3ae}
 .tile.complete b:after{content:'✓';position:absolute;left:30px;color:#ffd68b}
 .guiding #legend{visibility:hidden}
 @media(max-width:790px){#quest:not([hidden]){padding:8px 3vw;gap:8px}#quest button,#discover{font-size:12px;padding:5px 9px}#clue{font-size:16px}#feedback{font-size:13px}#score{font-size:10px}}
-@media(max-width:510px){#count{display:none}header h1{font-size:20px}}
+@media(max-width:510px){header h1{font-size:18px}#count{display:inline;font-size:12px;letter-spacing:.08em}}
+#onward{display:none;margin:18px 0 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:#101a28;position:static}
+#onward.show{display:block}
+#onward p{margin:0 0 12px}
+#onward a{display:inline-block;margin:6px 10px 0 0;color:var(--gold)}
+#intro{max-width:1220px;margin:0 auto;padding:10px 4vw 0;color:#dbe1e9}
 @media(max-height:500px) and (orientation:landscape){#quest:not([hidden]){padding:4px 3vw}#clue{font-size:16px}header h1{margin:0}#quest:not([hidden])+#stage{height:58svh}}
-</style></head><body><header><a href="../#history">‹ The Study</a><h1>Abraham’s Journey</h1><button id="discover">✧ Discover</button><button id="motion">Pause motion</button><small id="count"></small></header>
+</style></head><body><header><a href="../#history">‹ The Study</a><h1>Case File 02 · Abraham's Journey</h1><button id="discover">✧ Discover</button><button id="motion">Pause motion</button><small id="count"></small></header>
+<p id="intro">Walk with Abraham from Ur to Moriah, through a promise that took a lifetime to keep.</p>
 <main>
 <section hidden id="quest" aria-label="Discovery trail">
 <div aria-live="polite"><small id="score"></small><div id="clue" tabindex="-1"></div><div id="feedback"></div></div>
@@ -92,7 +101,8 @@ header h1{font:clamp(21px,2.3vw,39px) Georgia;color:#ffe3ae}
 <button class="arrow" id="previous" aria-label="Previous scene">‹</button><button class="arrow" id="next" aria-label="Next scene">›</button>
 </section><div id="points" role="group" aria-label="Explore the painting"></div>
 <nav id="rail" aria-label="Chapters of the journey"></nav>
-<div id="panel"><article aria-live="polite"><small id="step"></small><h2 id="title"></h2><p id="story"></p><div class="actions"><a id="read" target="_blank" rel="noopener"></a><button id="share">Copy stop link</button></div></article>
+<div id="panel"><article aria-live="polite"><small id="step"></small><h2 id="title"></h2><p id="story"></p><div class="actions"><a id="read" target="_blank" rel="noopener"></a><button id="share">Copy stop link</button></div>
+<div id="onward"><p id="closing"></p><a href="../#history">‹ Back to The Study</a><a id="toYeshua" href="../#index">Looking for the lamb? Open Case File 01 · Yeshua.</a><a id="atlas" target="_blank" rel="noopener">See it on the Bible globe ↗</a></div></article>
 <aside><small>Consider</small><p id="question"></p><details id="journal"><summary>My notes</summary><textarea id="note" aria-label="Notes for this stop" placeholder="What stands out to you?"></textarea><div id="saved" role="status"></div></details></aside></div></main>
 <footer><span>Codex Hive · The Study</span><span>Illustrated sequence · Swipe scenes or use ← →</span></footer>
 <script>
@@ -185,6 +195,7 @@ const trail=[
  [[2,'Find the child whose name recalls laughter.','Look for the smallest face in the painting.'],[1,'Who says that everyone who hears the news will laugh with her?','Find the smiling mother.']],
  [[3,'Who asks his father where the lamb is?','Find the younger person in the embrace.'],[0,'What does Abraham see caught by its horns?','Look among the branches on the left.']]
 ]
+if(window.StudyStore)StudyStore.migrate()
 const progressKey='study-abraham-discover-v1'
 let guiding=false,found=new Set(),task=-1,sessionOnly=false
 try{
@@ -211,7 +222,10 @@ function guide(reset=false){
  }
  const solved=task<0||found.has(task),done=found.size===16
  $('score').textContent=found.size+' / 16 found'+(sessionOnly?' · This visit only':'')
- $('clue').textContent=done?'✓ '+trail[index].map(([n])=>details[index][n][2]).join(' and ')+' · Which promise connects the stars to the child in Sarah’s arms?':task<0?'Found here · '+trail[index].map(([n])=>details[index][n][2]).join(' and '):solved?'✓ '+details[index][trail[index][task%2][0]][2]+' · '+trail[index][task%2][1]:trail[index][task%2][1]
+ const names=trail[index].map(([n])=>(details[index][n]&&details[index][n][2])||'').filter(Boolean).join(' and ')
+ const foundName=task>=0&&details[index][trail[index][task%2][0]]?details[index][trail[index][task%2][0]][2]:''
+ const join=(window.STUDY&&STUDY.join)||((...a)=>a.filter(Boolean).join(' · '))
+ $('clue').textContent=done?join(names?'✓ '+names:'✓','Which promise connects the stars to the child in Sarah’s arms?'):task<0?join('Found here',names):solved?join(foundName?'✓ '+foundName:'✓',trail[index][task%2][1]):trail[index][task%2][1]
  $('feedback').textContent=''
  $('help').hidden=solved
  $('advance').hidden=!solved
@@ -358,17 +372,28 @@ function show(i,first=false){
  $('title').textContent=title;$('story').textContent=story;$('question').textContent=q
  $('read').href='https://scribe.codex-hive.com/#Gen.'+ref.split('–')[0].replace(':','.')
  $('read').textContent='Read Genesis '+ref+' in Scribe ↗'
- $('previous').disabled=!index;$('next').setAttribute('aria-label',index===7?'Start again':'Next scene')
+ $('previous').disabled=!index;$('next').setAttribute('aria-label',index===7?'Stay on Moriah':'Next scene')
  $('share').textContent='Copy stop link'
  $('note').value=''
- try{$('note').value=localStorage.getItem('study-abraham-'+key)||'';$('saved').textContent='Saved only in this browser'}catch{$('saved').textContent='Local saving unavailable'}
- if(!first)history.replaceState(null,'','#'+key)
+ try{
+  const note=window.StudyStore?StudyStore.abrahamNote(key):(localStorage.getItem('study-abraham-'+key)||'')
+  $('note').value=note;$('saved').textContent=note?'Saved on this device':'Saved only in this browser'
+ }catch{$('saved').textContent='Local saving unavailable'}
+ const onward=$('onward')
+ if(index===7){
+  onward.classList.add('show')
+  $('closing').textContent=(window.STUDY&&STUDY.cases.abraham.closing)||"Isaac's question on the way up is answered on the mountain. Abraham names the place The Lord Will Provide."
+  $('toYeshua').textContent=(window.STUDY&&STUDY.cases.abraham.onward)||'Looking for the lamb? Open Case File 01 · Yeshua.'
+  $('atlas').href=(window.STUDY&&STUDY.atlasAbraham)||'https://atlas.codex-hive.com/#journey-abraham'
+ }else onward.classList.remove('show')
+ if(!first)history.pushState({stop:key},'','#'+key)
  center(!first)
 }
-function start(){show(stops.findIndex(s=>s[0]===location.hash.slice(1)),true)}
-$('note').oninput=e=>{try{localStorage.setItem('study-abraham-'+stops[index][0],e.target.value);$('saved').textContent='Saved on this device'}catch{$('saved').textContent='Could not save. Copy your note before leaving.'}}
+function start(){const i=stops.findIndex(s=>s[0]===location.hash.slice(1));show(i<0?0:i,true)}
+addEventListener('popstate',()=>{if(!$('tip').hidden){dismiss(true);return}start()})
+$('note').oninput=e=>{try{const key=stops[index][0],label=stops[index][1];if(window.StudyStore)StudyStore.saveAbrahamNote(key,label,e.target.value);else localStorage.setItem('study-abraham-'+key,e.target.value);$('saved').textContent='Saved on this device'}catch{$('saved').textContent='Could not save. Copy your note before leaving.'}}
 $('share').onclick=async()=>{const url=location.href.split('#')[0]+'#'+stops[index][0];try{await navigator.clipboard.writeText(url);$('share').textContent='Link copied'}catch{prompt('Copy this link',url)}}
-$('previous').onclick=()=>show(index-1);$('next').onclick=()=>show((index+1)%8)
+$('previous').onclick=()=>show(index-1);$('next').onclick=()=>{if(index===7){$('onward').scrollIntoView({behavior:'smooth',block:'nearest'});return}show(index+1)}
 addEventListener('keydown',e=>{if(e.target===$('note')||e.altKey||e.metaKey||e.ctrlKey)return
  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(index+(e.key==='ArrowLeft'?-1:1));if(e.target.classList.contains('tile'))pins[index].focus({preventScroll:true})}})
 addEventListener('hashchange',start)

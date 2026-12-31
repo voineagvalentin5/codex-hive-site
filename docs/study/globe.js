@@ -107,6 +107,7 @@ function describe(){
  add('h2',s?.[1]||p.name);add('small',s?.[2]||p.verses.join(' · '))
  function link(t,hash){let a=add('a',t+' ↗');a.href='https://atlas.codex-hive.com/#'+hash;a.target='_blank';a.rel='noopener';a.onclick=()=>save()}
  if(j)link('Open journey in Atlas','journey-'+j.id+'&step='+(G.step+1))
+ if(j&&j.id==='abraham'){let a=add('a',"Case File 02 · Abraham's Journey ↗");a.href='abraham/';a.onclick=()=>save()}
  if(p.id)link('Explore '+p.name+' in Atlas','place-'+p.id)
  add('p',p.description);if(p.site)add('p',p.site)
  add('small','Drag to spin · Pinch to zoom')
