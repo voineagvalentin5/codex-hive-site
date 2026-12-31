@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Abraham’s Journey · The Study</title>
+<meta name="description" content="Follow Abraham from Ur to Moriah through eight scenes in Genesis. Explore the passages and keep your reflections.">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff3d9;background:#080f19;font:16px/1.5 system-ui;--gold:#ffd38c;--line:#deb67855}
+a,button{color:inherit;touch-action:manipulation}a{text-underline-offset:5px}button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:30px;padding:9px 17px;font:inherit;min-height:44px}button:hover,button:focus-visible{border-color:var(--gold);color:var(--gold)}:focus-visible{outline:2px solid white;outline-offset:3px}
+header,footer,nav,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between;padding:12px 4vw}
+header{border-bottom:1px solid var(--line);background:#080e18}small,header a,.tiny{font:600 11px/1.5 system-ui;text-transform:uppercase;letter-spacing:.18em;color:var(--gold);text-decoration:none}
+#sky{position:relative;isolation:isolate}#scroll{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#scroll::-webkit-scrollbar{display:none}
+#world{position:relative;width:max(100%,1060px);height:clamp(395px,42vw,75vh);overflow:hidden;background:#101829;isolation:isolate}
+.layer,#route,#dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.layer{background:url(scene.webp) center/100% 100%;transform:translate(var(--sx,0px),var(--sy,0px)) scale(1.034)}
+.ground{clip-path:polygon(0 66%,7% 77%,14% 79%,21% 86%,29% 83%,35% 76%,39% 74%,44% 80%,49% 84%,56% 75%,60% 71%,66% 75%,73% 82%,81% 74%,89% 68%,100% 61%,100% 100%,0 100%);transform:translate(var(--fx,0px),var(--fy,0px)) scale(1.034)}
+.shade{position:absolute;inset:0;background:linear-gradient(#030810ac,transparent 33%,transparent 58%,#07081288 76%,#080f19 100%);pointer-events:none}
+#dust{mix-blend-mode:screen}
+h1,h2{font:normal clamp(36px,4vw,70px)/1.06 Georgia;margin:0;text-shadow:0 3px 12px #030810}
+.intro{pointer-events:none;position:absolute;left:4vw;top:6%;text-shadow:0 1px 6px black}
+.intro small{display:block;margin-bottom:7px}
+#route{filter:drop-shadow(0 0 5px orange)}
+.pin{position:absolute;transform:translate(-50%,-50%);padding:0;width:48px;height:48px;border:none;color:white;font:17px Georgia;text-shadow:0 2px 5px black;display:grid;place-items:center}
+.pin i{width:23px;height:23px;display:grid;place-items:center;border:1px solid #ffe5a5;border-radius:50%;background:radial-gradient(#fffcdc 9%,#ffd681 20%,#9c5019 50%,#482914 71%);box-shadow:0 0 8px #ffa121,0 0 22px #ff9800ab;transition:.24s}
+.pin span{position:absolute;top:47px;white-space:nowrap;padding:2px 7px;background:#0a0b1199;border-radius:6px}
+.pin:is(:hover,:focus-visible,[aria-current=step]) i{transform:scale(1.4);box-shadow:0 0 0 4px #3a260b99,0 0 0 5px #ffe2a6,0 0 38px 9px #ffb43a}
+.pin:is(:hover,:focus-visible,[aria-current=step]) span{color:#ffdd92;background:#21190f}
+#panel{max-width:1220px;margin:auto;padding:24px 4vw 36px;display:grid;grid-template-columns:1.4fr 1fr;gap:5vw}
+h2{font-size:clamp(28px,2.8vw,44px);margin:8px 0 12px}p{margin:9px 0 17px;color:#dbe1e9;line-height:1.62}
+aside{border-left:1px solid var(--line);padding-left:clamp(20px,3vw,50px)}
+#question{font:italic 23px/1.35 Georgia;color:#ffedcc}
+#read{color:var(--gold)}.actions{font-size:14px;gap:18px}#next{background:#fad69c;color:#21170e}#previous:disabled{opacity:.36;cursor:default}
+footer{font-size:13px;color:#b1bccc;border-top:1px solid var(--line)}
+textarea{display:block;background:#101f2e;color:white;border:1px solid var(--line);width:100%;padding:12px;font:inherit;border-radius:8px;min-height:115px}summary{cursor:pointer;color:var(--gold);padding:8px 0}#saved{font-size:12px;color:#bcc7d6}
+@media(max-width:790px){#panel{display:block;padding:18px 5vw 30px}aside{border:0;padding:18px 0 0;margin-top:18px;border-top:1px solid var(--line)}#world{height:clamp(350px,48svh,470px)}header{padding:8px 3vw}header a{letter-spacing:.1em}nav{gap:4px}button{font-size:14px;padding:8px 12px}.intro{top:5%;left:5vw}h1{font-size:32px}.pin{font-size:15px}#question{font-size:21px}}
+@media(max-height:520px){#world{height:325px}.intro{top:3%}h1{font-size:27px}}
+</style></head>
+<body><header><a href="../#history">‹ The Study</a><nav aria-label="Journey"><button id="previous" aria-label="Previous stop">←</button><button id="next">Next stop →</button></nav></header>
+<main><section id="sky" aria-label="Illustrated journey"><div id="scroll"><div id="world">
+<div class="layer"></div><div class="layer ground"></div><canvas id="dust" aria-hidden="true"></canvas><div class="shade"></div>
+<svg id="route" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><path id="line" fill="none" stroke="#ffe3a5" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+</div></div><div class="intro"><small>Genesis 11–22 &nbsp; ✦ &nbsp; Eight encounters</small><h1>Abraham’s Journey</h1></div></section>
+<div id="panel"><article aria-live="polite"><small id="step"></small><h2 id="title"></h2><p id="story"></p><div class="actions"><a id="read" target="_blank" rel="noopener"></a><button id="share">Copy stop link</button></div></article>
+<aside><small>Consider</small><p id="question"></p><details id="journal"><summary>My notes</summary><textarea id="note" aria-label="Notes for this stop" placeholder="What stands out to you?"></textarea><div id="saved" role="status"></div></details></aside></div></main>
+<footer><span>Codex Hive · The Study</span><span>Illustrated sequence · Swipe the landscape or use ← →</span></footer>
+<script>
+const stops=[
+['ur','Ur','The family leaves Ur','11:27–32','Terah takes Abram, Sarai and Lot out of Ur. They set out for Canaan, but when they reach Haran, they settle there. Genesis lets us sit with that unfinished journey before we hear the call.','What changes when you notice that Canaan was already the family’s destination?',7,70],
+['call','The call','Leave what you know','12:1–9','God calls Abram to leave his country and promises that all families of the earth will be blessed through him. Abram leaves Haran at seventy-five. In Canaan he builds an altar near Shechem.','Which part of the promise reaches beyond Abram’s own family?',19,78],
+['egypt','Egypt','A famine and a fear','12:10–20','Famine drives Abram into Egypt. Fearing for his life, he asks Sarai to say she is his sister. Pharaoh takes her into his house, then confronts Abram after plagues strike his household.','Whose safety does Abram protect, and who bears the risk?',31,72],
+['stars','The stars','Count the stars','15:1–6','Abram asks what a reward can mean when he still has no child. God takes him outside and asks him to count the stars. The promise of descendants becomes something Abram can look at.','What does Abram say out loud before the text describes his faith?',43,80],
+['hagar','Hagar','Seen in the wilderness','16:1–16','Sarai gives her Egyptian servant Hagar to Abram. After Sarai treats her harshly, Hagar flees. An angel finds her by a spring, calls her by name and tells her to name her son Ishmael because the Lord has heard her distress.','How does the story change when you follow Hagar to the spring?',56,81],
+['names','New names','A covenant and two names','17:1–21','Abram becomes Abraham, and Sarai becomes Sarah. God names Isaac as the son through whom the covenant will continue. When Abraham speaks up for Ishmael, God promises to bless him too.','What does God promise for each son?',68,75],
+['isaac','Isaac','Sarah laughs','21:1–7','Sarah gives birth to Isaac when Abraham is a hundred years old. She says that God has given her laughter and imagines everyone who hears the news laughing with her.','How does this laughter compare with Sarah’s laughter in Genesis 18?',80,70],
+['moriah','Moriah','The ram in the thicket','22:1–19','On the way up the mountain, Isaac asks where the lamb is. Abraham says God will provide. At the altar, an angel stops Abraham, and Abraham offers a ram caught in a thicket in Isaac’s place.','How does the name Abraham gives this place answer Isaac’s question?',93,62]
+]
+const $=id=>document.getElementById(id),world=$('world'),rail=$('scroll'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
+let index=0
+const pins=stops.map(([key,label,title,ref,,,x,y],i)=>{
+ const pin=document.createElement('button')
+ pin.className='pin';pin.style.left=x+'%';pin.style.top=y+'%'
+ pin.innerHTML='<i></i><span>'+label+'</span>'
+ pin.setAttribute('aria-label',label+' · Genesis '+ref)
+ pin.onclick=()=>show(i);world.append(pin);return pin
+})
+$('line').setAttribute('d',stops.map((s,i)=>{let x=s[6]*10,y=s[7]*4;if(!i)return 'M'+x+' '+y
+ const p=stops[i-1],mx=(p[6]*10+x)/2
+ return 'C'+mx+' '+p[7]*4+' '+mx+' '+y+' '+x+' '+y}).join(' '))
+function center(smooth){rail.scrollTo({left:pins[index].offsetLeft-rail.clientWidth/2,behavior:smooth&&!reduce.matches?'smooth':'instant'})}
+function show(i,first=false){
+ index=Math.max(0,Math.min(i,7))
+ const [key,label,title,ref,story,q]=stops[index]
+ pins.forEach((p,n)=>p.setAttribute('aria-current',n===index?'step':'false'))
+ $('step').textContent='0'+(index+1)+' / 08   ·   Genesis '+ref
+ $('title').textContent=title;$('story').textContent=story;$('question').textContent=q
+ $('read').href='https://scribe.codex-hive.com/#Gen.'+ref.split('–')[0].replace(':','.')
+ $('read').textContent='Read Genesis '+ref+' in Scribe ↗'
+ $('previous').disabled=!index;$('next').textContent=index===7?'Start again ↺':'Next stop →'
+ $('share').textContent='Copy stop link'
+ $('note').value=''
+ try{$('note').value=localStorage.getItem('study-abraham-'+key)||'';$('saved').textContent='Saved only in this browser'}catch{$('saved').textContent='Local saving unavailable'}
+ if(!first)history.replaceState(null,'','#'+key)
+ center(!first)
+}
+function start(){show(stops.findIndex(s=>s[0]===location.hash.slice(1)),true)}
+$('note').oninput=e=>{try{localStorage.setItem('study-abraham-'+stops[index][0],e.target.value);$('saved').textContent='Saved on this device'}catch{$('saved').textContent='Could not save. Copy your note before leaving.'}}
+$('share').onclick=async()=>{const url=location.href.split('#')[0]+'#'+stops[index][0];try{await navigator.clipboard.writeText(url);$('share').textContent='Link copied'}catch{prompt('Copy this link',url)}}
+$('previous').onclick=()=>show(index-1);$('next').onclick=()=>show((index+1)%8)
+addEventListener('keydown',e=>{if(e.target===$('note')||e.altKey||e.metaKey||e.ctrlKey)return
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(index+(e.key==='ArrowLeft'?-1:1));if(e.target.classList.contains('pin'))pins[index].focus({preventScroll:true})}})
+addEventListener('hashchange',start)
+const canvas=$('dust'),g=canvas.getContext('2d'),stars=Array.from({length:155},()=>[Math.random(),Math.random()**2*.54,Math.random()*6.28])
+let x=0,y=0,last=0,frame
+function depth(a,b){
+ for(let [k,v] of Object.entries({sx:a*3,sy:b*2,fx:-a*10,fy:-b*5}))world.style.setProperty('--'+k,v+'px')
+ x=a;y=b
+}
+rail.onpointermove=e=>{if(!reduce.matches&&e.pointerType==='mouse')depth(e.clientX/innerWidth*2-1,(e.clientY-world.getBoundingClientRect().top)/world.offsetHeight*2-1)}
+rail.onpointerleave=()=>depth(0,0)
+rail.onscroll=()=>{if(!reduce.matches&&world.offsetWidth>rail.clientWidth)depth(rail.scrollLeft/(world.offsetWidth-rail.clientWidth)*2-1,0)}
+function draw(t){
+ if(t-last>45||!last){
+ last=t;g.clearRect(0,0,canvas.width,canvas.height);g.fillStyle='#ffe9b9'
+ for(let [u,v,p] of stars){g.globalAlpha=.5+.42*Math.sin(p+t*.0016);g.beginPath();g.arc(u*canvas.width+x*7,v*canvas.height+y*3,.6+p*.12,0,7);g.fill()}
+ }
+ if(!reduce.matches)frame=requestAnimationFrame(draw)
+}
+function resize(){canvas.width=world.offsetWidth;canvas.height=world.offsetHeight;center(false);last=0;cancelAnimationFrame(frame);draw(0)}
+start();resize();addEventListener('resize',resize);reduce.onchange=()=>{depth(0,0);resize()}
+</script></body></html>
