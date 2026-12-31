@@ -15,20 +15,30 @@ aside{border-left:1px solid var(--line);padding-left:clamp(20px,3vw,50px)}
 footer{font-size:13px;color:#b1bccc;border-top:1px solid var(--line)}
 textarea{display:block;background:#101f2e;color:white;border:1px solid var(--line);width:100%;padding:12px;font:inherit;border-radius:8px;min-height:115px}summary{cursor:pointer;color:var(--gold);padding:8px 0}#saved{font-size:12px;color:#bcc7d6}
 @media(max-width:790px){#panel{display:block;padding:18px 5vw 30px}aside{border:0;padding:18px 0 0;margin-top:18px;border-top:1px solid var(--line)}#world{height:clamp(350px,48svh,470px)}#question{font-size:20px}}#stage{height:clamp(345px,46vw,76svh);position:relative;overflow:hidden;isolation:isolate;background:#111827;touch-action:pan-y pinch-zoom}
-#set,.shot,.camera,.art,#air,#points,#stage:after{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#set,.shot,.camera,.art,#air,#stage:after{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
 .shot{overflow:hidden;transition:opacity .65s;opacity:0}.shot.live{opacity:1}
 .camera{transition:transform .85s cubic-bezier(.2,.65,.25,1)}
 .art{object-fit:fill;transform:translate3d(var(--a,0px),var(--b,0px),0) scale(1.035);transition:transform .45s ease-out}
 .near{position:absolute;bottom:-5%;width:110%;left:-5%;height:30%;transform:translate3d(var(--c,0px),var(--d,0px),0);transition:transform .45s ease-out;filter:drop-shadow(0 -2px 12px #0007)}
 #stage:after{content:"";box-shadow:inset 0 -85px 65px -30px #070f1a,inset 0 0 42px #0008;z-index:1}
 #air{mix-blend-mode:screen}
-#points{z-index:2}
-.light{pointer-events:auto;position:absolute;width:50px;height:50px;padding:0;transform:translate(-50%,-50%);border:0;display:grid;place-items:center;background:radial-gradient(#ffdc78,transparent 65%)}
-.light:after,.light:before{content:'';position:absolute;border:1px solid #fff6ce;width:25px;height:25px;border-radius:50%;box-shadow:0 0 5px #583300,0 0 12px #ffbd41,inset 0 0 9px #ffbf3f}
-.light:before{animation:pulse 3s infinite}.light span{display:block;width:10px;height:10px;background:#fffde0;transform:rotate(45deg);box-shadow:0 0 7px white}
-.light strong{position:absolute;top:45px;width:max-content;max-width:155px;text-shadow:0 1px 2px black;background:#100e0ce6;color:#ffdfa2;font:16px Georgia;border:1px solid #d4ad64;padding:5px 10px;border-radius:6px;opacity:0;transition:.22s}
-.light:hover strong,.light:focus-visible strong{opacity:1}.light:hover:after{transform:scale(1.32)}
-@keyframes pulse{0%{opacity:1}90%,100%{opacity:0;transform:scale(1.86)}}
+
+#points{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;padding:8px;background:#080f19}
+#points button{font:16px Georgia;padding:5px 13px;border-color:transparent;color:#e6cfaa}
+#points button:is(:hover,:focus-visible,[aria-pressed=true]){background:#35291b;color:#ffe7ae;border-color:#d2a65c}
+.targets{overflow:visible}
+.cut image{opacity:0;transition:opacity .3s;pointer-events:none}
+.cut path{pointer-events:fill;cursor:zoom-in;fill:transparent;stroke:#ffdc93;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-opacity:0;transition:stroke-opacity .2s}
+.cut.preview path{stroke-opacity:1;fill:#ffdf9326;filter:drop-shadow(0 0 4px #ffc360)}
+.cut.selected path{stroke-opacity:.78;cursor:zoom-out}
+.cut.selected image{opacity:1}
+.cut.selected{filter:drop-shadow(0 3px 5px #000b) drop-shadow(0 0 3px #ffb94d88)}
+img.art,.near{transition:transform .45s ease-out,filter .4s,opacity .4s}
+.examining img.art{filter:brightness(.39) saturate(.45) blur(2px)}
+.examining .near{opacity:.16}
+.examining .targets{z-index:2}
+@media(max-width:790px){#points{gap:1px;padding:3px}#points button{font-size:15px;padding:4px 9px}}
+@media(max-height:480px) and (min-width:791px){#tip{max-height:96%;overflow:auto;padding:12px;font-size:14px}}
 #legend{position:absolute;z-index:2;bottom:3%;text-align:center;width:100%;font:italic 17px Georgia;color:#fff1cf;text-shadow:0 1px 4px black;pointer-events:none}
 .arrow{position:absolute;top:50%;transform:translateY(-50%);background:#090e18b8;z-index:3;width:45px;height:45px;line-height:35px;font:30px/35px Georgia;padding:0;color:#ffe8ba}#previous{left:1.6%}#next{right:1.6%;background:#090e18b8;color:#ffe8ba}#previous:disabled{visibility:hidden}
 #tip{position:absolute;z-index:4;top:50%;transform:translateY(-50%);width:min(34%,360px);padding:22px;border:1px solid #d6ac6b99;background:linear-gradient(150deg,#152030f5,#070e19fa);box-shadow:0 14px 55px #050b15aa;border-radius:12px;line-height:1.55}
@@ -45,11 +55,11 @@ header h1{font:clamp(21px,2.3vw,39px) Georgia;color:#ffe3ae}
 <main>
 <section id="stage" aria-label="Explore the painting">
 <div id="set"></div><canvas id="air" aria-hidden="true"></canvas>
-<div id="points"></div>
+
 <div id="tip" hidden role="region" aria-label="Scene detail"><button aria-label="Close detail" id="close">×</button><small id="verse"></small><h3 id="object"></h3><div id="detail"></div></div>
-<div id="legend">✧ &nbsp; Tap a light to look closer</div>
+<div id="legend">✧ &nbsp; Tap a person or object to look closer</div>
 <button class="arrow" id="previous" aria-label="Previous scene">‹</button><button class="arrow" id="next" aria-label="Next scene">›</button>
-</section>
+</section><div id="points" role="group" aria-label="Explore the painting"></div>
 <nav id="rail" aria-label="Chapters of the journey"></nav>
 <div id="panel"><article aria-live="polite"><small id="step"></small><h2 id="title"></h2><p id="story"></p><div class="actions"><a id="read" target="_blank" rel="noopener"></a><button id="share">Copy stop link</button></div></article>
 <aside><small>Consider</small><p id="question"></p><details id="journal"><summary>My notes</summary><textarea id="note" aria-label="Notes for this stop" placeholder="What stands out to you?"></textarea><div id="saved" role="status"></div></details></aside></div></main>
@@ -65,7 +75,9 @@ const stops=[
 ['isaac','Isaac','Sarah laughs','21:1–7','Sarah gives birth to Isaac when Abraham is a hundred years old. She says that God has given her laughter and imagines everyone who hears the news laughing with her.','How does this laughter compare with Sarah’s laughter in Genesis 18?',80,70],
 ['moriah','Moriah','The ram in the thicket','22:1–19','On the way up the mountain, Isaac asks where the lamb is. Abraham says God will provide. At the altar, an angel stops Abraham, and Abraham offers a ram caught in a thicket in Isaac’s place.','How does the name Abraham gives this place answer Isaac’s question?',93,62]
 ]
-const descriptions=["A family and packed donkeys beside the river and the city of Ur.","A caravan crossing a green valley beneath an oak and a stone altar.","Sarai and Abram approach an Egyptian palace.","Abram beneath a vast arch of stars.","Hagar beside a spring in the wilderness.","Abraham bows down outside the tents.","Sarah and Abraham with the infant Isaac.","A ram in the thicket on Moriah."],details=[[[17,30,"Ur","11:28","Ur is where Haran, Abram’s brother, died. The family leaves a place already marked by loss."],[50,60,"The road out","11:31","Terah leads the first departure. Look at the loaded animals and imagine packing for a destination you might never reach."],[80,48,"Three generations","11:27–31","Terah travels with his son Abram, his daughter-in-law Sarai and his grandson Lot. Who is missing from Lot’s generation of parents?"]],[[17,67,"The caravan","12:4–5","Abram is seventy-five when he leaves Haran. The call comes to one man, but an entire household takes the road."],[48,42,"The land","12:6–7","The land is already inhabited. Abram hears a promise about his descendants while he is still a newcomer."],[72,62,"The altar","12:7–8","Abram builds an altar near Shechem, then another between Bethel and Ai. His tent moves on. What does he leave behind?"]],[[16,46,"Sarai","12:11–13","Abram asks Sarai to describe herself as his sister. Listen for whose life he hopes that answer will save."],[44,47,"A place to stay","12:10","Famine drives the family into Egypt for a temporary stay. The first crisis in the promised land is a shortage of food."],[80,42,"Pharaoh’s house","12:15–20","The ruler who seemed so dangerous to Abram is the one who asks him to account for what he has done."]],[[32,56,"The question","15:2–3","Before Abram looks at the sky, he names his fear. A member of his household stands to inherit everything because he has no child."],[60,20,"Count them","15:5","God invites Abram to attempt a count he cannot finish. How does the size of that task speak to the emptiness he just described?"],[80,69,"Outside the tent","15:5–6","The story moves outdoors. Abram’s circumstances have yet to change when Genesis tells us that he believes the Lord."]],[[22,39,"Hagar","16:6–8","The messenger calls Hagar by name and asks two questions. She can say where she came from. Does she say where she is going?"],[59,71,"The spring","16:7, 13–14","The place where Hagar is found becomes a named landmark. Beer-lahai-roi preserves her testimony about the God who sees her."],[74,24,"Ishmael","16:11","Hagar is told to name her son Ishmael because the Lord has heard her affliction. Listen for the echo of hearing in his name."]],[[15,42,"Sarah","17:15–16","God names Sarah personally and promises that nations and kings will come from her."],[62,62,"Abraham","17:3–5","Abram falls on his face. God gives him a name that points to a future as the father of many nations."],[47,40,"The covenant","17:19–21","God distinguishes the covenant with Isaac from the blessing promised to Ishmael. Both sons are named in this conversation."]],[[42,38,"A father at one hundred","21:3–5","Abraham gives his son the name God had chosen earlier. Compare this moment with his laughter in Genesis 17:17."],[76,40,"Sarah’s laughter","21:6","In Genesis 18, Sarah laughed privately. Here she imagines all who hear the news laughing with her."],[82,64,"Isaac","21:1–3","Isaac’s arrival is tied to a particular time. What does the narrator repeat about what God had said?"]],[[16,48,"The ram","22:13","Abraham looks up. The ram is caught by its horns, and he offers it in place of his son."],[46,27,"The mountain","22:2, 14","God directs Abraham to the land of Moriah. Abraham later names the place Jehovah-jireh, remembering what God provided there."],[72,39,"Father and son","22:7–8","Isaac notices the fire and the wood. He asks his father where the lamb is. The narrator tells us twice that they walk on together."]]]
+const descriptions=["A family and packed donkeys beside the river and the city of Ur.","A caravan crossing a green valley beneath an oak and a stone altar.","Sarai and Abram approach an Egyptian palace.","Abram beneath a vast arch of stars.","Hagar beside a spring in the wilderness.","Abraham bows down outside the tents.","Sarah and Abraham with the infant Isaac.","A ram in the thicket on Moriah."],details=[[[17,30,"Ur","11:28","Ur is where Haran, Abram’s brother, died. The family leaves a place already marked by loss."],[50,60,"Pack animal","11:31","Terah leads the first departure. Look at the loaded animals and imagine packing for a destination you might never reach."],[80,48,"Terah","11:27–31","Terah travels with his son Abram, his daughter-in-law Sarai and his grandson Lot. Who is missing from Lot’s generation of parents?"],[0,0,"Abram","11:31–12:1","Terah leads the family as far as Haran. When the Lord speaks to Abram, what familiar things does he ask him to leave?"],[0,0,"Sarai","11:29–31","The narrator tells us that Sarai has no children just before the family leaves Ur. Keep that detail in mind when God promises a nation."],[0,0,"Boat","11:31","The painter imagines a river crossing. Genesis gives us a destination and a stopping place, but leaves the means of travel open."]],[[17,67,"Caravan","12:4–5","Abram is seventy-five when he leaves Haran. The call comes to one man, but an entire household takes the road."],[48,42,"Canaan","12:6–7","The land is already inhabited. Abram hears a promise about his descendants while he is still a newcomer."],[72,62,"Altar","12:7–8","Abram builds an altar near Shechem, then another between Bethel and Ai. His tent moves on. What does he leave behind?"],[0,0,"Abram","12:7–8","Follow Abram’s actions after the Lord appears to him. What does he build, and whose name does he call upon?"],[0,0,"Tree","12:6","The tree marks Moreh near Shechem. Imagine arriving here with a whole household and hearing that this land will belong to your descendants."]],[[16,46,"Sarai","12:11–13","Abram asks Sarai to describe herself as his sister. Listen for whose life he hopes that answer will save."],[44,47,"Egypt","12:10","Famine drives the family into Egypt for a temporary stay. The first crisis in the promised land is a shortage of food."],[80,42,"Pharaoh’s house","12:15–20","The ruler who seemed so dangerous to Abram is the one who asks him to account for what he has done."],[0,0,"Abram","12:11–13","Abram speaks about what he fears the Egyptians will do. Compare his prediction with the questions Pharaoh actually asks in verses 18 and 19."],[0,0,"Famine","12:10","The artist puts hunger in the foreground. What happens to a family’s choices when the land can no longer feed them?"]],[[32,56,"Abram","15:2–3","Before Abram looks at the sky, he names his fear. A member of his household stands to inherit everything because he has no child."],[60,20,"Stars","15:5","God invites Abram to attempt a count he cannot finish. How does the size of that task speak to the emptiness he just described?"],[80,69,"Tents","15:5–6","The story moves outdoors. Abram’s circumstances have yet to change when Genesis tells us that he believes the Lord."]],[[22,39,"Hagar","16:6–8","The messenger calls Hagar by name and asks two questions. She can say where she came from. Does she say where she is going?"],[59,71,"Spring","16:7, 13–14","The place where Hagar is found becomes a named landmark. Beer-lahai-roi preserves her testimony about the God who sees her."],[74,24,"The promise","16:11","Hagar is told to name her son Ishmael because the Lord has heard her affliction. Listen for the echo of hearing in his name."]],[[15,42,"Sarah","17:15–16","God names Sarah personally and promises that nations and kings will come from her."],[62,62,"Abraham","17:3–5","Abram falls on his face. God gives him a name that points to a future as the father of many nations."],[47,40,"Covenant","17:19–21","God distinguishes the covenant with Isaac from the blessing promised to Ishmael. Both sons are named in this conversation."]],[[42,38,"Abraham","21:3–5","Abraham gives his son the name God had chosen earlier. Compare this moment with his laughter in Genesis 17:17."],[76,40,"Sarah","21:6","In Genesis 18, Sarah laughed privately. Here she imagines all who hear the news laughing with her."],[82,64,"Isaac","21:1–3","Isaac’s arrival is tied to a particular time. What does the narrator repeat about what God had said?"],[0,0,"Lamp","21:1–2","The lamp brings us inside a family moment. Genesis gives no time of day, but emphasizes the appointed time. Who had set it?"]],[[16,48,"Ram","22:13","Abraham looks up. The ram is caught by its horns, and he offers it in place of his son."],[46,27,"Moriah","22:2, 14","God directs Abraham to the land of Moriah. Abraham later names the place Jehovah-jireh, remembering what God provided there."],[72,39,"Abraham","22:7–8","Isaac notices the fire and the wood. He asks his father where the lamb is. The narrator tells us twice that they walk on together."],[0,0,"Isaac","22:6–8","Isaac carries the wood. He can account for everything needed for the offering except one thing. How does Abraham answer his question?"],[0,0,"Altar","22:9–13","Abraham arranges the wood on the altar. Read on to see what interrupts him and what he ultimately offers there."]]]
+const outlines=[["M10 91L14 64H29L31 43H50V28H65V5L101 0L120 7V30L136 32V46L155 48V66L176 68L181 98H10Z","M274 182L262 157L283 173L297 150L334 149L346 176L342 235L337 280H327L321 238L316 277H307L304 239L286 219Q258 241 265 206Z","M339 292L350 218L339 149L328 144L324 114L303 97L316 100L308 90L329 103L351 114L384 110L392 91Q411 72 425 109L424 120L438 134L424 202L407 197L424 221L411 242L410 292Z","M424 201L441 123L450 110L448 98L454 80Q475 61 501 111L512 141L487 202L481 227L451 217L452 194L441 216Z","M489 200L490 163L510 142L517 123L511 115L521 96Q548 83 562 130L587 188L563 201L504 204L497 225L480 225Z","M29 213L49 211L56 160L98 183L99 212L107 207L97 226L36 229Z"],["M6 176L46 184L82 183L118 202L116 221L72 209L6 187Z","M53 148L206 130L296 143L292 199L209 225L163 196L108 187Z","M357 249L362 219L374 213L378 176L399 169L451 166L476 179L488 219L464 234Z","M254 252L263 242L290 220L299 191L293 181L304 125Q308 111 326 111L340 126L333 140L350 165L369 145L384 145L358 173L356 199L362 247Z","M351 0H600V210L571 200L501 196L473 176L447 165Q510 114 449 84L419 53L368 62Z"],["M0 292V111Q24 49 68 49Q82 46 100 90L86 119L94 151L104 172L99 185L123 233L116 242L126 292Z","M211 100L232 81L245 92L267 71L296 100Z","M325 150L346 6L350 0H600V125L528 146H394Z","M81 119L102 52Q109 31 149 32L159 42L155 48L171 63L165 67L180 99L151 102L152 111L174 132L193 182L201 172V147L214 145L215 167L226 182L216 201L229 292H125L117 237L103 184L105 164Z","M347 268L363 250Q361 198 402 190Q424 163 441 191L433 211L427 232L449 236L476 292H437L435 266L410 275Z"],["M149 248L153 226L128 235L140 208L121 216L128 187L150 174L152 131L139 121L161 127L180 118L186 98Q205 84 213 117L234 128L254 121L262 112L261 119L275 116L250 129L237 166L223 162L224 231Z","M48 120Q222 -101 566 150Q340 43 249 48Q130 45 48 120Z","M507 242L525 228L539 235L554 226L577 241Z"],["M18 239Q19 194 40 124L71 105L91 81L119 65Q158 9 191 32L205 70L185 87L202 113L201 145Q218 169 209 212L224 271L160 288L109 259L111 270L75 269L80 249L49 240Z","M305 203L404 201L394 235L432 253L501 270L541 292H318L355 273L291 250L352 239Z","M396 0H523L434 156L364 174L409 64L340 124Z"],["M43 248L47 87L75 44Q96 22 111 64L103 71L113 97L128 66L139 73L112 120L99 154L103 236Z","M211 274L238 227L270 222Q296 127 386 139L432 165Q477 155 471 203L459 214L526 229L469 246L404 252L339 275L235 282Z","M509 0H600V73L485 201L461 155L413 147Z"],["M100 209L119 171L180 85L221 34L248 16L268 0H353L374 25L397 54L390 108L349 144L379 150L373 166L344 185L312 204L252 249L193 242L168 211Z","M247 292L314 201L381 152L365 141L402 107Q381 21 450 15Q503 17 538 96L600 152V292H548L525 255L415 264L401 238L333 252L304 292Z","M310 292Q352 219 450 194L460 169L479 177Q519 113 565 157L573 190L551 205L498 203L414 240L398 254L516 262L549 292Z","M21 206L14 169L40 166L62 164L77 147L82 169L120 175L99 213L98 230H49L46 217Z"],["M0 251V193L61 162Q18 101 111 106L123 119Q176 111 175 146L141 174L137 219L105 248Z","M161 95L238 42L310 76L384 52L366 126L222 167Z","M350 285L357 211L366 155L386 71L401 52Q403 -8 444 14L457 35L448 52L463 66L482 100L522 92L531 111L455 147L455 202L399 211L376 281Z","M449 68Q445 29 480 37L499 72L530 93L555 179L455 196L455 145L530 109L524 91L483 100Z","M380 292L402 207L467 199L469 189L494 187V180L600 175V292Z"]]
+let frame=null
 const $=id=>document.getElementById(id),stage=$('stage'),rail=$('rail'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
 let index=0,version=0,active=null,trigger=null
 const pad=i=>String(i+1).padStart(2,'0')
@@ -78,7 +90,10 @@ const pins=stops.map(([key,label,title],i)=>{
 function center(smooth){rail.scrollTo({left:pins[index].offsetLeft+pins[index].offsetWidth/2-rail.clientWidth/2,behavior:smooth&&!reduce.matches?'smooth':'instant'})}
 function dismiss(focus=false){
  $('tip').hidden=true;$('points').hidden=false;$('legend').hidden=false
- if(active)active.style.transform=''
+ frame=null
+ if(trigger)$('legend').textContent='✧  Tap a person or object to look closer'
+ if(trigger)trigger.setAttribute('aria-pressed','false')
+ if(active){active.style.transform='';active.classList.remove('examining');active.querySelector('.selected')?.classList.remove('selected')}
  if(focus&&trigger)trigger.focus({preventScroll:true})
  trigger=null
 }
@@ -101,22 +116,48 @@ function paint(i){
   $('set').append(layer)
   active=layer.firstChild
   layer.getBoundingClientRect();layer.classList.add('live')
+  if(old)old.querySelector('.targets')?.remove()
   if(old)setTimeout(()=>old.remove(),reduce.matches?0:700)
-  $('legend').textContent='✧  Tap a light to look closer'
-  details[i].forEach(([x,y,name,ref,body],n)=>{
-   const p=document.createElement('button');p.className='light'
-   p.style.left=x+'%';p.style.top=y+'%'
-   p.innerHTML='<span></span><strong>'+name+'</strong>'
-   p.setAttribute('aria-label','Explore '+name)
-   p.onclick=()=>{
+  const hint='✧  Tap a person or object to look closer'
+  $('legend').textContent=hint
+  const shapes=outlines[i]
+  active.insertAdjacentHTML('beforeend','<svg aria-hidden="true" class="art targets" viewBox="0 0 600 292" preserveAspectRatio="none">'+shapes.map((d,n)=>{
+    const id='mask-'+ticket+'-'+n
+    return '<defs><clipPath id="'+id+'"><path d="'+d+'"/></clipPath></defs><g class="cut"><image href="s'+i+'.webp" width="600" height="292" preserveAspectRatio="none" clip-path="url(#'+id+')"/><path d="'+d+'"/></g>'
+  }).join('')+'</svg>')
+  const cuts=active.querySelectorAll('.cut')
+  details[i].forEach(([,,name,ref,body],n)=>{
+   const p=document.createElement('button'),cut=cuts[n],path=cut.lastElementChild
+   p.textContent=name;p.setAttribute('aria-pressed','false')
+   const preview=on=>{
+    cut.classList.toggle('preview',on&&!trigger)
+    $('legend').textContent=on?'✧  '+name:hint
+   }
+   for(const el of [p,path]){
+    el.onpointerenter=e=>{if(e.pointerType==='mouse')preview(true)}
+    el.onpointerleave=()=>preview(false)
+   }
+   p.onfocus=()=>preview(true);p.onblur=()=>preview(false)
+   path.onclick=p.onclick=()=>{
+    if(ticket!==version)return
+    if(trigger===p)return dismiss()
+    dismiss()
     trigger=p
-    const small=innerWidth<=790
-    const tx=Math.max(-29,Math.min(29,(small?50:x<50?33:67)-1.6*x+30))
-    const ty=Math.max(-29,Math.min(29,(small?48:47)-1.6*y+30))
-    active.style.transform='translate('+tx+'%,'+ty+'%) scale(1.6)'
+    p.setAttribute('aria-pressed','true')
+    cut.classList.remove('preview');cut.classList.add('selected');active.classList.add('examining')
+    const b=path.getBBox(),x=(b.x+b.width/2)/6,y=(b.y+b.height/2)/2.92
+    frame=()=>{
+     const small=innerWidth<=790
+     const scale=Math.max(1,Math.min(2.25,(small?448:255)/b.width,237/b.height))
+     const limit=(scale-1)*50,clamp=v=>Math.max(-limit,Math.min(limit,v))
+     const tx=clamp((small?0:x<50?-20:20)-(x-50)*1.035*scale)
+     const ty=clamp((50-y)*1.035*scale)
+     active.style.transform='translate('+tx+'%,'+ty+'%) scale('+scale+')'
+    }
+    frame()
     $('tip').style.left=x<50?'57%':'9%'
     $('object').textContent=name;$('verse').textContent='Gen. '+ref;$('detail').textContent=body
-    $('tip').hidden=false;$('points').hidden=true;$('legend').hidden=true
+    $('tip').hidden=false;$('legend').hidden=true
     $('close').focus({preventScroll:true})
    }
    $('points').append(p)
@@ -154,7 +195,7 @@ stage.onpointerdown=e=>{startTouch=[e.clientX,e.clientY];if(e.target===stage&&!$
 stage.onpointerup=e=>{
  if(!startTouch)return
  const dx=e.clientX-startTouch[0],dy=e.clientY-startTouch[1];startTouch=null
- if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4&&e.target===stage)show(index+(dx<0?1:-1))
+ if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4&&!e.target.closest("button,#tip"))show(index+(dx<0?1:-1))
 }
 stage.onpointercancel=()=>startTouch=null
 addEventListener('keydown',e=>{if(e.key==='Escape')dismiss(true)})
@@ -177,6 +218,6 @@ function draw(t){
  }}
  requestAnimationFrame(draw)
 }
-function resize(){canvas.width=stage.offsetWidth;canvas.height=stage.offsetHeight;center(false)}
+function resize(){frame?.();canvas.width=stage.offsetWidth;canvas.height=stage.offsetHeight;center(false)}
 start();resize();addEventListener('resize',resize);reduce.onchange=()=>{parallax(0,0);resize()};requestAnimationFrame(draw)
 </script></body></html>
