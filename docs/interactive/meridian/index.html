@@ -803,6 +803,16 @@ body.lean #hud-left .hud-panel>div:not(:first-child):not(:nth-child(3)):not(:nth
 #mission-failure button:hover,#mission-failure button:focus-visible{background:#ffdf88;outline:2px solid #ffdf88;outline-offset:4px}
 .in-xr #mission-failure{display:none!important}
 body.mission-ended #touch-controls,body.mission-ended #pip-feed-frame,body.mission-ended #time-powers{pointer-events:none!important}
+</style><style>#viewBar,#modelView{position:fixed;z-index:1000;color:#c8eff5;font:600 12px system-ui;touch-action:none}
+#viewBar{right:12px;bottom:30%;display:flex;gap:4px}
+#viewBar[hidden],#modelView,body.viewingHero>*:not(#canvas-container):not(#modelView):not(script):not(style){display:none!important}
+#viewBar button,#modelView button{background:#081925df;border:1px solid #70d2e780;color:#e6faff;border-radius:10px;font:600 12px system-ui;padding:10px;cursor:pointer}
+body.viewingHero #modelView{display:block!important;inset:0;user-select:none;cursor:grab}
+#modelView header{position:absolute;top:max(10px,env(safe-area-inset-top));left:16px;right:16px;letter-spacing:2px;display:flex;align-items:center;justify-content:space-between}
+#modelView footer{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));width:100%;text-align:center}
+#modelView footer div{margin:0 0 9px;text-shadow:0 1px 3px black}
+#modelView footer button{margin:0 3px;min-width:63px}
+@media(max-height:500px){#viewBar{bottom:47%;flex-direction:column}#modelView footer{width:80px;right:10px}#modelView footer div{display:none}#modelView footer button{margin:3px}}
 </style></head>
 <body class="pre-launch">
 
@@ -823,7 +833,7 @@ body.mission-ended #touch-controls,body.mission-ended #pip-feed-frame,body.missi
         <div id="bootState" role="status">Enable JavaScript and WebGL 2 to play.</div><div class="title-hint">
           T stop or resume · Hold T for powers · WASD / stick move · L-click fire · R-click / E Prism Bubble · C pop · hold R rewind · F Pip recon
         </div>
-        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 14</div>
+        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 15</div>
       </div>
     </div>
   </div>
@@ -6068,7 +6078,7 @@ Ep().catch(i=>console.warn("Meridian assets unavailable",i));const timePad=(()=>
  return {get reverse(){return reverse},reset(){cancel();setSpeed(1)},setSpeed,paint,rain(stopped){if(rainStopped!==stopped){rainStopped=stopped;C8(0)}}}
 })();
 
-function Qd(){if(Me.over){if(je){m0(0);$A.clear();$A.render(sA,te)}return}if(!Ze&&!je)return;let i=Math.min(.05,Mp.getDelta());if(!Ze){qe+=i,C8(i),m8(i),je||!vi?($A.clear(),$A.render(sA,te)):($A.setScissorTest(!1),$A.setViewport(0,0,window.innerWidth,window.innerHeight),vi.render());return}IA.globalRewindActive=!LA&&(!!ji.KeyR||Cl||Mg||timePad.reverse);timePad.paint();const stopped=IA.globalEffectiveScale===0,worldStep=stopped?0:i;timePad.rain(stopped);if(!stopped)harbor.update(i);qe+=worldStep,It||(vP+=i,Y0(i)),je||Z0.classList.toggle("active",IA.globalRewindActive);let A=IA.globalEffectiveScale;for(O8.rotation.z+=A*i*2.4,Y8.rotation.y+=worldStep*(IA.globalRewindActive?-7:1.8),Rt.ringGroup.rotation.z+=A*i*2.4,Rt.crystal.rotation.y+=worldStep*(IA.globalRewindActive?-7:1.8),fC-=worldStep,fC<=0?(Cn.intensity=6.5,ae.playThunder(),fC=9+Math.random()*14):Cn.intensity=Math.max(0,Cn.intensity-worldStep*16),Qp(i),Me.over||je&&(ln.visible=!1),vp(i),hp(i),IA.updateVisuals(worldStep,qe),worldStep&&C8(i),Bp(worldStep),ae.updateAmbience(A,IA.globalRewindActive),MC+=worldStep;MC>=Io&&!Me.over;){I0(Io);for(let e=0;e<nt.length;e++)nt[e].stepTemporal(IA.sampleTimeScale(nt[e].pos,0),Io);for(let e=0;e<me.length;e++)me[e].stepTemporal(Io);for(let e=rt.length-1;e>=0;e--)rt[e].step(Io);MC-=Io}m8(worldStep,i),Tp(worldStep),mp(i),vE();const restoreShoulder=(window.codexShoulder??=createShoulder())(i);scoutMap();advanceFX(i);meridianFX.render(te);if(je||!vi||Vs===2)$A.clear(),$A.render(sA,te);else if($A.setScissorTest(!1),$A.setViewport(0,0,window.innerWidth,window.innerHeight),vi.render(),false){let o=window.innerWidth-240-12,s=window.innerHeight-150-12;$A.setScissorTest(!0),$A.setScissor(o,s,240,150),$A.setViewport(o,s,240,150),$A.clearDepth(),$A.render(sA,yC),$A.setScissorTest(!1)}restoreShoulder?.()}var fl=sr;fl&&Vs===0&&(Vs=1,Js());var v8=()=>Vs===2,Os=new L(new Le(200,32,16),new Fe({side:$e,depthWrite:!1,fog:!1,uniforms:{uTime:{value:0},uFlash:{value:0}},vertexShader:"varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",fragmentShader:`
+function Qd(){if(wardrobe.render())return;if(Me.over){if(je){m0(0);$A.clear();$A.render(sA,te)}return}if(!Ze&&!je)return;let i=Math.min(.05,Mp.getDelta());if(!Ze){qe+=i,C8(i),m8(i),je||!vi?($A.clear(),$A.render(sA,te)):($A.setScissorTest(!1),$A.setViewport(0,0,window.innerWidth,window.innerHeight),vi.render());return}IA.globalRewindActive=!LA&&(!!ji.KeyR||Cl||Mg||timePad.reverse);timePad.paint();const stopped=IA.globalEffectiveScale===0,worldStep=stopped?0:i;timePad.rain(stopped);if(!stopped)harbor.update(i);qe+=worldStep,It||(vP+=i,Y0(i)),je||Z0.classList.toggle("active",IA.globalRewindActive);let A=IA.globalEffectiveScale;for(O8.rotation.z+=A*i*2.4,Y8.rotation.y+=worldStep*(IA.globalRewindActive?-7:1.8),Rt.ringGroup.rotation.z+=A*i*2.4,Rt.crystal.rotation.y+=worldStep*(IA.globalRewindActive?-7:1.8),fC-=worldStep,fC<=0?(Cn.intensity=6.5,ae.playThunder(),fC=9+Math.random()*14):Cn.intensity=Math.max(0,Cn.intensity-worldStep*16),Qp(i),Me.over||je&&(ln.visible=!1),vp(i),hp(i),IA.updateVisuals(worldStep,qe),worldStep&&C8(i),Bp(worldStep),ae.updateAmbience(A,IA.globalRewindActive),MC+=worldStep;MC>=Io&&!Me.over;){I0(Io);for(let e=0;e<nt.length;e++)nt[e].stepTemporal(IA.sampleTimeScale(nt[e].pos,0),Io);for(let e=0;e<me.length;e++)me[e].stepTemporal(Io);for(let e=rt.length-1;e>=0;e--)rt[e].step(Io);MC-=Io}m8(worldStep,i),Tp(worldStep),mp(i),vE();const restoreShoulder=(window.codexShoulder??=createShoulder())(i);scoutMap();advanceFX(i);meridianFX.render(te);if(je||!vi||Vs===2)$A.clear(),$A.render(sA,te);else if($A.setScissorTest(!1),$A.setViewport(0,0,window.innerWidth,window.innerHeight),vi.render(),false){let o=window.innerWidth-240-12,s=window.innerHeight-150-12;$A.setScissorTest(!0),$A.setScissor(o,s,240,150),$A.setViewport(o,s,240,150),$A.clearDepth(),$A.render(sA,yC),$A.setScissorTest(!1)}restoreShoulder?.()}var fl=sr;fl&&Vs===0&&(Vs=1,Js());var v8=()=>Vs===2,Os=new L(new Le(200,32,16),new Fe({side:$e,depthWrite:!1,fog:!1,uniforms:{uTime:{value:0},uFlash:{value:0}},vertexShader:"varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",fragmentShader:`
           uniform float uTime; uniform float uFlash;
           varying vec3 vDir;
           float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -6541,7 +6551,7 @@ if(i){let r=Math.atan2(e.x-yi.position.x,e.z-yi.position.z)-yi.rotation.y;panthe
  if(!enabled)return;
  const p=te.position.clone(),q=te.quaternion.clone(),v=ln.visible;
  const world=te.getWorldPosition(new f()),forward=te.getWorldDirection(new f());
- const offset=inspect?new V3(-.41,-.39,-1.64).applyAxisAngle(new V3(0,1,0),qn):new V3(Math.min(.68,.56*innerWidth/innerHeight)*side,.036,innerWidth<innerHeight?1.56:1.95).applyQuaternion(q);
+ const offset=wardrobe.wide&&!inspect?new V3(.71*side,-.35,3.65).applyQuaternion(q):inspect?new V3(-.41,-.39,-1.64).applyAxisAngle(new V3(0,1,0),qn):new V3(Math.min(.68,.56*innerWidth/innerHeight)*side,.036,innerWidth<innerHeight?1.56:1.95).applyQuaternion(q);
  if(!inspect&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   glide+=(amount-glide)*Math.min(1,dt*5);offset.add(new V3(.036*glide*Math.sin(phase),-.08*glide,.21*glide).applyQuaternion(q))
  }
@@ -6745,6 +6755,52 @@ function advanceFX(dt){
  }
  streak.count=n;streak.instanceMatrix.needsUpdate=true;if(streak.instanceColor)streak.instanceColor.needsUpdate=true
 }
+
+const wardrobe=(()=>{
+ let active=false,yaw=.24,tilt=.04,zoom=1,focus=1.05,wide=false,locked=false;
+ const scene=new vs,cam=new Ye(36,1,.01,40),ctrl=new _A,gun=new _A;
+ scene.background=new MA(0x10212e);scene.environment=sA.environment;scene.environmentIntensity=.75;
+ scene.add(new Za(0xe9f6ff,0x74839c,1.65));
+ for(const [x,y,z,c,p] of [[3,4,-4,0xffead8,2.35],[-4,1,-2,0x8acaff,1.2],[-2,3,3,0x52daff,3.7]]){
+ let light=new Nn(c,p);light.position.set(x,y,z);scene.add(light)}
+ const deck=new L(new ee(1.25,1.28,.09,72),new FA({color:0x203746,roughness:.46,metalness:.6}));deck.position.y=-.08;scene.add(deck);
+ for(const r of [.94,1.2]){let ring=new L(new ke(r,.006,5,96),new xA({color:r>1?0x54ccdc:0xb59258}));ring.rotation.x=Math.PI/2;ring.position.y=-.03;scene.add(ring)}
+ const bar=document.createElement('div'),panel=document.createElement('div');bar.id='viewBar';panel.id='modelView';
+ bar.innerHTML='<button id="distanceView" title="Toggle camera distance (J)">Full body</button><button id="seeHero" title="Inspect character (I)">Inspect</button>';
+ panel.innerHTML='<header>CHARACTER <button id="closeModel">Resume ×</button></header><footer><div>Drag to rotate · Pinch or scroll to zoom</div><button data-shot="0">Body</button><button data-shot="1">Face</button><button data-shot="2">Armor</button><button data-shot="3">Back</button></footer>';
+ document.body.append(bar,panel);
+ const change=()=>{wide=!wide;bar.firstChild.textContent=wide?'Shoulder':'Full body'};
+ function preset(n){yaw=n===3?Math.PI:n===1?0:.24;zoom=[1,5.3,2.35,1][n];focus=[1.05,1.885,1.49,1.05][n];tilt=.04}
+ function open(){if(!Ze||je||It||er||Me.over||!harbor.actor.children.length)return;locked=!!document.pointerLockElement;if(locked)document.exitPointerLock();clearMissionInputs();preset(0);active=true;document.body.classList.add('viewingHero')}
+ function close(){active=false;document.body.classList.remove('viewingHero');touch.clear();clearMissionInputs();Mp.getDelta();if(locked)Nt.requestPointerLock?.()}
+ const touch=new Map();let gap=0;
+ function span(){let [a,b]=touch.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+ function scale(v){zoom=Math.max(.72,Math.min(8,zoom*v))}
+ panel.onpointerdown=e=>{if(e.target.closest('button'))return;panel.setPointerCapture(e.pointerId);touch.set(e.pointerId,e);if(touch.size===2)gap=span()};
+ panel.onpointermove=e=>{let a=touch.get(e.pointerId);if(!a)return;touch.set(e.pointerId,e);if(touch.size===2){let d=span();if(gap>4)scale(d/gap);gap=d}else{yaw-=(e.x-a.x)*.01;tilt=Math.max(-.38,Math.min(.93,tilt+(e.y-a.y)*.009))}};
+ panel.onpointerup=panel.onpointercancel=e=>touch.delete(e.pointerId);
+ panel.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0015))};
+ panel.onclick=e=>{if(e.target.id==='closeModel')close();else if(e.target.dataset.shot!==undefined)preset(+e.target.dataset.shot)};
+ bar.firstChild.onclick=change;bar.lastChild.onclick=open;
+ for(let el of [bar,panel])for(let key of ['mousedown','mouseup','pointerdown','pointerup','touchstart','touchmove','touchend','click'])el.addEventListener(key,e=>e.stopPropagation());
+ window.addEventListener('keydown',e=>{
+ if(active){e.stopImmediatePropagation();if(!e.repeat&&['Escape','KeyI'].includes(e.code))close();return}
+ if(!Ze||je||It||er||Me.over||e.repeat)return;if(e.code==='KeyI')open();if(e.code==='KeyJ')change()
+ },true);
+ function render(){
+ bar.hidden=!Ze||je||It||er||Me.over||active;if(!active)return false;
+ Mp.getDelta();const actor=harbor.actor,home=actor.parent,pos=actor.position.clone(),rot=actor.quaternion.clone(),vis=actor.visible;
+ try{
+ harbor.pose(ctrl,0,0,0,0,true,gun);gun.removeFromParent();scene.add(actor);actor.position.set(0,0,0);actor.rotation.set(0,0,0);
+ cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+ const d=Math.max(4.5,2.4/cam.aspect)/zoom;
+ cam.position.set(Math.sin(yaw)*d*Math.cos(tilt),focus+d*Math.sin(tilt),-Math.cos(yaw)*d*Math.cos(tilt));cam.lookAt(0,focus,0);
+ $A.setScissorTest(false);$A.setViewport(0,0,innerWidth,innerHeight);$A.clear();$A.render(scene,cam)
+ }finally{home.add(actor);actor.position.copy(pos);actor.quaternion.copy(rot);actor.visible=vis}
+ return true
+ }
+ bar.hidden=true;return {render,get wide(){return wide}}
+})();
 
 window.meridianReady=true;})();
 /**
