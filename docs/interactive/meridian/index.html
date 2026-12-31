@@ -833,7 +833,7 @@ body.viewingHero #modelView{display:block!important;inset:0;user-select:none;cur
         <div id="bootState" role="status">Enable JavaScript and WebGL 2 to play.</div><div class="title-hint">
           T stop or resume · Hold T for powers · WASD / stick move · L-click fire · R-click / E Prism Bubble · C pop · hold R rewind · F Pip recon
         </div>
-        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 22</div>
+        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 23</div>
       </div>
     </div>
   </div>
@@ -6023,20 +6023,53 @@ const harbor=(()=>{
  };
  coverArt.src='./cover.jpg';
  const optics=new _A;skel.Head.add(optics);
- const glass=new FA({color:0xaad8ea,transparent:true,opacity:.078,roughness:.13,metalness:.4,depthWrite:false,side:ce});
- const graphite=new FA({color:0x1b2a37,roughness:.25,metalness:.79});
- for(const side of [-1,1]){
-  const pane=new ot(.029,.014,8,4),p=pane.attributes.position;
-  for(let i=0;i<p.count;i++){
-   const u=p.getX(i)/.0145,v=p.getY(i)/.007;
-   p.setXYZ(i,p.getX(i)*(1-.08*v*v),p.getY(i)*(1-.12*u*u),-.0014*u*u-.002*side*u)
-  }
-  pane.computeVertexNormals();model(new L(pane,glass),optics,side*.0203,.056,.0595);
-  strip(optics,graphite,side*.0202,.064,.059,.031,.00085,.0012).rotation.y=side*.12;
+ const kit=[optics],brass=new FA({color:0xbf935e,metalness:.77,roughness:.34}),cloth=new FA({color:0x121a21,roughness:.95}),ice=new FA({color:0x06bddd,emissive:0x00aaff,emissiveIntensity:2}),glass=new FA({color:0x07334a,metalness:.62,roughness:.18}),graphite=new FA({color:0x23303d,metalness:.72,roughness:.32});
+ function mount(b,x,y,z){let part=model(new _A,b,x,y,z);kit.push(part);return part}
+ function disc(root,m,x,y,z,r,h,n=24){return model(new L(new ee(r,r,h,n),m),root,x,y,z)}
+ // Build tapered beveled goggle shells in head space.
+ for(const s of [-1,1]){
+ const eye=model(new _A,optics,s*.021,.056,.061);eye.rotation.y=s*.28;eye.rotation.z=s*.105;
+ function shield(m,w,h,z){
+ const points=[[-19,3],[-16,12],[15,12],[21,6],[18,-5],[10,-13],[-9,-13],[-17,-6]],v=[];
+ const pt=(i,a,d)=>[s*points[i][0]*w*a*.001,points[i][1]*h*a*.001,z+d];
+ for(let i=0;i<8;i++){let j=(i+1)%8,A=pt(i,1,-.006),B=pt(j,1,-.006),C=pt(j,.88,0),D=pt(i,.88,0);v.push(...A,...B,...C,...C,...D,...A,...D,...C,0,0,z+.001)}
+ const geo=new se;geo.setAttribute('position',new ue(new Float32Array(v),3));geo.computeVertexNormals();m.side=ce;model(new L(geo,m),eye,0,0,0)}
+ shield(graphite,1.11,1.13,.003);shield(glass,.97,.94,.005);
+ strip(eye,ice,0,0,.0062,.019,.0034,.001);
+ strip(optics,graphite,s*.042,.059,.025,.008,.016,.061).rotation.y=-s*.15;
+ disc(optics,graphite,s*.042,.058,.044,.009,.008,10).rotation.z=Math.PI/2;
+ disc(optics,brass,s*.047,.058,.044,.005,.001,8).rotation.z=Math.PI/2;
+ }
+ strip(optics,graphite,0,.064,.067,.016,.006,.006);
+ const collar=mount(skel.Chest,0,.145,0);
+ for(let j=0;j<3;j++){let ring=model(new L(new ke(.055-j*.003,.014,10,40),cloth),collar,0,j*.009,0);ring.rotation.set(1.34+j*.06,.12-j*.13,0);ring.scale.y=.91}
+ const wrist=mount(skel.ForearmL,.081,.004,.024);wrist.rotation.y=-.29;
+ for(const [x,r,m,h] of [[0,.027,graphite,.026],[-.011,.028,brass,.002],[.011,.028,brass,.002]])disc(wrist,m,x,0,0,r,h,16).rotation.z=Math.PI/2;
+ const dial=model(new _A,wrist,0,0,0);dial.rotation.x=.84;
+ for(const [y,r,m,h] of [[.026,.018,graphite,.008],[.031,.016,brass,.003],[.033,.014,glass,.002],[.034,.012,ice,.001],[.035,.011,glass,.001],[.036,.003,ice,.001]])disc(dial,m,0,y,0,r,h);
+ const needle=strip(dial,ice,0,.036,0,.019,.0006,.0008);
+ needle.onBeforeRender=()=>{needle.rotation.y=-IA.globalEffectiveScale*2.5;ice.emissiveIntensity=.92+.65*Math.exp(-((timePad.phase-.15)**2)/.004)};
+ const mask=model(new _A,optics,0,0,0),titanium=new FA({color:0x58626d,metalness:.6,roughness:.39,side:ce});
+ let masked=true;try{masked=localStorage.getItem('meridian.mask')!=='off'}catch{}
+ const toggle=document.createElement('button');toggle.id='maskSwitch';toggle.style.cssText='position:absolute;top:60px;right:14px;pointer-events:auto';
+ document.querySelector('#modelView header').append(toggle);
+ function fit(){mask.visible=masked;toggle.textContent=masked?'Mask on':'Mask off';toggle.setAttribute('aria-pressed',String(masked))}
+ toggle.onclick=()=>{if(choice===3){document.getElementById('finishHero').textContent=finish(0);masked=true}else masked=!masked;fit();try{localStorage.setItem('meridian.mask',masked?'on':'off')}catch{}};fit();
+ const vent=new FA({color:0x090f16,roughness:.6,side:ce});
+ for(const s of [-1,1]){
+ function panel3(m,...verts){
+ const v=[];for(let i=2;i<verts.length;i++)for(const [x,y,z] of [verts[0],verts[i-1],verts[i]])v.push(s*x*.001,y*.001,z*.001);
+ const geo=new se;geo.setAttribute('position',new ue(new Float32Array(v),3));geo.computeVertexNormals();m.side=ce;model(new L(geo,m),mask,0,0,0)}
+ const rows=[[[0,53,70],[8,50,69],[19,41,64],[37,45,51],[45,53,23]],[[0,43,80],[10,40,76],[20,36,67],[38,40,53],[45,48,23]],[[0,12,73],[9,12,72],[18,10,66],[33,14,51],[44,25,20]],[[0,1,69],[10,1,67],[16,3,62],[30,9,48],[41,19,19]],[[0,-3,48],[9,-3,48],[14,-1,45],[26,5,37],[35,16,18]]];
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++)panel3(i===0||i===2&&j===0?titanium:j===0?vent:graphite,rows[i][j],rows[i][j+1],rows[i+1][j+1],rows[i+1][j]);
+ const port=model(new _A,mask,s*.029,.023,.057);port.rotation.y=s*.8;
+ for(const [z,r,m] of [[0,.012,vent],[.003,.01,titanium],[.005,.008,graphite],[.006,.006,vent]])disc(port,m,0,0,z,r,.004).rotation.x=Math.PI/2;
+ for(let i=0;i<3;i++)strip(port,titanium,0,.0026*(i-1),.008,.008,.0006,.0005);
+ for(let i=0;i<3;i++)strip(mask,vent,s*.013,.034-i*.004,.074-i*.0006,.005,.0016,.002).rotation.y=s*.6;
  }
  function finish(k){
  choice=finishes[k]?k:0;let [name,c,t]=finishes[choice];shade.value.setHex(c);edgeTone.value.setHex(t);legacy.value=choice===3?1:0;
- optics.visible=!legacy.value;crest.visible=true;crestMat.color.copy(edgeTone.value);crestMat.emissive.copy(edgeTone.value);
+ toggle.hidden=choice===3;kit.forEach(o=>o.visible=!legacy.value);crest.visible=true;crestMat.color.copy(edgeTone.value);crestMat.emissive.copy(edgeTone.value);
  try{localStorage.setItem('meridian.finish',String(choice))}catch{}
  return name}
  window.meridianFinish=()=>finish((choice+1)%finishes.length);window.meridianGrip=grasp;
@@ -6071,6 +6104,13 @@ const harbor=(()=>{
  diffuseColor.rgb=mix(diffuseColor.rgb,accentColor*(.28+lum*2.),max(trim,collar));
  if(P.y>229.&&P.y<297.&&X<34.&&P.z>56.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.025,.04,.06),1.-smoothstep(27.,33.,length(vec2(X,P.y-263.))));
  }
+ if(X>343.){
+ float seam=smoothstep(.8,1.5,abs(mod(X-347.,13.)-6.5));
+ float lightness=dot(base,vec3(.28,.54,.18));
+ diffuseColor.rgb=vec3(.021,.032,.047)*(.5+lightness*3.)*(.58+.42*seam);
+ metalMask=.55*seam;
+ if(X>380.&&X<388.&&P.y>278.)diffuseColor.rgb=mix(diffuseColor.rgb,accentColor*.42,seam);
+ }
  if(P.y>340.){
  vec2 eye=vec2(X-19.4,P.y-410.65);
  if(P.z>36.&&abs(eye.x)<11.&&abs(eye.y)<5.){
@@ -6093,6 +6133,7 @@ const harbor=(()=>{
  }
  }
  `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.37,metalMask);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.59,metalMask);');
+ s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(originalLook<.5 && abs(bindCoord.x)>343.)totalEmissiveRadiance*=.035;');
  };m.needsUpdate=true
  });
 
