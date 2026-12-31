@@ -833,7 +833,7 @@ body.viewingHero #modelView{display:block!important;inset:0;user-select:none;cur
         <div id="bootState" role="status">Enable JavaScript and WebGL 2 to play.</div><div class="title-hint">
           T stop or resume · Hold T for powers · WASD / stick move · L-click fire · R-click / E Prism Bubble · C pop · hold R rewind · F Pip recon
         </div>
-        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 16</div>
+        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 17</div>
       </div>
     </div>
   </div>
@@ -5944,6 +5944,21 @@ const harbor=(()=>{
  for(let j=0;j<19;j++){const a=j*Math.PI/3+Math.PI/2,r=.022-j*.00104,pt=[Math.cos(a)*r,Math.sin(a)*r];
  if(last){const xx=pt[0]-last[0],yy=pt[1]-last[1],piece=strip(crest,crestMat,(last[0]+pt[0])/2,(last[1]+pt[1])/2,.003,Math.hypot(xx,yy)+.0014,.003,.0016);piece.rotation.z=Math.atan2(yy,xx)}
  last=pt}
+ // UVs follow the stepped outer silhouette of the O on the original 864 × 1152 cover.
+ const coverArt=new Image();
+ coverArt.onload=()=>{
+ const tile=it(256),ctx=tile.getContext('2d');ctx.drawImage(coverArt,195,26,180,180,0,0,256,256);
+ const logo=new Et(tile);logo.colorSpace=ye;logo.anisotropy=4;logo.needsUpdate=true;
+ const outline=[[91,23],[113,35],[113,39],[130,49],[134,60],[137,49],[156,60],[156,83],[152,89],[152,112],[156,116],[156,137],[136,149],[131,147],[112,158],[101,157],[111,163],[91,174],[71,163],[69,159],[49,149],[45,150],[25,138],[25,116],[29,111],[29,89],[25,84],[25,60],[46,49],[51,49],[70,38],[80,38],[70,34]];
+ const xyz=[],uv=[];for(let i=0;i<outline.length;i++){
+ for(const [x,y] of [[91,99],outline[(i+1)%outline.length],outline[i]]){
+ xyz.push((x-91)*.000329,(99-y)*.000329,.0024);uv.push(x/180,1-y/180)
+ }}
+ const face=new se;face.setAttribute('position',new ue(new Float32Array(xyz),3));face.setAttribute('uv',new ue(new Float32Array(uv),2));face.computeVertexNormals();
+ const medallion=new L(face,new FA({map:logo,emissiveMap:logo,emissive:0xffffff,emissiveIntensity:.59,metalness:.34,roughness:.4,side:ce}));
+ medallion.name='CODEX cover O';crest.add(medallion);for(const o of crest.children)if(o!==seal&&o!==medallion)o.visible=false;
+ };
+ coverArt.src='./cover.jpg';
  const optics=new _A;skel.Head.add(optics);
  const glass=new FA({color:0xaad8ea,transparent:true,opacity:.078,roughness:.13,metalness:.4,depthWrite:false,side:ce});
  const graphite=new FA({color:0x1b2a37,roughness:.25,metalness:.79});
@@ -5958,7 +5973,7 @@ const harbor=(()=>{
  }
  function finish(k){
  choice=finishes[k]?k:0;let [name,c,t]=finishes[choice];shade.value.setHex(c);edgeTone.value.setHex(t);legacy.value=choice===3?1:0;
- optics.visible=crest.visible=!legacy.value;crestMat.color.copy(edgeTone.value);crestMat.emissive.copy(edgeTone.value);
+ optics.visible=!legacy.value;crest.visible=true;crestMat.color.copy(edgeTone.value);crestMat.emissive.copy(edgeTone.value);
  try{localStorage.setItem('meridian.finish',String(choice))}catch{}
  return name}
  window.meridianFinish=()=>finish((choice+1)%finishes.length);window.meridianGrip=grasp;
