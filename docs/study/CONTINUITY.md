@@ -56,4 +56,6 @@ Back: ‹ The Study
 - [ ] Continuity sheet updated
 - [ ] Preview shared with Valentin; published only after his yes
 
-Automated check: `python3 tools/study_check.py` (serves `docs/` and drives headless Chrome).
+Desk map and field journal use the complete images in `objects/`, labeled as AI illustrations. The open map also shows the public-domain 1912 Kent map credited in `exhibits/CREDITS.md`.
+
+Automated check: `python3 tools/study_check.py` (serves `docs/` and drives headless Chrome). The check fails if the desk map or journal is still a `desk.jpg` crop, or if the open view does not load the whole object.
