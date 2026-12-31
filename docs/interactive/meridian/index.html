@@ -833,7 +833,7 @@ body.viewingHero #modelView{display:block!important;inset:0;user-select:none;cur
         <div id="bootState" role="status">Enable JavaScript and WebGL 2 to play.</div><div class="title-hint">
           T stop or resume · Hold T for powers · WASD / stick move · L-click fire · R-click / E Prism Bubble · C pop · hold R rewind · F Pip recon
         </div>
-        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 17</div>
+        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 18</div>
       </div>
     </div>
   </div>
@@ -5956,6 +5956,29 @@ const harbor=(()=>{
  }}
  const face=new se;face.setAttribute('position',new ue(new Float32Array(xyz),3));face.setAttribute('uv',new ue(new Float32Array(uv),2));face.computeVertexNormals();
  const medallion=new L(face,new FA({map:logo,emissiveMap:logo,emissive:0xffffff,emissiveIntensity:.59,metalness:.34,roughness:.4,side:ce}));
+ // Isolate teal inlays once. A soft second mask carries spill onto the adjacent metal.
+ const mask=it(256),mc=mask.getContext('2d'),src=ctx.getImageData(0,0,256,256);
+ for(let j=0;j<src.data.length;j+=4){
+  const [r,g,b]=src.data.subarray(j,j+3);
+  const k=Math.min(1,Math.max(0,(Math.min(g,b)-r-5)/32))*Math.min(1,g/72);
+  src.data[j]=src.data[j+1]=src.data[j+2]=Math.round(255*k);src.data[j+3]=255
+ }
+ mc.putImageData(src,0,0);
+ const spill=it(256),sc=spill.getContext('2d');sc.filter='blur(5px)';sc.drawImage(mask,0,0);
+ const soft=sc.getImageData(0,0,256,256);
+ for(let j=0;j<src.data.length;j+=4)src.data[j+1]=soft.data[j];
+ mc.putImageData(src,0,0);
+ const channels=new Et(mask),beat={value:.42},reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ medallion.material.onBeforeCompile=shader=>{
+ shader.uniforms.inlayMask={value:channels};shader.uniforms.heartLight=beat;
+ shader.fragmentShader='uniform sampler2D inlayMask; uniform float heartLight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ vec2 inlay=texture2D(inlayMask,vMapUv).rg;
+ totalEmissiveRadiance+=vec3(.012,.82,1.)*heartLight*(inlay.r+.36*inlay.g);`);
+ };
+ medallion.onBeforeRender=()=>{
+ const t=performance.now()*.001% .9;
+ beat.value=reduced.matches?.45:.32+.63*Math.exp(-((t-.15)**2)/.0027)+.29*Math.exp(-((t-.32)**2)/.005);
+ };
  medallion.name='CODEX cover O';crest.add(medallion);for(const o of crest.children)if(o!==seal&&o!==medallion)o.visible=false;
  };
  coverArt.src='./cover.jpg';
