@@ -64,8 +64,26 @@ header h1{font:clamp(21px,2.3vw,39px) Georgia;color:#ffe3ae}
 .cut.selected{transform-box:view-box;scale:1.025;transition:scale .58s ease-out}
 .still *,.still *:after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.cut.selected{scale:1}}
-</style></head><body><header><a href="../#history">‹ The Study</a><h1>Abraham’s Journey</h1><button id="motion">Pause motion</button><small id="count"></small></header>
+
+#discover{color:#ffdda5;font-size:14px;min-height:38px;padding:7px 14px}
+#discover[aria-pressed=true],#advance{background:#ffe1ac;color:#211609}
+#quest:not([hidden]){display:flex;gap:14px;align-items:center;justify-content:space-between;padding:12px 5vw;background:linear-gradient(95deg,#16283a,#111924);border-bottom:1px solid var(--line)}
+#quest button{flex:none;font-size:14px}
+#clue{font:clamp(18px,1.6vw,24px)/1.24 Georgia;color:#fff3da}
+#feedback{font-size:14px;color:#ffdc9c}
+.cut.hinted path{stroke-opacity:1;stroke-width:2;fill:#ffda8855;filter:drop-shadow(0 0 5px #ffc66c)}
+.tile.complete b{background:#f6d297;color:#141821}
+.tile.complete b:after{content:'✓';position:absolute;left:30px;color:#ffd68b}
+.guiding #legend{visibility:hidden}
+@media(max-width:790px){#quest:not([hidden]){padding:8px 3vw;gap:8px}#quest button,#discover{font-size:12px;padding:5px 9px}#clue{font-size:16px}#feedback{font-size:13px}#score{font-size:10px}}
+@media(max-width:510px){#count{display:none}header h1{font-size:20px}}
+@media(max-height:500px) and (orientation:landscape){#quest:not([hidden]){padding:4px 3vw}#clue{font-size:16px}header h1{margin:0}#quest:not([hidden])+#stage{height:58svh}}
+</style></head><body><header><a href="../#history">‹ The Study</a><h1>Abraham’s Journey</h1><button id="discover">✧ Discover</button><button id="motion">Pause motion</button><small id="count"></small></header>
 <main>
+<section hidden id="quest" aria-label="Discovery trail">
+<div aria-live="polite"><small id="score"></small><div id="clue" tabindex="-1"></div><div id="feedback"></div></div>
+<button id="help">Hint</button><button id="advance" hidden>Next clue →</button>
+</section>
 <section id="stage" aria-label="Explore the painting">
 <div id="set"></div><canvas id="air" class="art" aria-hidden="true"></canvas>
 
@@ -156,6 +174,95 @@ const pins=stops.map(([key,label,title],i)=>{
  pin.onclick=()=>show(i);rail.append(pin);return pin
 })
 function center(smooth){rail.scrollTo({left:pins[index].offsetLeft+pins[index].offsetWidth/2-rail.clientWidth/2,behavior:smooth&&!reduce.matches?'smooth':'instant'})}
+
+const trail=[
+ [[0,'Find the city the family is leaving behind.','Look across the river for a stepped tower.'],[2,'Who leads the first departure, before Abram sets out from Haran?','Find the older man pointing across the river.']],
+ [[4,'Find the landmark at Moreh where Abram stops near Shechem.','Look for the spreading branches on the right.'],[2,'What does Abram build here that he cannot pack for the next journey?','Look for stones stacked beside the kneeling traveler.']],
+ [[1,'Where does the household go when food runs short?','Look at the pointed monuments across the water.'],[0,'Whom does Abram ask to call herself his sister?','Find the woman in red.']],
+ [[0,'Who worries that someone outside his family line will inherit his household?','Look for the man with his arms outstretched.'],[1,'What does God ask him to count?','Trace the bright arc overhead.']],
+ [[1,'Where does the messenger find a traveler in the wilderness?','Look for water between the reeds.'],[0,'Who gives the Lord a name that recalls being seen?','Look beside the water for the woman seated on a rock.']],
+ [[1,'Who falls facedown and receives a name meaning father of many nations?','Look for the man bowed to the earth.'],[0,'Who receives a new name and a promise that kings will come from her?','Look in the tent opening.']],
+ [[2,'Find the child whose name recalls laughter.','Look for the smallest face in the painting.'],[1,'Who says that everyone who hears the news will laugh with her?','Find the smiling mother.']],
+ [[3,'Who asks his father where the lamb is?','Find the younger person in the embrace.'],[0,'What does Abraham see caught by its horns?','Look among the branches on the left.']]
+]
+const progressKey='study-abraham-discover-v1'
+let guiding=false,found=new Set(),task=-1,sessionOnly=false
+try{
+ const saved=JSON.parse(localStorage.getItem(progressKey)||'[]')
+ if(Array.isArray(saved))found=new Set(saved.filter(n=>Number.isInteger(n)&&n>=0&&n<16))
+}catch{sessionOnly=true}
+function clearHint(){
+ active?.querySelectorAll('.cut').forEach(el=>el.classList.remove('hinted'))
+}
+function guide(reset=false){
+ $('quest').hidden=!guiding
+ $('discover').setAttribute('aria-pressed',String(guiding))
+ $('discover').textContent=guiding?'Exit discovery':found.size===16?'Discoveries ✓':found.size?'Resume discovery':'✧ Discover'
+ stage.classList.toggle('guiding',guiding)
+ pins.forEach((pin,n)=>{
+  const count=Number(found.has(n*2))+Number(found.has(n*2+1))
+  pin.classList.toggle('complete',guiding&&count===2)
+  pin.setAttribute('aria-label',stops[n][1]+' · '+stops[n][2]+(guiding?' · '+count+' of 2 found':''))
+ })
+ if(!guiding)return
+ if(reset){
+  clearHint()
+  task=[index*2,index*2+1].find(n=>!found.has(n))??-1
+ }
+ const solved=task<0||found.has(task),done=found.size===16
+ $('score').textContent=found.size+' / 16 found'+(sessionOnly?' · This visit only':'')
+ $('clue').textContent=done?'✓ '+trail[index].map(([n])=>details[index][n][2]).join(' and ')+' · Which promise connects the stars to the child in Sarah’s arms?':task<0?'Found here · '+trail[index].map(([n])=>details[index][n][2]).join(' and '):solved?'✓ '+details[index][trail[index][task%2][0]][2]+' · '+trail[index][task%2][1]:trail[index][task%2][1]
+ $('feedback').textContent=''
+ $('help').hidden=solved
+ $('advance').hidden=!solved
+ $('advance').textContent=done?'Reflect in notes':'Next clue →'
+}
+function checkFind(n){
+ if(!guiding||task<0||found.has(task))return true
+ const [target,,hint]=trail[index][task%2]
+ if(n!==target){
+  $('feedback').textContent='You found '+details[index][n][2]+'. '+hint
+  return false
+ }
+ clearHint()
+ found.add(task)
+ try{localStorage.setItem(progressKey,JSON.stringify([...found]))}catch{sessionOnly=true}
+ guide()
+ return true
+}
+$('help').onclick=()=>{
+ if(task<0)return
+ const [n,,hint]=trail[index][task%2]
+ $('feedback').textContent=hint
+ active?.querySelectorAll('.cut')[n]?.classList.add('hinted')
+}
+$('discover').onclick=()=>{
+ dismiss();clearHint();guiding=!guiding
+ if(guiding&&found.size<16&&found.has(index*2)&&found.has(index*2+1)){
+  for(let n=0;n<16;n++)if(!found.has(n)){show(Math.floor(n/2));return}
+ }
+ guide(true)
+}
+$('advance').onclick=()=>{
+ dismiss()
+ if(found.size===16){
+  guiding=false;guide()
+  $('journal').open=true
+  $('note').placeholder='How do the stars and Isaac’s birth connect?'
+  $('note').focus()
+  return
+ }
+ for(let j=0;j<8;j++){
+  const n=(index+j)%8
+  if(!found.has(2*n)||!found.has(2*n+1)){
+   if(n===index)guide(true)
+   else show(n)
+   $('clue').focus({preventScroll:true})
+   break
+  }
+ }
+}
+
 function dismiss(focus=false){
  $('tip').hidden=true;$('points').hidden=false;$('legend').hidden=false
  frame=null
@@ -184,6 +291,7 @@ function paint(i){
   $('set').append(layer)
   active=layer.firstChild
   layer.getBoundingClientRect();layer.classList.add('live')
+  
   if(old)old.querySelector('.targets')?.remove()
   if(old)setTimeout(()=>old.remove(),reduce.matches?0:700)
   const hint='✧  Tap a person or object to look closer'
@@ -197,6 +305,7 @@ function paint(i){
     return '<defs><clipPath id="'+id+'"><path d="'+d+'"/></clipPath></defs><g class="cut'+(grouped.includes(n)?' raised':'')+'"><image href="s'+i+'.webp" width="600" height="292" preserveAspectRatio="none" clip-path="url(#'+id+')"/><path d="'+d+'"/></g>'
   }).join('')+'</svg>')
   const cuts=active.querySelectorAll('.cut')
+  if(guiding&&task>=0&&!found.has(task)&&$('feedback').textContent===trail[i][task%2][2])$('help').onclick()
   details[i].forEach(([,,name,ref,body],n)=>{
    const p=document.createElement('button'),cut=cuts[n],path=cut.lastElementChild
    p.textContent=name;p.setAttribute('aria-pressed','false')
@@ -210,7 +319,7 @@ function paint(i){
    }
    p.onfocus=()=>preview(true);p.onblur=()=>preview(false)
    path.onclick=p.onclick=()=>{
-    if(ticket!==version)return
+    if(ticket!==version||!checkFind(n))return
     if(trigger===p)return dismiss()
     dismiss()
     trigger=p
@@ -240,7 +349,8 @@ function paint(i){
  art.src='s'+i+'.webp'
 }
 function show(i,first=false){
- index=Math.max(0,Math.min(i,7));paint(index)
+ index=Math.max(0,Math.min(i,7));paint(index);guide(true)
+ $('note').placeholder="What stands out to you?"
  $('count').textContent=pad(index)+' / 08'
  const [key,label,title,ref,story,q]=stops[index]
  pins.forEach((p,n)=>p.setAttribute('aria-current',n===index?'step':'false'))
