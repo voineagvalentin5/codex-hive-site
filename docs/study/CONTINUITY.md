@@ -56,6 +56,6 @@ Back: ‹ The Study
 - [ ] Continuity sheet updated
 - [ ] Preview shared with Valentin; published only after his yes
 
-Desk map and field journal use the complete images in `objects/`, labeled as AI illustrations. The open map also shows the public-domain 1912 Kent map credited in `exhibits/CREDITS.md`.
+Desk map and field journal use the complete images in `objects/`. On the desk each has a small “AI art” tag; the open view and `exhibits/CREDITS.md` use the full label “AI illustration”. The open map also shows the public-domain 1912 Kent map credited in `exhibits/CREDITS.md`.
 
-Automated check: `python3 tools/study_check.py` (serves `docs/` and drives headless Chrome). The check fails if the desk map or journal is still a `desk.jpg` crop, or if the open view does not load the whole object.
+Automated check: `python3 tools/study_check.py` (serves `docs/` and drives headless Chrome). The check fails if the desk map or journal is still a `desk.jpg` crop, if the desk tag is not a small “AI art” mark, if a desk label overlaps a neighbouring object, or if the open view does not load the whole object.

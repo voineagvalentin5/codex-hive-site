@@ -17,8 +17,8 @@ The field journal and the regional map on the desk were cut out of `desk.jpg`, w
 
 | File | Subject | Notes |
 | --- | --- | --- |
-| `objects/journal.webp` | Closed field journal | AI illustration. Whole book, no overlapping desk objects. |
-| `objects/map.webp` | Desk map of Galilee, the coast and Judea | AI illustration. Schematic, not a survey. Whole sheet, no overlapping desk objects. |
+| `objects/journal.webp` | Closed field journal | AI illustration. Whole book, no overlapping desk objects. The desk shows a small “AI art” tag; the open journal and this credit use the full label. |
+| `objects/map.webp` | Desk map of Galilee, the coast and Judea | AI illustration. Schematic, not a survey. Whole sheet, no overlapping desk objects. Caesarea is on the coast and Capernaum is on the northwest shore of the Sea of Galilee. The desk shows a small “AI art” tag; the open map and this credit use the full label. |
 
 The open map view also shows the 1912 Kent map above, with the credit in the table. The working relief remains a schematic.
 

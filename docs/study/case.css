@@ -1,6 +1,6 @@
 #trail{position:fixed;bottom:104px;left:50%;transform:translateX(-50%);background:#241b12ef;color:#ffe0a7;white-space:nowrap;border:1px solid #b7945e;padding:9px 18px;border-radius:32px;font:15px Georgia;box-shadow:0 6px 18px #0008}
 .lab #trail,.hint~#trail{display:none}.exTag{position:absolute;right:6%;bottom:12%;background:#ddc496;color:#472615;font:bold .7cqw Georgia;transform:rotate(-6deg)}
-.aiNote{position:absolute;left:4%;right:4%;bottom:4%;background:#1a120cee;color:#ffe1a7;font:600 .55cqw/1.25 system-ui;padding:.35cqw .4cqw;border:1px solid #C87600}
+.aiNote{position:absolute;left:4%;right:4%;bottom:4%;max-width:92%;background:#1a120cee;color:#ffe1a7;font:600 .55cqw/1.25 system-ui;padding:.35cqw .4cqw;border:1px solid #C87600;overflow:hidden}
 .specimen .photo.real{width:min(92%,340px);aspect-ratio:auto;background:none;padding:0}
 .specimen .photo.real img{display:block;width:100%;height:auto;border-radius:4px}
 .specimen .credit{font:12px/1.4 system-ui;color:#e5d8c3;margin:8px 0 0}

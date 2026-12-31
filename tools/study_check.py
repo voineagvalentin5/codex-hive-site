@@ -130,7 +130,68 @@ def run_viewport(browser, width: int, height: int) -> list[str]:
         check("desk.jpg" not in prop.inner_html(), f"{name} is not a desk.jpg crop")
         loaded = img.evaluate("el => el.complete && el.naturalWidth >= 400 && el.naturalHeight >= 400")
         check(bool(loaded), f"{name} complete image loaded")
-        check("AI illustration" in prop.inner_text(), f"{name} AI label")
+        tag_el = prop.locator(".aiArt")
+        check(tag_el.count() == 1 and tag_el.inner_text().strip() == "AI art", f"{name} desk tag is AI art")
+        check("AI illustration" not in prop.inner_text(), f"{name} desk has no banner label")
+        tag_box = tag_el.bounding_box()
+        prop_box = prop.bounding_box()
+        font_px = tag_el.evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
+        check(9 <= font_px <= 10, f"{name} desk tag is 9–10px ({font_px})")
+        if tag_box and prop_box:
+            check(tag_box["x"] >= prop_box["x"] - 1 and tag_box["y"] >= prop_box["y"] - 1 and tag_box["x"] + tag_box["width"] <= prop_box["x"] + prop_box["width"] + 1 and tag_box["y"] + tag_box["height"] <= prop_box["y"] + prop_box["height"] + 1, f"{name} desk tag stays inside the object")
+            check(tag_box["x"] + tag_box["width"] / 2 > prop_box["x"] + prop_box["width"] * 0.55, f"{name} desk tag sits on the right")
+            check(tag_box["y"] + tag_box["height"] / 2 > prop_box["y"] + prop_box["height"] * 0.55, f"{name} desk tag sits on the bottom")
+    overlaps = page.evaluate(
+        """() => {
+          const props = [...document.querySelectorAll('.prop')];
+          const labels = [...document.querySelectorAll('.prop .aiNote, .prop .aiArt, .prop .exTag, .prop .stamp, .prop .place')];
+          const hits = [];
+          for (const label of labels) {
+            const a = label.getBoundingClientRect();
+            const owner = label.closest('.prop');
+            for (const prop of props) {
+              if (prop === owner) continue;
+              const b = prop.getBoundingClientRect();
+              const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+              const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+              if (ox > 1 && oy > 1) hits.push((label.textContent || '').trim() + ' overlaps ' + (prop.dataset.name || 'prop'));
+            }
+          }
+          const map = document.querySelector("[data-name='Map']")?.getBoundingClientRect();
+          const journal = document.querySelector("[data-name='Journal']")?.getBoundingClientRect();
+          if (map && journal) {
+            const ox = Math.min(map.right, journal.right) - Math.max(map.left, journal.left);
+            const oy = Math.min(map.bottom, journal.bottom) - Math.max(map.top, journal.top);
+            if (ox > 1 && oy > 1) hits.push('Map overlaps Journal');
+          }
+          return hits;
+        }"""
+    )
+    check(not overlaps, "desk labels stay off neighbouring objects: " + "; ".join(overlaps[:6]))
+    page.evaluate("() => { for (let i = 0; i < 8; i++) zoom(0.8); }")
+    page.wait_for_timeout(80)
+    zoomed = page.evaluate(
+        """() => {
+          const props = [...document.querySelectorAll('.prop')];
+          const labels = [...document.querySelectorAll('.prop .aiNote, .prop .aiArt, .prop .exTag, .prop .stamp, .prop .place')];
+          const hits = [];
+          for (const label of labels) {
+            const a = label.getBoundingClientRect();
+            const owner = label.closest('.prop');
+            for (const prop of props) {
+              if (prop === owner) continue;
+              const b = prop.getBoundingClientRect();
+              const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+              const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+              if (ox > 1 && oy > 1) hits.push((label.textContent || '').trim() + ' overlaps ' + (prop.dataset.name || 'prop'));
+            }
+          }
+          return hits;
+        }"""
+    )
+    check(not zoomed, "zoomed-out desk labels stay off neighbouring objects: " + "; ".join(zoomed[:6]))
+    page.evaluate("() => reset()")
+    page.wait_for_timeout(80)
     if width <= 700:
         page.locator("[data-name='Case file']").click()
         page.wait_for_selector("#modal[open]")
@@ -244,6 +305,7 @@ def run_viewport(browser, width: int, height: int) -> list[str]:
     check(journal_img.count() == 1, "open journal shows the whole journal")
     check(bool(journal_img.evaluate("el => el.complete && el.naturalWidth >= 400")), "open journal image loaded")
     check("desk.jpg" not in page.locator("#deskJournal").inner_html(), "open journal is not a desk crop")
+    check("AI illustration" in page.locator("#deskJournal").inner_text(), "open journal AI label")
     page.screenshot(path=str(SHOTS / f"journal-{tag}.png"))
 
     # Old storage survives migration
