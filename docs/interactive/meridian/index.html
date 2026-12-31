@@ -833,7 +833,7 @@ body.viewingHero #modelView{display:block!important;inset:0;user-select:none;cur
         <div id="bootState" role="status">Enable JavaScript and WebGL 2 to play.</div><div class="title-hint">
           T stop or resume · Hold T for powers · WASD / stick move · L-click fire · R-click / E Prism Bubble · C pop · hold R rewind · F Pip recon
         </div>
-        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 24</div>
+        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 25</div>
       </div>
     </div>
   </div>
@@ -6042,7 +6042,22 @@ const harbor=(()=>{
  function finish(n){choice=n%4;suit.color.setHex([0xb9c1ca,0xf8ffff,0x738caf,0xe3ded6][choice]);try{localStorage.setItem('meridian.finish',choice)}catch{}return ['Onyx','Steel','Midnight','Original'][choice]}
  window.meridianFinish=()=>finish(choice+1);document.getElementById('finishHero').textContent=finish(choice);ready.push('hero')
  };
- atlas.src='./atlas24.webp';
+ let combatPose=false,customRig=false;
+ function backup(){atlas.src='./atlas24.webp'}
+ pp.load('./Meridian-Main.glb',({scene:g})=>{
+ let mat;g.traverse(o=>{if(o.isBone)skel[o.name]=o;if(o.isSkinnedMesh){mat=o.material;o.frustumCulled=false}});
+ if(!mat||!skel.R_Hand)return backup();
+ hero=model(g,actor,0,0,0,2.04);hero.rotation.y=Math.PI;customRig=true;
+ mat.roughness=.86;mat.metalness=.62;mat.emissiveMap=mat.map;mat.emissive.setRGB(.22,.22,.22);
+ mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ float lightSignal=smoothstep(.07,.39,diffuseColor.b-diffuseColor.r)*smoothstep(.09,.4,diffuseColor.g);
+ totalEmissiveRadiance+=lightSignal*vec3(.005,.53,.87);`)};
+ let k=0;try{k=Number(localStorage.getItem('meridian.finish'))||0}catch{}
+ function finish(n){k=n%4;mat.color.setHex([0xcfd6de,0xf0fbff,0x97b9ef,0xffffff][k]);try{localStorage.setItem('meridian.finish',k)}catch{}return ['Onyx','Steel','Midnight','Original'][k]}
+ window.meridianFinish=()=>finish(k+1);document.getElementById('finishHero').textContent=finish(k);
+ const poseBtn=document.createElement('button');poseBtn.id='pose25';poseBtn.style.cssText='position:absolute;right:0;top:48px;pointer-events:auto';poseBtn.textContent='Aim';poseBtn.onclick=()=>{combatPose=!combatPose;poseBtn.textContent=combatPose?'Relax':'Aim'};document.querySelector('#modelView header').append(poseBtn);
+ ready.push('hero')
+ },undefined,backup);
  asset('tower','./tower.glb',g=>{
  dress(g,.46);
  for(const [x,h,z,size] of [[-69,19,-70,38],[69,24,-84,42],[-41,8,-96,25],[41,10,-103,29],[82,18,19,48],[-79,25,28,49],[-55,8,74,33],[63,15,80,41]]){
@@ -6098,6 +6113,24 @@ const harbor=(()=>{
  if(!hero)return;if(window.meridianGrip)window.meridianGrip.value=inspect?.21:.87;
  ctrl.visible=false;actor.visible=true;actor.position.copy(he.position);actor.rotation.y=qn;
  const rot=(key,x,y,z)=>{skel[key]?.rotation.set(x,y,z)};
+ if(customRig){
+ const aiming=!inspect||combatPose,pitch=inspect?0:oi;
+ rot('Waist',.025*amount,0,0);rot('Spine02',.008*Math.sin(time*2),amount*.046*Math.sin(step),0);
+ rot('Head',-pitch*.65,aiming?-.22:0,0);
+ for(let s of [1,-1]){
+ const id=s>0?'L_':'R_',stride=s*Math.sin(step)*amount,bend=Math.max(0,stride)*.66;
+ rot(id+'Thigh',-stride*.5-bend*.4,0,0);rot(id+'Calf',bend,0,0);rot(id+'Foot',-bend*.45,0,0);
+ const a=aiming?(s<0?1:cast):0;
+ rot(id+'Upperarm',(-1.05-pitch)*a+stride*.25*(1-a),-s*.08*a,-s*1.10);
+ rot(id+'Forearm',0,-s*(.20+.36*a+kick*.12),-s*.21);
+ rot(id+'Hand',0,s*.10,0);
+ }
+ actor.updateMatrixWorld(true);
+ if(!inspect){
+ if(gun.parent!==sA)sA.add(gun);skel.R_Hand.getWorldPosition(gun.position);
+ gun.rotation.set(pitch+kick*.12,qn,0,'YXZ');gun.position.add(new f(.015,-.012,-.085).applyQuaternion(gun.quaternion));gun.visible=true}
+  actor.updateMatrixWorld(true);return
+ }
  rot('Spine',.035+amount*.11,-.1,0);rot('Chest',.012*Math.sin(time*2),.12*amount*Math.sin(step),0);
  rot('Head',-oi*.51-.05,.1,0);
  for(let s of [1,-1]){
@@ -6918,7 +6951,7 @@ const wardrobe=(()=>{
  panel.innerHTML='<header>CHARACTER <button id="finishHero" aria-label="Cycle armor finish">Finish</button><button id="closeModel">Resume ×</button></header><footer><div>Drag to rotate · Pinch or scroll to zoom</div><button data-shot="0">Body</button><button data-shot="1">Face</button><button data-shot="2">Armor</button><button data-shot="3">Back</button></footer>';
  document.body.append(bar,panel);
  const change=()=>{wide=!wide;bar.firstChild.textContent=wide?'Shoulder':'Full body'};
- function preset(n){yaw=n===3?Math.PI:n===1?0:.24;zoom=[1.11,4.8,2.35,1.11][n];focus=[1,1.797,1.49,1][n];tilt=.04}
+ function preset(n){yaw=n===3?Math.PI:n===1?0:.24;zoom=[1.11,4.8,2.35,1.11][n];focus=[1,1.821,1.49,1][n];tilt=.04}
  function open(){if(!Ze||je||It||er||Me.over||!harbor.actor.children.length)return;locked=!!document.pointerLockElement;if(locked)document.exitPointerLock();clearMissionInputs(true);preset(0);active=true;document.body.classList.add('viewingHero')}
  function close(){active=false;document.body.classList.remove('viewingHero');touch.clear();clearMissionInputs(true);Mp.getDelta();if(locked)Nt.requestPointerLock?.()}
  const touch=new Map();let gap=0;
