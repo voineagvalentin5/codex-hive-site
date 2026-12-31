@@ -228,7 +228,21 @@
     }
     .recon-label { display:inline-block; margin:6px 0 0; padding:3px 8px; border:1px solid var(--gold); color:var(--gold); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
     .step-sub { color: var(--muted); font-size: 13px; margin: 4px 0 12px; }
-    .case-section { scroll-margin-top: 88px; }
+    .case-section { scroll-margin-top: 96px; }
+    @media (max-width: 700px) {
+      .topbar-inner { flex-wrap: wrap; align-items: center; padding: 8px 10px; gap: 8px; }
+      .nav-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        justify-content: flex-start;
+        width: 100%;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+      }
+      .nav-pill { flex: 0 0 auto; }
+      .case-section { scroll-margin-top: 124px; }
+      .banner { scroll-margin-top: 124px; }
+    }
     .step-label {
       font-size: 10.5px;
       font-weight: 700;
@@ -1239,6 +1253,9 @@
       function jumpHash(){
         const id = location.hash.slice(1);
         const el = id && document.getElementById(id);
+        document.querySelectorAll('.nav-pill').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+        const pill = document.querySelector('.nav-pill.active');
+        if (pill) pill.scrollIntoView({inline:'center', block:'nearest'});
         if (el) el.scrollIntoView({block:'start'});
       }
       addEventListener('hashchange', jumpHash);

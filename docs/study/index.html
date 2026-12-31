@@ -13,7 +13,7 @@ dialog{color:inherit;background:linear-gradient(135deg,#30251b,#141413 80%);bord
 @media(max-width:380px){footer nav button{padding:6px 8px}}
 </style>
 <noscript>Turn on JavaScript for the interactive desk. <a href="study.pdf">Read the study</a> <a href="https://academy.codex-hive.com/">Hive Academy</a></noscript><div id=view><div id=scene></div></div>
-<header><div id=brand><a href="https://codex-hive.com/" class=homeLink>‹ Codex Hive · The Study</a><h1>Case File 01 · Yeshua</h1></div><nav><button id=flip role=switch aria-checked=false onclick="flipDesk()"><span>History</span><i></i><span>Lab</span></button><button onclick="sound()" id=audioBtn>Sound off</button><button onclick="go('help')" aria-label="Help">?</button><button onclick="full()" aria-label="Fullscreen">⛶</button></nav></header>
+<header><div id=brand><a href="https://codex-hive.com/" class=homeLink>‹ Codex Hive · The Study</a><h1>Case File 01 · Yeshua</h1><label class=caseSwitch>Case <select id=casePick aria-label="Switch case file"><option value="index">01 · Yeshua</option><option value="abraham">02 · Abraham</option></select></label></div><nav><button id=flip role=switch aria-checked=false onclick="flipDesk()"><span>History</span><i></i><span>Lab</span></button><button onclick="sound()" id=audioBtn aria-label="Sound">Sound off</button><button onclick="go('help')" aria-label="Help">?</button><button onclick="full()" aria-label="Fullscreen">⛶</button></nav></header>
 <aside id=dossier class=folded></aside><div id=tip hidden></div>
 <footer><nav><button onclick="go('map')">Map</button><button id=turn onclick="switchRoom()">↶ Study</button><button onclick="go('index')">Dossier</button><button onclick="go('notes')">Journal</button><button onclick="go('search')" aria-label="Search">Search</button><button onclick="go('books')">Books</button></nav><nav><button onclick="scene.classList.toggle('hint');this.classList.toggle('on')">Labels</button><button onclick="zoom(.8)" aria-label="Zoom out">−</button><button onclick="reset()">Fit</button><button onclick="zoom(1.25)" aria-label="Zoom in">+</button></nav></footer>
 <dialog id=modal><div class=bar><button id=back onclick="historyStack.pop();show(historyStack.at(-1))">‹ Back</button><small id=caption></small><button onclick="closeStudy()" aria-label="Close">✕</button></div><div id=body></div></dialog>
@@ -51,8 +51,9 @@ const props=[['Case file','index',9,56,29],['Pilate Stone','e4',32,41,8],['Ossua
 function crop(i){let [x,y,w,h,p,sw=2688,sh=1512,src='desk.jpg']=shapes[i];return 'background-image:url('+src+');background-size:'+100*sw/w+'% '+100*sh/h+'%;background-position:'+100*x/(sw-w)+'% '+100*y/(sh-h)+'%;clip-path:polygon('+p.split(',').map(k=>k.replace(' ','% ')+'%').join(',')+')'}
 
 let room=false,z=1,X,Y,W,H,layer=10,tab=0,ctx,rain
-function reset(){z=1;if(innerWidth<700){W=innerWidth;H=Math.min(W*9/16,innerHeight*.58)}else{W=Math.max(innerWidth,innerHeight*1.777);H=Math.min(W*9/16,innerHeight*1.04)}X=(innerWidth-W)/2;Y=(innerHeight-H)/2;paint()}
-function paint(){let w=W*z,h=H*z;X=w<=innerWidth?(innerWidth-w)/2:clamp(X,innerWidth-w,0);Y=h<=innerHeight?(innerHeight-h)/2:clamp(Y,innerHeight-h,0);Object.assign(scene.style,{width:w+'px',height:h+'px',left:X+'px',top:Y+'px'});$('dossier').hidden=lab||room||z>1.02||moving;placeDoor()}
+function chrome(){const head=document.querySelector('header').offsetHeight,foot=document.querySelector('footer').offsetHeight;return {head,foot,avail:Math.max(160,innerHeight-head-foot)}}
+function reset(){z=1;if(innerWidth<700&&!lab){const box=chrome();H=box.avail;W=H*16/9;X=W<=innerWidth?(innerWidth-W)/2:0;Y=box.head}else if(innerWidth<700){W=innerWidth;H=W*9/16;X=0;Y=(innerHeight-H)/2}else{W=Math.max(innerWidth,innerHeight*1.777);H=Math.min(W*9/16,innerHeight*1.04);X=(innerWidth-W)/2;Y=(innerHeight-H)/2}paint()}
+function paint(){let w=W*z,h=H*z;if(innerWidth<700&&!lab){const box=chrome();X=w<=innerWidth?(innerWidth-w)/2:clamp(X,innerWidth-w,0);Y=h<=box.avail?box.head+(box.avail-h)/2:clamp(Y,innerHeight-box.foot-h,box.head)}else{X=w<=innerWidth?(innerWidth-w)/2:clamp(X,innerWidth-w,0);Y=h<=innerHeight?(innerHeight-h)/2:clamp(Y,innerHeight-h,0)}Object.assign(scene.style,{width:w+'px',height:h+'px',left:X+'px',top:Y+'px'});$('dossier').hidden=lab||room||z>1.02||moving;placeDoor()}
 let moving=false
 function zoom(f,x=innerWidth/2,y=innerHeight/2){let n=clamp(z*f,Math.min(innerWidth/W,innerHeight/H),3);X=x-(x-X)*n/z;Y=y-(y-Y)*n/z;z=n;paint()}
 onresize=()=>{reset();render()}
@@ -177,10 +178,27 @@ addEventListener('popstate',()=>{
 #studioDoor{z-index:120;width:56px!important;height:58px!important;filter:drop-shadow(0 2px 4px black);color:#ffe4ae}
 #studioDoor:before{display:none}#studioDoor:after{top:22%}#studioDoor span{display:block;font:24px Georgia;line-height:36px}#studioDoor small{font:16px Georgia;text-shadow:0 1px 4px black}
 .through #view{transform:scale(1.18);filter:brightness(.1);transition:.25s;transform-origin:13% 85%}
+#caseDock,.caseSwitch{display:none}
+@media(max-width:700px){
+header{padding:8px 8px 6px;align-items:center;gap:6px;flex-wrap:nowrap}
+#brand{min-width:0;flex:1}
+#brand h1,.homeLink{display:none}
+.caseSwitch{display:flex;align-items:center;gap:6px;color:#F2A900;font:600 12px system-ui}
+.caseSwitch select{-webkit-appearance:none;appearance:none;color-scheme:dark;max-width:46vw;background:#1a140f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23F2A900' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center;color:#fff;border:1px solid #F2A90088;border-radius:7px;padding:7px 28px 7px 8px;min-height:40px}
+.caseSwitch select option{background:#1a140f;color:#fff}
+header nav{flex-wrap:nowrap;max-width:none;gap:4px}
+header nav button{min-width:36px;min-height:36px;padding:6px 8px;font-size:12px}
+#flip span{display:none}
+#audioBtn{font-size:0;width:36px}
+#audioBtn:after{content:'♪';font-size:16px}
 #caseDock{display:none}
-@media(max-width:700px){#caseDock{display:flex;position:fixed;left:8px;right:8px;top:max(118px,calc(env(safe-area-inset-top) + 110px));bottom:auto;z-index:40;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:none}#caseDock>*{pointer-events:auto;font-size:12px;padding:8px 10px;min-height:40px;background:#1a140fee;border-color:#F2A90088;color:#fff}#trail{bottom:max(118px,calc(env(safe-area-inset-bottom) + 108px));z-index:45}#studioDoor{display:none!important}}
-.lab #caseDock{display:none}
-@media(max-width:380px){#caseDock{top:max(132px,calc(env(safe-area-inset-top) + 124px))}}
+#trail{bottom:max(132px,calc(env(safe-area-inset-bottom) + 122px));z-index:45}
+@media(max-width:700px) and (max-height:700px){#trail{bottom:max(148px,calc(env(safe-area-inset-bottom) + 138px))}}
+#studioDoor{display:none!important}
+footer{padding:6px 8px max(8px,env(safe-area-inset-bottom))}
+}
+.lab #caseDock,.lab .caseSwitch{display:none}
 </style><script>if(location.hash==='#library'){lab=false;room=true;$('turn').textContent='↷ Desk'}reset();render();dossier();updateMode();if(!lab&&!room)welcomeCase();
 (function(){const h=location.hash.slice(1);if(h&&!['history','lab','library'].includes(h)){fromHistory=true;go(h);fromHistory=false}})()
+$('casePick').onchange=e=>{if(e.target.value==='abraham')location.href='abraham/';else go('index')}
 </script></html>

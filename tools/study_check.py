@@ -62,7 +62,11 @@ def main() -> int:
             launch = {"headless": True, "args": ["--no-sandbox", "--disable-gpu"]}
             if chrome:
                 launch["executable_path"] = chrome
-            browser = p.chromium.launch(**launch)
+            engine = os.environ.get("STUDY_ENGINE", "chromium")
+            if engine == "webkit":
+                browser = p.webkit.launch(headless=True)
+            else:
+                browser = p.chromium.launch(**launch)
             for w, h in VIEWPORTS:
                 failures.extend(run_viewport(browser, w, h))
             browser.close()
@@ -102,14 +106,29 @@ def run_viewport(browser, width: int, height: int) -> list[str]:
     page.goto(BASE + "/study/", wait_until="networkidle")
     page.wait_for_timeout(400)
     check("Case File 01" in page.locator("h1").inner_text(), "desk title")
-    check(page.locator("#caseDock").count() == 1, "case dock present")
+    check(page.locator("#casePick").count() == 1, "case switcher present")
     if width <= 700:
+        check(page.locator("#casePick").is_visible(), "case switcher visible")
+        header = page.locator("header").bounding_box()
+        footer = page.locator("footer").bounding_box()
+        scene = page.locator("#scene").bounding_box()
+        check(bool(header) and header["height"] <= 64, f"compact phone header ({header})")
+        if header and footer and scene:
+            gap = footer["y"] - (header["y"] + header["height"])
+            check(scene["height"] >= gap * 0.86, f"desk fills phone height ({scene['height']:.0f} of {gap:.0f})")
+        check(page.locator("#casePick").bounding_box()["y"] < 70, "case switcher in the top bar")
+        bg = page.locator("#casePick").evaluate("el => getComputedStyle(el).backgroundColor")
+        check(bg not in ("rgb(255, 255, 255)", "rgba(255, 255, 255, 1)", "white"), f"case switcher stays dark ({bg})")
         folder = page.locator("[data-name='Case file']").bounding_box()
-        journal = page.locator("[data-name='Journal']").bounding_box()
-        check(bool(folder) and folder["x"] >= -2 and folder["x"] + folder["width"] <= width + 2, "case folder on screen")
-        check(bool(journal) and journal["x"] >= -2 and journal["x"] + journal["width"] <= width + 2, "journal on screen")
-        check(page.locator("#caseDock").is_visible(), "case dock visible")
+        check(bool(folder) and folder["x"] < width and folder["x"] + folder["width"] > 0 and folder["y"] < height, "case folder hotspot on screen")
     page.screenshot(path=str(SHOTS / f"desk-{tag}.png"), full_page=False)
+    if width <= 700:
+        page.locator("[data-name='Case file']").click()
+        page.wait_for_selector("#modal[open]")
+        check(page.locator("#modal[open]").count() == 1, "case folder hotspot opens")
+        page.go_back()
+        page.wait_for_timeout(200)
+        check(page.locator("#modal[open]").count() == 0, "Back closes case folder")
 
     # Open clue, Back closes it
     page.locator("#trail").click()
@@ -158,8 +177,16 @@ def run_viewport(browser, width: int, height: int) -> list[str]:
     if width <= 700:
         pills = page.locator(".nav-pill")
         check(pills.count() == 6, "six inquiry pills")
-        last = pills.nth(5).bounding_box()
-        check(bool(last) and last["y"] < height, "inquiry nav shows step 6")
+        nav = page.locator(".nav-pills").bounding_box()
+        check(bool(nav) and nav["height"] <= 48, f"inquiry nav is one row ({nav})")
+        bar = page.locator(".topbar").bounding_box()
+        check(bool(bar) and bar["height"] <= 110, f"inquiry phone header stays compact ({bar})")
+        pills.nth(5).scroll_into_view_if_needed()
+        page.goto(BASE + "/study/inquiry.html#step-6", wait_until="networkidle")
+        page.wait_for_timeout(200)
+        heading = page.locator("#step-6 .step-label").bounding_box()
+        bar = page.locator(".topbar").bounding_box()
+        check(bool(heading) and bool(bar) and heading["y"] >= bar["y"] + bar["height"] - 2, "step heading clears sticky nav")
     page.goto(BASE + "/study/inquiry.html#step-6", wait_until="networkidle")
     page.locator(".q-btn[data-val='exploring']").click()
     saved = page.evaluate("() => localStorage.getItem('studyInquiry')")
@@ -181,8 +208,19 @@ def run_viewport(browser, width: int, height: int) -> list[str]:
     onward = page.locator("#onward").inner_text()
     check("The Lord Will Provide" in onward, "Moriah closing")
     check("Case File 01" in onward, "Moriah onward")
+    if width <= 700:
+        page.locator("#onward").scroll_into_view_if_needed()
+        step = page.locator("#step").bounding_box()
+        panel = page.locator("#onward").bounding_box()
+        check(bool(step) and bool(panel) and panel["y"] >= step["y"] + step["height"] - 1, "closing block sits below scene text")
+        check(page.locator("#onward").evaluate("el => getComputedStyle(el).position") == "static", "closing block is not an overlay")
     check(page.locator("#atlas").get_attribute("href") == "https://atlas.codex-hive.com/#journey-abraham", "Atlas deep link")
+    page.evaluate("() => window.scrollTo(0, 0)")
+    page.wait_for_timeout(100)
     page.screenshot(path=str(SHOTS / f"abraham-moriah-{tag}.png"))
+    if width <= 700:
+        page.locator("#onward").scroll_into_view_if_needed()
+        page.screenshot(path=str(SHOTS / f"abraham-onward-{tag}.png"))
 
     # Abraham note -> Study journal
     page.goto(BASE + "/study/abraham/#ur", wait_until="networkidle")
