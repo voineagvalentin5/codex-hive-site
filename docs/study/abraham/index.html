@@ -51,10 +51,23 @@ img.art,.near{transition:transform .45s ease-out,filter .4s,opacity .4s}
 header h1{font:clamp(21px,2.3vw,39px) Georgia;color:#ffe3ae}
 @media(max-width:790px){header{gap:4px;min-height:55px}header a,#count{font-size:10px;letter-spacing:.05em}#stage{height:clamp(222px,61vw,430px)}#legend{font-size:14px}#tip{top:auto;bottom:0;left:0!important;width:100%;transform:none;padding:10px 15px;border-radius:0;font-size:14px}#tip h3{display:inline;font-size:19px;margin-left:10px}#tip div{margin-top:4px}.arrow{width:36px}#rail{padding-bottom:10px}.tile{flex:1 0 101px}.tile img{height:55px}}
 @media(max-height:480px){#stage{height:64svh}header{min-height:40px;padding:5px 3vw}.tile img{height:42px}#rail{padding-bottom:6px}}
-@media(prefers-reduced-motion:reduce){*,:before,:after{transition:none!important;animation:none!important}}.lamp .camera:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 18% 35% at 12% 56%,#ffb239a8,transparent);mix-blend-mode:screen;animation:flame 2.1s infinite alternate}@keyframes flame{0%,75%{opacity:.4}20%,63%{opacity:.94}40%{opacity:.6}}@media(max-width:790px){#stage:has(#tip:not([hidden])){margin-bottom:150px;overflow:visible}#tip{top:100%;bottom:auto;height:150px;overflow:auto}#stage{z-index:1}.light strong{display:none}}#legend{user-select:none}#stage:has(#tip:not([hidden])) #air{opacity:.16}</style></head><body><header><a href="../#history">‹ The Study</a><h1>Abraham’s Journey</h1><small id="count"></small></header>
+@media(prefers-reduced-motion:reduce){*,:before,:after{transition:none!important;animation:none!important}}.lamp .camera:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 18% 35% at 12% 56%,#ffb239a8,transparent);mix-blend-mode:screen;animation:flame 2.1s infinite alternate}@keyframes flame{0%,75%{opacity:.4}20%,63%{opacity:.94}40%{opacity:.6}}@media(max-width:790px){#stage:has(#tip:not([hidden])){margin-bottom:150px;overflow:visible}#tip{top:100%;bottom:auto;height:150px;overflow:auto}#stage{z-index:1}.light strong{display:none}}#legend{user-select:none}#stage:has(#tip:not([hidden])) #air{opacity:.16}
+#motion{font-size:13px;min-height:36px;padding:6px 12px;color:#eed3a2}
+@media(max-width:650px){header h1{order:3;width:100%;text-align:center;margin:4px}#motion{font-size:12px;min-height:32px}}
+#stage{--x:0;--y:0;--a:calc(1% * var(--x));--b:calc(.8% * var(--y));--c:calc(-3% * var(--x));--d:calc(-4% * var(--y))}
+.art,.near{transition:filter .4s,opacity .4s}
+.front{transform:translate3d(calc(.1375% * var(--x)),calc(.091% * var(--y)),0) scale(1.035)}
+.raised{transform:translate(calc(-5px * var(--x)),calc(-2px * var(--y)))}
+.back,.front{transition:filter .42s}
+.examining :is(.back,.front){filter:brightness(.38) saturate(.48) blur(2px)}
+.cut path{stroke-linejoin:round;stroke-width:1.1}
+.cut.selected{transform-box:view-box;scale:1.025;transition:scale .58s ease-out}
+.still *,.still *:after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.cut.selected{scale:1}}
+</style></head><body><header><a href="../#history">‹ The Study</a><h1>Abraham’s Journey</h1><button id="motion">Pause motion</button><small id="count"></small></header>
 <main>
 <section id="stage" aria-label="Explore the painting">
-<div id="set"></div><canvas id="air" aria-hidden="true"></canvas>
+<div id="set"></div><canvas id="air" class="art" aria-hidden="true"></canvas>
 
 <div id="tip" hidden role="region" aria-label="Scene detail"><button aria-label="Close detail" id="close">×</button><small id="verse"></small><h3 id="object"></h3><div id="detail"></div></div>
 <div id="legend">✧ &nbsp; Tap a person or object to look closer</div>
@@ -76,7 +89,61 @@ const stops=[
 ['moriah','Moriah','The ram in the thicket','22:1–19','On the way up the mountain, Isaac asks where the lamb is. Abraham says God will provide. At the altar, an angel stops Abraham, and Abraham offers a ram caught in a thicket in Isaac’s place.','How does the name Abraham gives this place answer Isaac’s question?',93,62]
 ]
 const descriptions=["A family and packed donkeys beside the river and the city of Ur.","A caravan crossing a green valley beneath an oak and a stone altar.","Sarai and Abram approach an Egyptian palace.","Abram beneath a vast arch of stars.","Hagar beside a spring in the wilderness.","Abraham bows down outside the tents.","Sarah and Abraham with the infant Isaac.","A ram in the thicket on Moriah."],details=[[[17,30,"Ur","11:28","Ur is where Haran, Abram’s brother, died. The family leaves a place already marked by loss."],[50,60,"Pack animal","11:31","Terah leads the first departure. Look at the loaded animals and imagine packing for a destination you might never reach."],[80,48,"Terah","11:27–31","Terah travels with his son Abram, his daughter-in-law Sarai and his grandson Lot. Who is missing from Lot’s generation of parents?"],[0,0,"Abram","11:31–12:1","Terah leads the family as far as Haran. When the Lord speaks to Abram, what familiar things does he ask him to leave?"],[0,0,"Sarai","11:29–31","The narrator tells us that Sarai has no children just before the family leaves Ur. Keep that detail in mind when God promises a nation."],[0,0,"Boat","11:31","The painter imagines a river crossing. Genesis gives us a destination and a stopping place, but leaves the means of travel open."]],[[17,67,"Caravan","12:4–5","Abram is seventy-five when he leaves Haran. The call comes to one man, but an entire household takes the road."],[48,42,"Canaan","12:6–7","The land is already inhabited. Abram hears a promise about his descendants while he is still a newcomer."],[72,62,"Altar","12:7–8","Abram builds an altar near Shechem, then another between Bethel and Ai. His tent moves on. What does he leave behind?"],[0,0,"Abram","12:7–8","Follow Abram’s actions after the Lord appears to him. What does he build, and whose name does he call upon?"],[0,0,"Tree","12:6","The tree marks Moreh near Shechem. Imagine arriving here with a whole household and hearing that this land will belong to your descendants."]],[[16,46,"Sarai","12:11–13","Abram asks Sarai to describe herself as his sister. Listen for whose life he hopes that answer will save."],[44,47,"Egypt","12:10","Famine drives the family into Egypt for a temporary stay. The first crisis in the promised land is a shortage of food."],[80,42,"Pharaoh’s house","12:15–20","The ruler who seemed so dangerous to Abram is the one who asks him to account for what he has done."],[0,0,"Abram","12:11–13","Abram speaks about what he fears the Egyptians will do. Compare his prediction with the questions Pharaoh actually asks in verses 18 and 19."],[0,0,"Famine","12:10","The artist puts hunger in the foreground. What happens to a family’s choices when the land can no longer feed them?"]],[[32,56,"Abram","15:2–3","Before Abram looks at the sky, he names his fear. A member of his household stands to inherit everything because he has no child."],[60,20,"Stars","15:5","God invites Abram to attempt a count he cannot finish. How does the size of that task speak to the emptiness he just described?"],[80,69,"Tents","15:5–6","The story moves outdoors. Abram’s circumstances have yet to change when Genesis tells us that he believes the Lord."]],[[22,39,"Hagar","16:6–8","The messenger calls Hagar by name and asks two questions. She can say where she came from. Does she say where she is going?"],[59,71,"Spring","16:7, 13–14","The place where Hagar is found becomes a named landmark. Beer-lahai-roi preserves her testimony about the God who sees her."],[74,24,"The promise","16:11","Hagar is told to name her son Ishmael because the Lord has heard her affliction. Listen for the echo of hearing in his name."]],[[15,42,"Sarah","17:15–16","God names Sarah personally and promises that nations and kings will come from her."],[62,62,"Abraham","17:3–5","Abram falls on his face. God gives him a name that points to a future as the father of many nations."],[47,40,"Covenant","17:19–21","God distinguishes the covenant with Isaac from the blessing promised to Ishmael. Both sons are named in this conversation."]],[[42,38,"Abraham","21:3–5","Abraham gives his son the name God had chosen earlier. Compare this moment with his laughter in Genesis 17:17."],[76,40,"Sarah","21:6","In Genesis 18, Sarah laughed privately. Here she imagines all who hear the news laughing with her."],[82,64,"Isaac","21:1–3","Isaac’s arrival is tied to a particular time. What does the narrator repeat about what God had said?"],[0,0,"Lamp","21:1–2","The lamp brings us inside a family moment. Genesis gives no time of day, but emphasizes the appointed time. Who had set it?"]],[[16,48,"Ram","22:13","Abraham looks up. The ram is caught by its horns, and he offers it in place of his son."],[46,27,"Moriah","22:2, 14","God directs Abraham to the land of Moriah. Abraham later names the place Jehovah-jireh, remembering what God provided there."],[72,39,"Abraham","22:7–8","Isaac notices the fire and the wood. He asks his father where the lamb is. The narrator tells us twice that they walk on together."],[0,0,"Isaac","22:6–8","Isaac carries the wood. He can account for everything needed for the offering except one thing. How does Abraham answer his question?"],[0,0,"Altar","22:9–13","Abraham arranges the wood on the altar. Read on to see what interrupts him and what he ultimately offers there."]]]
-const outlines=[["M10 91L14 64H29L31 43H50V28H65V5L101 0L120 7V30L136 32V46L155 48V66L176 68L181 98H10Z","M274 182L262 157L283 173L297 150L334 149L346 176L342 235L337 280H327L321 238L316 277H307L304 239L286 219Q258 241 265 206Z","M339 292L350 218L339 149L328 144L324 114L303 97L316 100L308 90L329 103L351 114L384 110L392 91Q411 72 425 109L424 120L438 134L424 202L407 197L424 221L411 242L410 292Z","M424 201L441 123L450 110L448 98L454 80Q475 61 501 111L512 141L487 202L481 227L451 217L452 194L441 216Z","M489 200L490 163L510 142L517 123L511 115L521 96Q548 83 562 130L587 188L563 201L504 204L497 225L480 225Z","M29 213L49 211L56 160L98 183L99 212L107 207L97 226L36 229Z"],["M6 176L46 184L82 183L118 202L116 221L72 209L6 187Z","M53 148L206 130L296 143L292 199L209 225L163 196L108 187Z","M357 249L362 219L374 213L378 176L399 169L451 166L476 179L488 219L464 234Z","M254 252L263 242L290 220L299 191L293 181L304 125Q308 111 326 111L340 126L333 140L350 165L369 145L384 145L358 173L356 199L362 247Z","M351 0H600V210L571 200L501 196L473 176L447 165Q510 114 449 84L419 53L368 62Z"],["M0 292V111Q24 49 68 49Q82 46 100 90L86 119L94 151L104 172L99 185L123 233L116 242L126 292Z","M211 100L232 81L245 92L267 71L296 100Z","M325 150L346 6L350 0H600V125L528 146H394Z","M81 119L102 52Q109 31 149 32L159 42L155 48L171 63L165 67L180 99L151 102L152 111L174 132L193 182L201 172V147L214 145L215 167L226 182L216 201L229 292H125L117 237L103 184L105 164Z","M347 268L363 250Q361 198 402 190Q424 163 441 191L433 211L427 232L449 236L476 292H437L435 266L410 275Z"],["M149 248L153 226L128 235L140 208L121 216L128 187L150 174L152 131L139 121L161 127L180 118L186 98Q205 84 213 117L234 128L254 121L262 112L261 119L275 116L250 129L237 166L223 162L224 231Z","M48 120Q222 -101 566 150Q340 43 249 48Q130 45 48 120Z","M507 242L525 228L539 235L554 226L577 241Z"],["M18 239Q19 194 40 124L71 105L91 81L119 65Q158 9 191 32L205 70L185 87L202 113L201 145Q218 169 209 212L224 271L160 288L109 259L111 270L75 269L80 249L49 240Z","M305 203L404 201L394 235L432 253L501 270L541 292H318L355 273L291 250L352 239Z","M396 0H523L434 156L364 174L409 64L340 124Z"],["M43 248L47 87L75 44Q96 22 111 64L103 71L113 97L128 66L139 73L112 120L99 154L103 236Z","M211 274L238 227L270 222Q296 127 386 139L432 165Q477 155 471 203L459 214L526 229L469 246L404 252L339 275L235 282Z","M509 0H600V73L485 201L461 155L413 147Z"],["M100 209L119 171L180 85L221 34L248 16L268 0H353L374 25L397 54L390 108L349 144L379 150L373 166L344 185L312 204L252 249L193 242L168 211Z","M247 292L314 201L381 152L365 141L402 107Q381 21 450 15Q503 17 538 96L600 152V292H548L525 255L415 264L401 238L333 252L304 292Z","M310 292Q352 219 450 194L460 169L479 177Q519 113 565 157L573 190L551 205L498 203L414 240L398 254L516 262L549 292Z","M21 206L14 169L40 166L62 164L77 147L82 169L120 175L99 213L98 230H49L46 217Z"],["M0 251V193L61 162Q18 101 111 106L123 119Q176 111 175 146L141 174L137 219L105 248Z","M161 95L238 42L310 76L384 52L366 126L222 167Z","M350 285L357 211L366 155L386 71L401 52Q403 -8 444 14L457 35L448 52L463 66L482 100L522 92L531 111L455 147L455 202L399 211L376 281Z","M449 68Q445 29 480 37L499 72L530 93L555 179L455 196L455 145L530 109L524 91L483 100Z","M380 292L402 207L467 199L469 189L494 187V180L600 175V292Z"]]
+const outlines=[["M10 91L14 64H29L31 43H50V28H65V5L101 0L120 7V30L136 32V46L155 48V66L176 68L181 98H10Z","M274 182L262 157L283 173L297 150L334 149L346 176L342 235L337 280H327L321 238L316 277H307L304 239L286 219Q258 241 265 206Z","M339 292L350 218L339 149L328 144L324 114L303 97L316 100L308 90L329 103L351 114L384 110L392 91Q411 72 425 109L424 120L438 134L424 202L407 197L424 221L411 242L410 292Z","M424 201L441 123L450 110L448 98L454 80Q475 61 501 111L512 141L487 202L481 227L451 217L452 194L441 216Z","M489 200L490 163L510 142L517 123L511 115L521 96Q548 83 562 130L587 188L563 201L504 204L497 225L480 225Z","M29 213L49 211L56 160L98 183L99 212L107 207L97 226L36 229Z"],["M6 176L46 184L82 183L118 202L116 221L72 209L6 187Z","M53 148L206 130L296 143L292 199L209 225L163 196L108 187Z","M357 249L362 219L374 213L378 176L399 169L451 166L476 179L488 219L464 234Z","M254 252L263 242L290 220L299 191L293 181L304 125Q308 111 326 111L340 126L333 140L350 165L369 145L384 145L358 173L356 199L362 247Z","M351 0H600V210L571 200L501 196L473 176L447 165Q510 114 449 84L419 53L368 62Z"],["M0 292V111Q24 49 68 49Q82 46 100 90L86 119L94 151L104 172L99 185L123 233L116 242L126 292Z","M211 100L232 81L245 92L267 71L296 100Z","M325 150L346 6L350 0H600V125L528 146H394Z","M81 119L102 52Q109 31 149 32L159 42L155 48L171 63L165 67L180 99L151 102L152 111L174 132L193 182L201 172V147L214 145L215 167L226 182L216 201L229 292H125L117 237L103 184L105 164Z","M347 268L363 250Q361 198 402 190Q424 163 441 191L433 211L427 232L449 236L476 292H437L435 266L410 275Z"],["M150 242L153 232Q145 231 142 230L134 235L129 224L141 205Q129 207 121 216L126 200Q121 191 138 183L140 175L132 177Q138 173 138 167L145 161L155 158L161 142L152 143L154 130Q143 131 140 123L150 124L146 119Q151 118 155 125L161 127L177 124L183 114L185 105Q184 98 194 93Q201 90 205 99L213 112L213 118L222 120L236 127L248 124L255 120Q264 109 261 117L273 118Q271 123 248 129L245 141L236 166L221 159L226 182L223 191L224 232Q195 246 175 246L154 247Z","M36 139Q97 10 194 6Q302 -12 397 42Q510 91 572 163Q461 102 382 82Q214 -17 36 139Z","M507 242L525 228L539 235L554 226L577 241Z"],["M18 239Q19 194 40 124L71 105L91 81L119 65Q158 9 191 32L205 70L185 87L202 113L201 145Q218 169 209 212L224 271L160 288L109 259L111 270L75 269L80 249L49 240Z","M305 203L404 201L394 235L432 253L501 270L541 292H318L355 273L291 250L352 239Z","M396 0H523L434 156L364 174L409 64L340 124Z"],["M43 248L47 87L75 44Q96 22 111 64L103 71L113 97L128 66L139 73L112 120L99 154L103 236Z","M211 274L238 227L270 222Q296 127 386 139L432 165Q477 155 471 203L459 214L526 229L469 246L404 252L339 275L235 282Z","M509 0H600V73L485 201L461 155L413 147Z"],["M100 209L119 171L180 85L221 34L248 16L268 0H353L374 25L397 54L390 108L349 144L379 150L373 166L344 185L312 204L252 249L193 242L168 211Z","M247 292L314 201L381 152L365 141L402 107Q381 21 450 15Q503 17 538 96L600 152V292H548L525 255L415 264L401 238L333 252L304 292Z","M310 292Q352 219 450 194L460 169L479 177Q519 113 565 157L573 190L551 205L498 203L414 240L398 254L516 262L549 292Z","M21 206L14 169L40 166L62 164L77 147L82 169L120 175L99 213L98 230H49L46 217Z"],["M0 251V193L61 162Q18 101 111 106L123 119Q176 111 175 146L141 174L137 219L105 248Z","M161 95L238 42L310 76L384 52L366 126L222 167Z","M350 285L357 211L366 155L386 71L401 52Q403 -8 444 14L457 35L448 52L463 66L482 100L522 92L531 111L455 147L455 202L399 211L376 281Z","M449 68Q445 29 480 37L499 72L530 93L555 179L455 196L455 145L530 109L524 91L483 100Z","M380 292L402 207L467 199L469 189L494 187V180L600 175V292Z"]]
+
+// Front edges of each set in the same coordinate system as the select paths.
+// Keep touching subjects on one plane so seams never open between them.
+const planes=[
+ [[1,2,3,4],'M269 292L273 211L295 175L315 165L342 189L365 209L427 215L445 198L493 219L555 191L600 191V292Z'],
+ [[2,3],'M0 245L61 266L119 254L176 251L252 246L368 243L451 232L506 251L580 211L600 210V292H0Z'],
+ [[0,3],'M0 290L182 203L215 250L265 229L307 225L350 263L395 275L433 292Z'],
+ [[0],'M0 165L21 168L41 180L60 204L77 201L99 225L118 248L150 240L173 247L225 229L244 222L275 224L300 238L306 252L337 255L351 278L386 273L413 292H0Z'],
+ [[0],'M0 241L36 233L83 245L151 271L167 292H0Z'],
+ [[0],'M0 0H127L156 136L185 222L147 226L85 244L37 265H0Z'],
+ [[3],'M0 225L100 221L151 210L180 217L191 250V292H0Z'],
+ [[2,3,4],'M348 292L401 211L467 197L510 186L562 182L600 177V292Z']
+]
+function buildSet(art,i,shapes){
+ const [members,edge]=planes[i]
+ const layer=document.createElement('canvas'),w=layer.width=1200,h=layer.height=584
+ const c=layer.getContext('2d',{willReadFrequently:true})
+ c.scale(2,2)
+ c.lineJoin='round'
+ const paths=[edge,...members.map(n=>shapes[n])].map(d=>new Path2D(d))
+ for(const path of paths)c.fill(path)
+ const mask=c.getImageData(0,0,w,h).data
+ c.drawImage(art,0,0,600,292)
+ const pixels=c.getImageData(0,0,w,h),rgba=pixels.data
+ // Extend only the hidden boundary. No full-frame resampling during movement.
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const k=(y*w+x)*4
+  if(!mask[k+3])continue
+  for(let r=1;r<=24;r++){
+   let step=x>=r&&!mask[k-4*r+3]?-1:x+r<w&&!mask[k+4*r+3]?1:y>=r&&!mask[k-4*w*r+3]?-w:y+r<h&&!mask[k+4*w*r+3]?w:0
+   if(!step)continue
+   let j=k+4*r*step
+   for(let t=0;t<5;t++){
+    let next=j+4*step
+    if(next<0||next>=rgba.length||mask[next+3]||Math.abs(next%(4*w)-j%(4*w))>4)break
+    j=next
+   }
+   rgba[k]=rgba[j];rgba[k+1]=rgba[j+1];rgba[k+2]=rgba[j+2]
+   break
+  }
+ }
+ c.putImageData(pixels,0,0)
+ layer.className='art back'
+ const front=document.createElement('canvas')
+ front.width=w;front.height=h;front.className='art front'
+ const f=front.getContext('2d')
+ f.scale(2,2)
+ for(const path of paths)f.fill(path)
+ f.globalCompositeOperation='source-in'
+ f.drawImage(art,0,0,600,292)
+ art.after(layer,front)
+ art.style.opacity=0
+}
+
 let frame=null
 const $=id=>document.getElementById(id),stage=$('stage'),rail=$('rail'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
 let index=0,version=0,active=null,trigger=null
@@ -121,9 +188,12 @@ function paint(i){
   const hint='✧  Tap a person or object to look closer'
   $('legend').textContent=hint
   const shapes=outlines[i]
+  let grouped=[]
+  try{buildSet(art,i,shapes);grouped=planes[i][0]}catch(err){console.warn('Static scene fallback',err)}
+  active.append(canvas)
   active.insertAdjacentHTML('beforeend','<svg aria-hidden="true" class="art targets" viewBox="0 0 600 292" preserveAspectRatio="none">'+shapes.map((d,n)=>{
     const id='mask-'+ticket+'-'+n
-    return '<defs><clipPath id="'+id+'"><path d="'+d+'"/></clipPath></defs><g class="cut"><image href="s'+i+'.webp" width="600" height="292" preserveAspectRatio="none" clip-path="url(#'+id+')"/><path d="'+d+'"/></g>'
+    return '<defs><clipPath id="'+id+'"><path d="'+d+'"/></clipPath></defs><g class="cut'+(grouped.includes(n)?' raised':'')+'"><image href="s'+i+'.webp" width="600" height="292" preserveAspectRatio="none" clip-path="url(#'+id+')"/><path d="'+d+'"/></g>'
   }).join('')+'</svg>')
   const cuts=active.querySelectorAll('.cut')
   details[i].forEach(([,,name,ref,body],n)=>{
@@ -146,6 +216,7 @@ function paint(i){
     p.setAttribute('aria-pressed','true')
     cut.classList.remove('preview');cut.classList.add('selected');active.classList.add('examining')
     const b=path.getBBox(),x=(b.x+b.width/2)/6,y=(b.y+b.height/2)/2.92
+    cut.style.transformOrigin=(x*6)+'px '+(y*2.92)+'px'
     frame=()=>{
      const small=innerWidth<=790
      const scale=Math.max(1,Math.min(2.25,(small?448:255)/b.width,237/b.height))
@@ -199,25 +270,85 @@ stage.onpointerup=e=>{
 }
 stage.onpointercancel=()=>startTouch=null
 addEventListener('keydown',e=>{if(e.key==='Escape')dismiss(true)})
-function parallax(x,y){
- for(let [key,v] of Object.entries({a:x*4,b:y*3,c:-x*24,d:-y*9}))stage.style.setProperty('--'+key,v+'px')
+
+const canvas=$('air'),g=canvas.getContext('2d')
+const motes=Array.from({length:170},()=>[Math.random(),Math.random(),Math.random()*6.28,Math.random()])
+let last=0,clock=0,x=0,y=0,aimX=0,aimY=0,playing=!reduce.matches
+function motion(on){
+ playing=on
+ $('motion').textContent=on?'Ⅱ  Pause motion':'▷  Play motion'
+ stage.classList.toggle('still',!on)
+ if(!on){aimX=aimY=x=y=0;parallax(0,0);g.clearRect(0,0,canvas.width,canvas.height)}
 }
-stage.onpointermove=e=>{if(reduce.matches)return
- const r=stage.getBoundingClientRect();parallax((e.clientX-r.x)/r.width*2-1,(e.clientY-r.y)/r.height*2-1)}
-stage.onpointerleave=()=>parallax(0,0)
-const canvas=$('air'),g=canvas.getContext('2d'),motes=Array.from({length:140},()=>[Math.random(),Math.random(),Math.random()*6.28])
-let last=0
-function draw(t){
- if(!reduce.matches&&t-last>=48){
- last=t;g.clearRect(0,0,canvas.width,canvas.height)
- const night=index===3
- g.fillStyle=night?'#ffefd2':'#ffcb77'
- for(let [u,v,p] of motes){
- g.globalAlpha=(night?.53:.24)*(1+Math.sin(p+t*.0016))
- g.beginPath();g.arc((night?u:(u+t*.000009)%1)*canvas.width,(night?v*.62:(v+1-t*.000018%1)%1)*canvas.height,.35+p*.24,0,7);g.fill()
- }}
+$('motion').onclick=()=>motion(!playing)
+function parallax(a,b){
+ stage.style.setProperty('--x',a)
+ stage.style.setProperty('--y',b)
+}
+stage.onpointermove=e=>{
+ if(!playing)return
+ const r=stage.getBoundingClientRect()
+ aimX=(e.clientX-r.x)/r.width*2-1
+ aimY=(e.clientY-r.y)/r.height*2-1
+}
+stage.onpointerleave=stage.ontouchend=()=>{aimX=aimY=0}
+function glow(u,v,r,a){
+ const light=g.createRadialGradient(u,v,0,u,v,r)
+ light.addColorStop(0,'#fffbe2');light.addColorStop(.2,'#ffd787')
+ light.addColorStop(1,'rgba(255,155,56,0)')
+ g.globalAlpha=a;g.fillStyle=light;g.fillRect(u-r,v-r,r*2,r*2)
+}
+function draw(now){
  requestAnimationFrame(draw)
+ if(!playing||now-last<32)return
+ const dt=Math.min(.07,(now-last)/1000);last=now;clock+=dt
+ const t=clock,s=Math.sin
+ x+=(aimX-x)*.14;y+=(aimY-y)*.14
+ const a=trigger?x*.34:x*.62+.38*s(t*.52),b=trigger?y*.34:y*.65+.35*s(t*.72)
+ parallax(a,b)
+ g.setTransform(canvas.width/600,0,0,canvas.height/292,0,0)
+ g.clearRect(0,0,600,292)
+ if(trigger)return
+ const night=index===3
+ for(let [u,v,p,z] of motes){
+  const k=1/(1.6-z)
+  const U=night?600*u:((u*600+t*3*k)%620)-10-a*8*k
+  const V=night?178*v:((v*320+320-(t*2*k)%320)%320)-10-b*k*4
+  const bright=.5+.5*s(t*(1.3+z)+p)
+  if(night&&U>117&&U<277&&V>90)continue
+  if(night&&z>.8)glow(U,V,2+bright*2,.73*bright)
+  g.fillStyle=night?'#fff5d5':'#ffcb77';g.globalAlpha=bright*(night?.9:.42)
+  g.beginPath();g.arc(U,V,.42*k,0,7);g.fill()
+ }
+ if(night||index===6){
+  const lamp=!night,u=lamp?74-5*a:539,v=lamp?159-2*b:240
+  glow(u,v,(lamp?21:9)+2*s(t*8),.57+.16*s(12*t)+.12*s(22*t))
+  for(let j=0;j<12;j++){
+   const life=(t*.8+j*.19)%1
+   glow(u+life*3*s(t*3+j),v-life*(lamp?19:11),.9,1-life)
+  }
+ }
+ if(index===0||index===4){
+  const spring=index===4
+  g.strokeStyle='#ffe6a9'
+  for(let j=0;j<35;j++){
+   const h=(j*7+t*3)%48,u=(spring?370:120)+s(j*81)*(spring?25:11)
+   g.globalAlpha=.38*(1+s(t*3+j))*s(h/48*Math.PI)
+   g.beginPath();g.ellipse(u,(spring?244:203)+h,2+h*.09,.7,0,.2,3);g.stroke()
+  }
+ }
+ if([1,2,5,7].includes(index)){
+  const u=[0,437,263,0,0,543,0,159][index],v=[0,29,54,0,0,8,0,41][index]
+  glow(u,v,47+7*s(t),.32+.09*s(t*.8))
+  for(let j=0;j<5;j++){
+   g.save();g.translate(u,v);g.rotate(.26*j-.48+.05*s(t*.48+j))
+   const ray=g.createLinearGradient(0,0,0,145)
+   ray.addColorStop(0,'#fff5bb');ray.addColorStop(1,'rgba(255,223,144,0)')
+   g.globalAlpha=.09+.045*s(t+j);g.fillStyle=ray
+   g.beginPath();g.moveTo(0,0);g.lineTo(-14,145);g.lineTo(14,145);g.fill();g.restore()
+  }
+ }
 }
-function resize(){frame?.();canvas.width=stage.offsetWidth;canvas.height=stage.offsetHeight;center(false)}
-start();resize();addEventListener('resize',resize);reduce.onchange=()=>{parallax(0,0);resize()};requestAnimationFrame(draw)
+function resize(){frame?.();canvas.width=Math.min(1920,Math.round(stage.offsetWidth*devicePixelRatio));canvas.height=Math.min(1080,Math.round(stage.offsetHeight*devicePixelRatio));center(false)}
+motion(playing);start();resize();addEventListener('resize',resize);reduce.onchange=()=>motion(!reduce.matches);requestAnimationFrame(draw)
 </script></body></html>
