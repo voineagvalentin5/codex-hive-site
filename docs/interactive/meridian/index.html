@@ -833,7 +833,7 @@ body.viewingHero #modelView{display:block!important;inset:0;user-select:none;cur
         <div id="bootState" role="status">Enable JavaScript and WebGL 2 to play.</div><div class="title-hint">
           T stop or resume · Hold T for powers · WASD / stick move · L-click fire · R-click / E Prism Bubble · C pop · hold R rewind · F Pip recon
         </div>
-        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 20</div>
+        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 21</div>
       </div>
     </div>
   </div>
@@ -7014,7 +7014,7 @@ return {K,MU,electric,wire,loop,circuit};
  }
  const table=new ya(data,128,128);table.magFilter=table.minFilter=ft;table.needsUpdate=true;
  const centers=Array.from({length:8},()=>new f),radii=new Float32Array(8);
- const u={academy:{value:table},sceneTex:{value:null},depthTex:{value:null},centers:{value:centers},radii:{value:radii},num:{value:0},invP:{value:new UA},basis:{value:new UA},clock:{value:0},motion:{value:1}};
+ const surge=new Float32Array(8);const u={surge:{value:surge},academy:{value:table},sceneTex:{value:null},depthTex:{value:null},centers:{value:centers},radii:{value:radii},num:{value:0},invP:{value:new UA},basis:{value:new UA},clock:{value:0},motion:{value:1}};
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const mat=new Fe({uniforms:u,depthTest:false,depthWrite:false,vertexShader:`
  varying vec2 st;
@@ -7022,9 +7022,14 @@ return {K,MU,electric,wire,loop,circuit};
  `,fragmentShader:`
  varying vec2 st;
  uniform sampler2D sceneTex,depthTex,academy;
- uniform vec3 centers[8];uniform float radii[8];uniform int num;
+ uniform vec3 centers[8];uniform float surge[8];uniform float radii[8];uniform int num;
  uniform mat4 invP,basis;uniform float clock,motion;
  vec3 unprojectP(vec2 p,float z){vec4 q=invP*vec4(p*2.-1.,z*2.-1.,1.);return q.xyz/q.w;}
+ float zig(float a){return abs(fract(a)-.5)*4.-1.;}
+ float bolt(float t,float seed){
+  return .045*zig(t*4.+seed)+.019*zig(t*11.3-seed)+.009*zig(t*27.+seed*3.)+.004*zig(t*67.-seed);
+ }
+ float arcGlow(float d){return .92*exp(-abs(d)*260.)+.27*exp(-abs(d)*66.)+.08*exp(-abs(d)*18.);}
  float honey(vec2 p){
   vec2 s=vec2(1.,1.73205),a=mod(p,s)-s*.5,b=mod(p+s*.5,s)-s*.5;
   vec2 g=abs(dot(a,a)<dot(b,b)?a:b);
@@ -7038,6 +7043,20 @@ return {K,MU,electric,wire,loop,circuit};
    if(i>=num)break;
    vec3 c=centers[i];float r=radii[i];if(r<.025)continue;
    float t=dot(c,ray);vec3 perp=t*ray-c;float disc=r*r-dot(perp,perp);
+   float charge=surge[i],seed=floor(clock*6.)*.713+float(i)*3.;
+   vec3 delta=mat3(basis)*(point-c);
+   float level=abs((basis*vec4(point,1.)).y);
+   if(level<.12&&depth<60.&&abs(delta.y)<r){
+    float ring=sqrt(max(0.,r*r-delta.y*delta.y)),dist=(length(delta.xz)-ring)/r;
+    if(abs(dist)<.7){
+     float angle=atan(delta.z,delta.x);
+     float seam=abs(dist-.008*zig(angle*13.+clock));
+     float ground=exp(-seam*14.)*(.12+.07*sin(8.*angle+clock*3.))+.64*exp(-seam*155.);
+     float fork=zig(angle*1.91+.12*dist)+bolt(dist,seed)*1.7;
+     ground+=charge*arcGlow(fork*.25)*smoothstep(-.04,.03,dist)*(1.-smoothstep(.18,.66,dist))*1.7;
+     light+=ground*(1.-smoothstep(.035,.12,level))*smoothstep(.1,.7,r);
+    }
+   }
    if(disc<=0.)continue;
    float halfChord=sqrt(disc),entry=t-halfChord,exitT=t+halfChord;
    float start=max(entry,0.),stop=min(depth,exitT);if(stop<=start)continue;
@@ -7050,24 +7069,37 @@ return {K,MU,electric,wire,loop,circuit};
    float wave=sin(16.*length(local)+clock*2.2+1.6*sin(w.y*5.-clock));
    vec2 ripple=vec2(sin(8.*w.y+clock*1.4+w.z*4.),cos(7.*w.x-clock*1.1+w.y*3.));
    vec2 radial=perp.xy/r;
-   shift+=k*(.35+.65*motion)*(.0038*ripple+(.004+.029*lens.x)*radial*wave+.005*vec2(-radial.y,radial.x)*cos(clock+w.y*7.));
+   shift+=k*(.35+.65*motion)*(.0026*ripple+(.003+.022*lens.x)*radial*wave+.005*vec2(-radial.y,radial.x)*cos(clock+w.y*7.));
    float surface=entry>.015?entry:exitT;
    if(surface>depth)continue;
    vec3 n=mat3(basis)*normalize(ray*surface-c);
-   vec2 grid=vec2(atan(n.z,n.x)*5.092958,asin(clamp(n.y,-1.,1.))*5.092958);
+   vec2 grid=vec2(atan(n.z,n.x)*4.1380285,asin(clamp(n.y,-1.,1.))*4.1380285);
    float d=honey(grid),aa=clamp(fwidth(d),.009,.075);
    float wire=1.-smoothstep(.004,.013+aa*.72,d);
    vec2 field=texture2D(academy,n.xy*.49+.5).ba;
-   float path=n.y+.37*(field.x-.5)+.17*sin(n.x*5.+clock*1.54)+.09*sin(n.z*8.-clock*1.8)+.034*sin(n.x*35.+clock*5.)+.012*sin(n.z*97.-clock*9.);
-   float gate=pow(max(0.,sin(clock*2.3+3.*n.x-2.*n.z)),5.);
-   float spark=gate*(.52+field.y)*(.7*exp(-abs(path)*180.)+.15*exp(-abs(path)*33.)+wire*.65*exp(-abs(path)*8.));
    float rim=pow(1.-clamp(edge,0.,1.),2.);
-   light+=k*(wire*(.063+.11*rim)+.055*rim+.09*lens.y+spark*(.35+.65*motion))*smoothstep(0.,.24,surface);
+   float run=atan(n.z,n.x);
+   float energy=.5+.5*sin(5.*run-3.*clock+6.*n.y);
+   float trace=wire+.24*exp(-d*22.);
+   float filaments=0.;
+   for(int j=0;j<3;j++){
+    float id=float(j),a=run+id*2.094+clock*.32;
+    float gate=smoothstep(.28,.95,cos(a))*(.48+.52*energy);
+    float path=n.y-.56*sin(a*2.3+id*3.+.5*clock)+.21*(field.x-.5)+bolt(a,seed+id);
+    float branch=path+.31*(a-floor(a/6.283+.5)*6.283)+bolt(a*1.5,seed-2.);
+    filaments+=gate*(arcGlow(path)+.5*arcGlow(branch))*(.6+.55*field.y);
+   }
+   float skin=trace*(.15+.14*energy+.38*rim)+.12*rim+.33*lens.y;
+   float corona=exp(-abs(edge-.22-.045*zig(run*16.+seed))*21.)*(.12+.22*energy);
+   float live=filaments*(1.2+2.7*charge)+corona*(1.+charge);
+   float inside=entry<.015?.36:1.;
+   light+=inside*smoothstep(0.,.24,surface)*smoothstep(.05,.62,r)*smoothstep(0.,.055,through)*
+    (skin*(1.+charge*.65)+live*(.18+.82*motion)+.54*exp(-edge*8.));
   }
   vec2 uv=clamp(st+shift,.001,.999);
   if(length(unprojectP(uv,texture2D(depthTex,uv).x))<nearest&&nearest<1e4)uv=st;
   vec3 col=texture2D(sceneTex,uv).rgb;
-  if(light>0.)col+=vec3(.14,.76,1.)*min(light,.98);
+  if(light>0.)col+=vec3(.12,.76,1.17)*min(light,2.4)+vec3(.84,.79,1.)*max(0.,light-.51);
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -7079,7 +7111,7 @@ return {K,MU,electric,wire,loop,circuit};
   target.setSize(size.x,size.y);cam.updateMatrixWorld(true);
   u.invP.value.copy(cam.projectionMatrixInverse);u.basis.value.copy(cam.matrixWorld);
   u.num.value=IA.bubbles.length;u.motion.value=reduced.matches?0:1;u.clock.value=reduced.matches?.55:IA.bubbleMat.uniforms.uTime.value;
-  IA.bubbles.forEach((b,i)=>{centers[i].copy(b.center).applyMatrix4(cam.matrixWorldInverse);radii[i]=b.mesh.scale.x});
+  IA.bubbles.forEach((b,i)=>{centers[i].copy(b.center).applyMatrix4(cam.matrixWorldInverse);radii[i]=b.mesh.scale.x;surge[i]=reduced.matches?0:Math.max(0,Math.min(1,(1.08-b.elapsed)/.74))});
   u.sceneTex.value=target.texture;u.depthTex.value=target.depthTexture;
   $A.setRenderTarget(target);$A.clear();$A.render(sA,cam);$A.setRenderTarget(dest);$A.clear();quad.render($A);
  }
