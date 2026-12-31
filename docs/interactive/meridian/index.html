@@ -833,7 +833,7 @@ body.viewingHero #modelView{display:block!important;inset:0;user-select:none;cur
         <div id="bootState" role="status">Enable JavaScript and WebGL 2 to play.</div><div class="title-hint">
           T stop or resume · Hold T for powers · WASD / stick move · L-click fire · R-click / E Prism Bubble · C pop · hold R rewind · F Pip recon
         </div>
-        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 23</div>
+        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 24</div>
       </div>
     </div>
   </div>
@@ -5968,182 +5968,81 @@ const harbor=(()=>{
  function dress(g,brightness){
  g.traverse(o=>{if(o.isMesh){o.material.emissiveMap=o.material.map;o.material.emissive.setRGB(brightness,brightness,brightness);o.material.needsUpdate=true}})
  }
- asset('hero','./hero.glb',g=>{
- g.traverse(o=>{if(o.isBone)skel[o.name.replaceAll('.','')]=o;if(o.isSkinnedMesh)o.frustumCulled=false});
- dress(g,.21);hero=model(g,actor,0,1.025,0,2.09);hero.rotation.y=Math.PI;
- const finishes=[
- ['Onyx',0x293b51,0xe8b55d],['Steel',0x849aab,0x94e8ff],['Midnight',0x123c74,0xf4ba59],['Original',0xffffff,0xffffff]];
- const shade={value:new MA},edgeTone={value:new MA},legacy={value:0},grasp={value:0};
- let choice=0;try{choice=+localStorage.getItem('meridian.finish')||0}catch{}
- const crest=new _A;skel.Chest.add(crest);crest.position.set(0,.085,.077);crest.scale.setScalar(1.44);
- const crestMat=new FA({metalness:.68,roughness:.22,emissiveIntensity:.61});
- const rimMat=new FA({color:0x112131,metalness:.8,roughness:.34});
- const seal=new L(new ee(.024,.025,.004,6),rimMat);seal.rotation.x=Math.PI/2;crest.add(seal);
- 
- let last;
- for(let j=0;j<19;j++){const a=j*Math.PI/3+Math.PI/2,r=.022-j*.00104,pt=[Math.cos(a)*r,Math.sin(a)*r];
- if(last){const xx=pt[0]-last[0],yy=pt[1]-last[1],piece=strip(crest,crestMat,(last[0]+pt[0])/2,(last[1]+pt[1])/2,.003,Math.hypot(xx,yy)+.0014,.003,.0016);piece.rotation.z=Math.atan2(yy,xx)}
- last=pt}
- // UVs follow the stepped outer silhouette of the O on the original 864 × 1152 cover.
- const coverArt=new Image();
- coverArt.onload=()=>{
- const tile=it(256),ctx=tile.getContext('2d');ctx.drawImage(coverArt,195,26,180,180,0,0,256,256);
- const logo=new Et(tile);logo.colorSpace=ye;logo.anisotropy=4;logo.needsUpdate=true;
- const outline=[[91,23],[113,35],[113,39],[130,49],[134,60],[137,49],[156,60],[156,83],[152,89],[152,112],[156,116],[156,137],[136,149],[131,147],[112,158],[101,157],[111,163],[91,174],[71,163],[69,159],[49,149],[45,150],[25,138],[25,116],[29,111],[29,89],[25,84],[25,60],[46,49],[51,49],[70,38],[80,38],[70,34]];
- const xyz=[],uv=[];for(let i=0;i<outline.length;i++){
- for(const [x,y] of [[91,99],outline[(i+1)%outline.length],outline[i]]){
- xyz.push((x-91)*.000329,(99-y)*.000329,.0024);uv.push(x/180,1-y/180)
+ const atlas=new Image();
+ atlas.onload=()=>{
+ const tex=new Et(atlas);tex.colorSpace=ye;tex.anisotropy=4;tex.needsUpdate=true;
+ const suit=new FA({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.45,metalness:.23,roughness:.56,side:ce});
+ const dark=new FA({color:0x18212c,roughness:.49,metalness:.42}),trim=new FA({color:0x71614c,metalness:.62,roughness:.33}),cyan=new FA({color:0x21daff,emissive:0x00caff,emissiveIntensity:1.35});
+ hero=model(new _A,actor,0,1.045,0,.001);hero.rotation.y=Math.PI;
+ function bone(name,parent,x,y,z=0){const o=model(new _A,parent,x,y,z);o.name=name;skel[name]=o;return o}
+ const hips=bone('Hips',hero,0,0),sp=bone('Spine',hips,0,80),ch=bone('Chest',sp,0,170),hd=bone('Head',ch,0,461);
+ // Axial rings in millimetres. Rows carry independent texture landmarks for each joint.
+ function loft(root,rows,opt={}){
+ const v=[],uv=[],ix=[],N=40;
+ for(let j=0;j<rows.length;j++){
+ const [y,w,d,cx,cy,sw,z=0,x=0]=rows[j];
+ for(let k=0;k<=N;k++){
+ const a=k*2*Math.PI/N,front=Math.cos(a),q=Math.sin(a),pow=t=>Math.sign(t)*Math.pow(Math.abs(t),opt.p||.79);
+ let X=w*pow(q)+x,Z=z+d*pow(front),u=cx+sw*pow(q),t=cy;
+ if(opt.face&&front>=-0.00001){
+ u=cx+pow(q)*(q<0?sw:Math.min(sw,918-cx));
+ if(cy>330&&cy<418)Z+=Math.exp(-X*X/235-Math.pow((cy-371)/22,2))*19;
+ if(opt.open&&cy>290){u-=440;t-=8}
+ }
+ if(opt.face&&cy<=215){t=cy;u=812+pow(q)*sw*.86}
+ else if(front< -0.00001){
+ if(opt.face){u=814+q*52;t=212+Math.min(21,(cy-180)*.12)}
+ else if(opt.back){u=801+pow(q)*86;t=opt.back(y)}
+ else u=cx+sw*pow(q)*.86;
+ }
+ v.push(X,y,Z);uv.push((u-256)/1024,1-(t-152)/2048);
+ if(j&&k){const i=j*(N+1)+k;ix.push(i-N-2,i-N-1,i,i-N-2,i,i-1)}
  }}
- const face=new se;face.setAttribute('position',new ue(new Float32Array(xyz),3));face.setAttribute('uv',new ue(new Float32Array(uv),2));face.computeVertexNormals();
- const medallion=new L(face,new FA({map:logo,emissiveMap:logo,emissive:0xffffff,emissiveIntensity:.59,metalness:.34,roughness:.4,side:ce}));
- // Isolate teal inlays once. A soft second mask carries spill onto the adjacent metal.
- const mask=it(256),mc=mask.getContext('2d'),src=ctx.getImageData(0,0,256,256);
- for(let j=0;j<src.data.length;j+=4){
-  const [r,g,b]=src.data.subarray(j,j+3);
-  const k=Math.min(1,Math.max(0,(Math.min(g,b)-r-5)/32))*Math.min(1,g/72);
-  src.data[j]=src.data[j+1]=src.data[j+2]=Math.round(255*k);src.data[j+3]=255
- }
- mc.putImageData(src,0,0);
- const spill=it(256),sc=spill.getContext('2d');sc.filter='blur(5px)';sc.drawImage(mask,0,0);
- const soft=sc.getImageData(0,0,256,256);
- for(let j=0;j<src.data.length;j+=4)src.data[j+1]=soft.data[j];
- mc.putImageData(src,0,0);
- const channels=new Et(mask),beat={value:.42},reduced=matchMedia('(prefers-reduced-motion: reduce)');
- medallion.material.onBeforeCompile=shader=>{
- shader.uniforms.inlayMask={value:channels};shader.uniforms.heartLight=beat;
- shader.fragmentShader='uniform sampler2D inlayMask; uniform float heartLight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
- vec2 inlay=texture2D(inlayMask,vMapUv).rg;
- totalEmissiveRadiance+=vec3(.012,.82,1.)*heartLight*(inlay.r+.36*inlay.g);`);
- };
- medallion.onBeforeRender=()=>{
- const t=document.body.classList.contains('viewingHero')?performance.now()*.001%.9:timePad.phase;
- beat.value=reduced.matches?.45:.32+.63*Math.exp(-((t-.15)**2)/.0027)+.29*Math.exp(-((t-.32)**2)/.005);
- };
- medallion.name='CODEX cover O';crest.add(medallion);for(const o of crest.children)if(o!==seal&&o!==medallion)o.visible=false;
- };
- coverArt.src='./cover.jpg';
- const optics=new _A;skel.Head.add(optics);
- const kit=[optics],brass=new FA({color:0xbf935e,metalness:.77,roughness:.34}),cloth=new FA({color:0x121a21,roughness:.95}),ice=new FA({color:0x06bddd,emissive:0x00aaff,emissiveIntensity:2}),glass=new FA({color:0x07334a,metalness:.62,roughness:.18}),graphite=new FA({color:0x23303d,metalness:.72,roughness:.32});
- function mount(b,x,y,z){let part=model(new _A,b,x,y,z);kit.push(part);return part}
- function disc(root,m,x,y,z,r,h,n=24){return model(new L(new ee(r,r,h,n),m),root,x,y,z)}
- // Build tapered beveled goggle shells in head space.
+ const g=new se;g.setAttribute('position',new ue(new Float32Array(v),3));g.setAttribute('uv',new ue(new Float32Array(uv),2));g.setIndex(ix);g.computeVertexNormals();
+ return model(new L(g,suit),root,0,0,0)}
+ const skull=[[-92,1,1,853,462,1,62],[-82,54,62,852,454,76,31],[-58,70,86,853,430,95,18],[-30,82,99,855,402,105,11],[0,89,105,856,372,113,8],[25,94,111,855,347,120,7],[50,96,112,852,322,124,9],[71,95,108,843,301,117,8],[82,93,107,837,291,108,6],[82.01,93,107,837,290,108,6],[95,91,104,833,277,102,5],[121,92,104,823,251,101,0],[144,95,100,817,228,84,-4],[163,82,88,815,215,71,-8],[181,58,65,815,199,46,-12],[192,1,1,815,189,1,-13]];
+ const neck=model(new L(new ee(64,72,113,24),dark),ch,0,398,0);
+ const mask=loft(hd,skull,{face:true}),face=loft(hd,skull,{face:true,open:true});
+ loft(ch,[[271,78,99,805,536,73],[292,135,130,809,531,127],[319,153,143,810,521,141],[341,150,139,811,507,136],[358,124,120,808,495,119],[361,83,90,802,488,82],[344,72,75,801,490,66]],{back:y=>526-(y-271)*.22});
+ loft(ch,[[-94,154,116,801,955,156],[-15,164,121,807,876,164],[69,184,131,812,792,185],[150,213,153,807,711,198],[214,221,155,800,647,193],[280,202,133,803,581,174],[330,150,107,806,535,150],[354,1,1,816,531,1]],{back:y=>890-y*.38});
+ loft(sp,[[-84,165,117,796,1114,163],[0,161,122,801,1034,168],[90,161,115,810,944,155],[141,173,125,810,893,166]]);
+ loft(hips,[[-181,66,86,791,1259,53],[-100,192,123,785,1178,180],[0,187,136,789,1078,182],[80,171,122,789,998,159]]);
+ loft(hips,[[-14,185,141,786,1093,190],[-7,206,154,786,1086,201],[62,203,158,786,1017,202],[80,165,115,786,1002,160]],{p:.62});
  for(const s of [-1,1]){
- const eye=model(new _A,optics,s*.021,.056,.061);eye.rotation.y=s*.28;eye.rotation.z=s*.105;
- function shield(m,w,h,z){
- const points=[[-19,3],[-16,12],[15,12],[21,6],[18,-5],[10,-13],[-9,-13],[-17,-6]],v=[];
- const pt=(i,a,d)=>[s*points[i][0]*w*a*.001,points[i][1]*h*a*.001,z+d];
- for(let i=0;i<8;i++){let j=(i+1)%8,A=pt(i,1,-.006),B=pt(j,1,-.006),C=pt(j,.88,0),D=pt(i,.88,0);v.push(...A,...B,...C,...C,...D,...A,...D,...C,0,0,z+.001)}
- const geo=new se;geo.setAttribute('position',new ue(new Float32Array(v),3));geo.computeVertexNormals();m.side=ce;model(new L(geo,m),eye,0,0,0)}
- shield(graphite,1.11,1.13,.003);shield(glass,.97,.94,.005);
- strip(eye,ice,0,0,.0062,.019,.0034,.001);
- strip(optics,graphite,s*.042,.059,.025,.008,.016,.061).rotation.y=-s*.15;
- disc(optics,graphite,s*.042,.058,.044,.009,.008,10).rotation.z=Math.PI/2;
- disc(optics,brass,s*.047,.058,.044,.005,.001,8).rotation.z=Math.PI/2;
+ const key=s>0?'L':'R',arm=bone('UpperArm'+key,ch,s*224,270),el=bone('Forearm'+key,arm,s*294,0),hand=bone('Hand'+key,el,s*272,0);
+ function sleeve(b,rows){const axis=model(new _A,b,0,0,0);axis.rotation.z=-s*Math.PI/2;return loft(axis,rows.map(([y,w,l,r,h])=>[y,w,w*1.06,s>0?l:r,h,w*(h>824?.5:.65)]))}
+ sleeve(arm,[[-80,1,1032,636,506],[-58,62,1042,610,527],[-39,86,1040,617,536],[16,108,1058,600,591],[84,96,1078,590,661],[112,71,1085,580,686],[168,76,1101,565,746],[247,58,1128,541,818],[286,63,1141,528,852],[320,15,1142,520,868]]);
+ sleeve(el,[[-36,15,1142,534,817],[0,63,1130,525,857],[57,75,1140,508,909],[122,63,1152,482,969],[204,49,1168,459,1046],[256,47,1177,445,1100],[283,28,1174,437,1126]]);
+ sleeve(hand,[[-22,36,1169,438,1101],[25,49,1164,422,1152],[76,54,1150,412,1204],[107,43,1149,413,1235]]);
+ for(let i=0;i<4;i++){
+ const finger=model(new _A,hand,s*85,0,(i-1.5)*21);finger.rotation.z=-s*(.12+i*.07);
+ loft(finger,[[-8,10,1140,1221,9],[15,13,1140,1242,11],[42,11,1142,1266,9],[60,10,1145,1282,8],[72-Math.abs(i-1.5)*6,3,1145,1291,3]].map(([y,w,u,v,a])=>[y,w,w,u,v,a,0,s*y*.26])).rotation.z=-s*1.57;
  }
- strip(optics,graphite,0,.064,.067,.016,.006,.006);
- const collar=mount(skel.Chest,0,.145,0);
- for(let j=0;j<3;j++){let ring=model(new L(new ke(.055-j*.003,.014,10,40),cloth),collar,0,j*.009,0);ring.rotation.set(1.34+j*.06,.12-j*.13,0);ring.scale.y=.91}
- const wrist=mount(skel.ForearmL,.081,.004,.024);wrist.rotation.y=-.29;
- for(const [x,r,m,h] of [[0,.027,graphite,.026],[-.011,.028,brass,.002],[.011,.028,brass,.002]])disc(wrist,m,x,0,0,r,h,16).rotation.z=Math.PI/2;
- const dial=model(new _A,wrist,0,0,0);dial.rotation.x=.84;
- for(const [y,r,m,h] of [[.026,.018,graphite,.008],[.031,.016,brass,.003],[.033,.014,glass,.002],[.034,.012,ice,.001],[.035,.011,glass,.001],[.036,.003,ice,.001]])disc(dial,m,0,y,0,r,h);
- const needle=strip(dial,ice,0,.036,0,.019,.0006,.0008);
- needle.onBeforeRender=()=>{needle.rotation.y=-IA.globalEffectiveScale*2.5;ice.emissiveIntensity=.92+.65*Math.exp(-((timePad.phase-.15)**2)/.004)};
- const mask=model(new _A,optics,0,0,0),titanium=new FA({color:0x58626d,metalness:.6,roughness:.39,side:ce});
- let masked=true;try{masked=localStorage.getItem('meridian.mask')!=='off'}catch{}
- const toggle=document.createElement('button');toggle.id='maskSwitch';toggle.style.cssText='position:absolute;top:60px;right:14px;pointer-events:auto';
- document.querySelector('#modelView header').append(toggle);
- function fit(){mask.visible=masked;toggle.textContent=masked?'Mask on':'Mask off';toggle.setAttribute('aria-pressed',String(masked))}
- toggle.onclick=()=>{if(choice===3){document.getElementById('finishHero').textContent=finish(0);masked=true}else masked=!masked;fit();try{localStorage.setItem('meridian.mask',masked?'on':'off')}catch{}};fit();
- const vent=new FA({color:0x090f16,roughness:.6,side:ce});
- for(const s of [-1,1]){
- function panel3(m,...verts){
- const v=[];for(let i=2;i<verts.length;i++)for(const [x,y,z] of [verts[0],verts[i-1],verts[i]])v.push(s*x*.001,y*.001,z*.001);
- const geo=new se;geo.setAttribute('position',new ue(new Float32Array(v),3));geo.computeVertexNormals();m.side=ce;model(new L(geo,m),mask,0,0,0)}
- const rows=[[[0,53,70],[8,50,69],[19,41,64],[37,45,51],[45,53,23]],[[0,43,80],[10,40,76],[20,36,67],[38,40,53],[45,48,23]],[[0,12,73],[9,12,72],[18,10,66],[33,14,51],[44,25,20]],[[0,1,69],[10,1,67],[16,3,62],[30,9,48],[41,19,19]],[[0,-3,48],[9,-3,48],[14,-1,45],[26,5,37],[35,16,18]]];
- for(let i=0;i<4;i++)for(let j=0;j<4;j++)panel3(i===0||i===2&&j===0?titanium:j===0?vent:graphite,rows[i][j],rows[i][j+1],rows[i+1][j+1],rows[i+1][j]);
- const port=model(new _A,mask,s*.029,.023,.057);port.rotation.y=s*.8;
- for(const [z,r,m] of [[0,.012,vent],[.003,.01,titanium],[.005,.008,graphite],[.006,.006,vent]])disc(port,m,0,0,z,r,.004).rotation.x=Math.PI/2;
- for(let i=0;i<3;i++)strip(port,titanium,0,.0026*(i-1),.008,.008,.0006,.0005);
- for(let i=0;i<3;i++)strip(mask,vent,s*.013,.034-i*.004,.074-i*.0006,.005,.0016,.002).rotation.y=s*.6;
+ model(new L(new Le(1,12,10),dark),hand,s*59,-11,50).scale.set(39,16,16);
+ const thigh=bone('Thigh'+key,hips,s*117,-69),shin=bone('Shin'+key,thigh,0,-437),foot=bone('Foot'+key,shin,0,-426);
+ function limb(b,rows){loft(b,rows.map(([y,w,d,l,r,h,z])=>[y,w,d,s>0?l:r,h,w*(h>1970?.49:.64),z||0]),{p:.72})}
+ limb(thigh,[[-474,54,58,922,605,1580],[-402,78,82,914,621,1514],[-286,93,100,912,634,1395],[-142,112,112,909,659,1252],[-18,115,123,894,672,1130],[77,89,98,901,665,1079],[99,1,1,900,670,1061]]);
+ limb(shin,[[-457,55,62,1022,626,2027],[-387,64,72,1014,634,1964],[-253,72,89,1002,645,1818],[-160,87,98,992,652,1733],[-95,74,83,976,650,1664],[-44,93,107,962,632,1616,10],[29,91,103,956,619,1549,9],[69,57,66,948,617,1518],[80,1,1,943,617,1508]]);
+ limb(foot,[[-111,73,138,1024,543,2088,55],[-87,82,151,1020,549,2087,55],[-44,80,146,1017,566,2056,51],[-12,74,109,1027,589,2026,20],[30,66,78,1024,627,1983],[71,59,66,1020,635,1953]]);
+ const belt=model(new _A,hips,s*187,16,59);belt.rotation.y=s*.83;
+ loft(belt,[[-79,46,25,942,1113,43],[-66,54,42,942,1099,47],[39,53,42,942,993,47],[72,45,31,942,965,41]],{p:.38});
  }
- function finish(k){
- choice=finishes[k]?k:0;let [name,c,t]=finishes[choice];shade.value.setHex(c);edgeTone.value.setHex(t);legacy.value=choice===3?1:0;
- toggle.hidden=choice===3;kit.forEach(o=>o.visible=!legacy.value);crest.visible=true;crestMat.color.copy(edgeTone.value);crestMat.emissive.copy(edgeTone.value);
- try{localStorage.setItem('meridian.finish',String(choice))}catch{}
- return name}
- window.meridianFinish=()=>finish((choice+1)%finishes.length);window.meridianGrip=grasp;
- document.getElementById('finishHero').textContent=finish(choice);
- g.traverse(o=>{
- if(!o.isSkinnedMesh)return;
- const m=o.material;m.customProgramCacheKey=()=> 'hero16';
- m.onBeforeCompile=s=>{
- Object.assign(s.uniforms,{suitColor:shade,accentColor:edgeTone,originalLook:legacy,grip:grasp});
- s.vertexShader='varying vec3 bindCoord;uniform float grip;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- bindCoord=position*1000.;
- float tip=smoothstep(.382,.432,abs(position.x))*(1.-smoothstep(.028,.047,position.z));
- float curl=tip*grip*(1.-originalLook);
- transformed.z+=curl*.024;transformed.x-=sign(position.x)*curl*.016;
- if(position.y>.35&&position.z>.03){
- float cheek=exp(-pow(abs(abs(position.x)-.024)*83.,2.)-pow(abs(position.y-.391)*98.,2.));
- transformed.z+=.0018*cheek*(1.-originalLook);
- }`);
- s.vertexShader='uniform float originalLook;\n'+s.vertexShader;
- s.fragmentShader='varying vec3 bindCoord;uniform vec3 suitColor,accentColor;uniform float originalLook;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- vec3 P=bindCoord;float X=abs(P.x);vec3 base=diffuseColor.rgb;
- float metalMask=0.;
- if(originalLook<.5){
- if(P.y<332.&&X<355.){
- float lum=dot(base,vec3(.26,.61,.13));
- float plating=smoothstep(.018,.115,lum)*(1.-smoothstep(.013,.09,base.r-base.b));
- metalMask=plating;
- vec3 finishColor=mix(vec3(.18,.22,.29),suitColor,.86);
- diffuseColor.rgb=base*mix(vec3(.62,.68,.78),finishColor*2.45,plating);
- float trim=(1.-smoothstep(.9,1.85,abs(P.y-268.+(X-126.)*.29)))*smoothstep(104.,119.,X)*(1.-smoothstep(162.,173.,X));
- float collar=(1.-smoothstep(.7,1.6,abs(P.y-263.-X*.56)))*smoothstep(22.,36.,X)*(1.-smoothstep(72.,78.,X))*step(29.,P.z);
- diffuseColor.rgb=mix(diffuseColor.rgb,accentColor*(.28+lum*2.),max(trim,collar));
- if(P.y>229.&&P.y<297.&&X<34.&&P.z>56.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.025,.04,.06),1.-smoothstep(27.,33.,length(vec2(X,P.y-263.))));
- }
- if(X>343.){
- float seam=smoothstep(.8,1.5,abs(mod(X-347.,13.)-6.5));
- float lightness=dot(base,vec3(.28,.54,.18));
- diffuseColor.rgb=vec3(.021,.032,.047)*(.5+lightness*3.)*(.58+.42*seam);
- metalMask=.55*seam;
- if(X>380.&&X<388.&&P.y>278.)diffuseColor.rgb=mix(diffuseColor.rgb,accentColor*.42,seam);
- }
- if(P.y>340.){
- vec2 eye=vec2(X-19.4,P.y-410.65);
- if(P.z>36.&&abs(eye.x)<11.&&abs(eye.y)<5.){
- float lid=1.-smoothstep(.74,1.12,length(vec2(eye.x/7.4,(eye.y-.057*eye.x)/2.15)));
- float iris=length(eye-vec2(-.2,.4));
- vec3 pigment=mix(vec3(.023,.059,.071),vec3(.013,.026,.045),smoothstep(1.5,2.45,iris));
- pigment=mix(vec3(.006,.009,.013),pigment,smoothstep(.88,1.24,iris));
- vec3 eyeColor=mix(pigment,vec3(.115,.109,.104),smoothstep(2.18,2.58,iris));
- eyeColor+=vec3(.38,.43,.49)*(1.-smoothstep(.21,.55,length(eye-vec2(.66,1.05))));
- diffuseColor.rgb=mix(base,eyeColor,lid*.61);
- }
- if(P.z>51.&&P.y>397.&&P.y<425.&&X<39.){
- float brow=1.-smoothstep(.42,1.07,abs(P.y-417.1-.055*X));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.016,.031,.045),brow*.96);
- if(P.y<414.&&X>7.&&X<34.)diffuseColor.rgb+=vec3(.01,.023,.033)*(1.-smoothstep(0.,2.,abs(P.y+.32*X-416.)));
- }
- float hair=smoothstep(444.,469.,P.y)*(1.-smoothstep(.04,.13,base.r));
- float strand=sin(P.x*4.+P.y*.85+sin(P.z*.19)*3.)*.11+sin(P.x*1.79-P.z*.9)*.1;
- diffuseColor.rgb*=1.+hair*strand;
- }
- }
- `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.37,metalMask);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.59,metalMask);');
- s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(originalLook<.5 && abs(bindCoord.x)>343.)totalEmissiveRadiance*=.035;');
- };m.needsUpdate=true
- });
-
- const badge=model(new _A,skel.Chest,0,.081,-.096);
- for(let j=0;j<13;j++){
- let a=Math.PI*j/3,r=.017-j*.001;
- strip(badge,gold,r*Math.cos(a),r*Math.sin(a),0,r*1.1,.0017,.0016).rotation.z=a+Math.PI*.63}
- for(let j=0;j<5;j++)strip(badge,ice,0,-.031-j*.008,.001+j*.003,.018,.0024,.002);
- 
- });
+ const watch=model(new _A,skel.ForearmL,230,38,28);watch.rotation.x=.93;
+ for(const [y,r,m] of [[0,44,dark],[9,41,trim],[16,34,dark],[20,28,cyan],[23,24,dark],[25,9,cyan]])model(new L(new ee(r,r,7,24),m),watch,0,y,0);
+ const dial=strip(watch,cyan,0,29,0,42,2,2);dial.onBeforeRender=()=>dial.rotation.y=IA.globalEffectiveScale*2.7;
+ const pack=model(new _A,ch,0,135,-157);
+ loft(pack,[[-180,65,18,799,936,74],[-128,98,39,795,904,98],[74,109,47,803,766,100],[144,82,34,806,721,88],[157,1,1,818,741,1]],{p:.43});
+ const brass24=new FA({color:0xc59a54,metalness:.54,roughness:.31,emissive:0x523308});const badge=model(new _A,pack,0,50,-53);
+ for(let j=0;j<17;j++){const a=j*Math.PI/3,r=61-j*3.4;strip(badge,brass24,r*Math.cos(a),r*Math.sin(a),0,r*1.1,7,5).rotation.z=a+Math.PI*.63}
+ for(let j=0;j<5;j++)strip(badge,cyan,0,-86-j*15,j*1.3,48-j*4,6,6);
+ let masked=true,choice=0;try{masked=localStorage.getItem('meridian.mask')!=='off';choice=Number(localStorage.getItem('meridian.finish'))||0}catch{}
+ const toggle=document.createElement('button');toggle.id='maskSwitch';toggle.style.cssText='position:absolute;top:60px;right:14px;pointer-events:auto';document.querySelector('#modelView header').append(toggle);
+ function fit(){mask.visible=masked;face.visible=!masked;toggle.textContent=masked?'Mask on':'Mask off';toggle.setAttribute('aria-pressed',String(masked))}
+ toggle.onclick=()=>{masked=!masked;fit();try{localStorage.setItem('meridian.mask',masked?'on':'off')}catch{}};fit();
+ function finish(n){choice=n%4;suit.color.setHex([0xb9c1ca,0xf8ffff,0x738caf,0xe3ded6][choice]);try{localStorage.setItem('meridian.finish',choice)}catch{}return ['Onyx','Steel','Midnight','Original'][choice]}
+ window.meridianFinish=()=>finish(choice+1);document.getElementById('finishHero').textContent=finish(choice);ready.push('hero')
+ };
+ atlas.src='./atlas24.webp';
  asset('tower','./tower.glb',g=>{
  dress(g,.46);
  for(const [x,h,z,size] of [[-69,19,-70,38],[69,24,-84,42],[-41,8,-96,25],[41,10,-103,29],[82,18,19,48],[-79,25,28,49],[-55,8,74,33],[63,15,80,41]]){
@@ -7019,7 +6918,7 @@ const wardrobe=(()=>{
  panel.innerHTML='<header>CHARACTER <button id="finishHero" aria-label="Cycle armor finish">Finish</button><button id="closeModel">Resume ×</button></header><footer><div>Drag to rotate · Pinch or scroll to zoom</div><button data-shot="0">Body</button><button data-shot="1">Face</button><button data-shot="2">Armor</button><button data-shot="3">Back</button></footer>';
  document.body.append(bar,panel);
  const change=()=>{wide=!wide;bar.firstChild.textContent=wide?'Shoulder':'Full body'};
- function preset(n){yaw=n===3?Math.PI:n===1?0:.24;zoom=[1,5.3,2.35,1][n];focus=[1.05,1.885,1.49,1.05][n];tilt=.04}
+ function preset(n){yaw=n===3?Math.PI:n===1?0:.24;zoom=[1.11,4.8,2.35,1.11][n];focus=[1,1.797,1.49,1][n];tilt=.04}
  function open(){if(!Ze||je||It||er||Me.over||!harbor.actor.children.length)return;locked=!!document.pointerLockElement;if(locked)document.exitPointerLock();clearMissionInputs(true);preset(0);active=true;document.body.classList.add('viewingHero')}
  function close(){active=false;document.body.classList.remove('viewingHero');touch.clear();clearMissionInputs(true);Mp.getDelta();if(locked)Nt.requestPointerLock?.()}
  const touch=new Map();let gap=0;
