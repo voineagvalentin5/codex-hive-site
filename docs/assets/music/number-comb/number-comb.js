@@ -221,9 +221,9 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     return;
   }
 
-  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: window.innerWidth >= 500, alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 500 ? 1.35 : 1.7));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 500 ? 1 : 1.7));
 
   var scene = new THREE.Scene();
   var camera = new THREE.PerspectiveCamera(36, 1, 0.05, 40);
@@ -418,21 +418,23 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     "  float rim = pow(1.0 - abs(facing), 2.2);",
     "  col += gold * rim * 0.32;",
     "  float showNum = smoothstep(0.02, 0.28, facing);",
-    "  vec2 centreXY = vec2(rounded.x * 1.73205080757 + rounded.y * 0.86602540378, rounded.y * 1.5);",
-    "  vec2 local = xy - centreXY;",
-    "  local.x = -local.x;",
-    "  float digits = shown >= 1000.0 ? 4.0 : shown >= 100.0 ? 3.0 : shown >= 10.0 ? 2.0 : 1.0;",
     "  float ink = 0.0;",
-    "  float dw = digits > 3.5 ? 0.30 : 0.36;",
-    "  float dh = 0.78;",
-    "  for (int i = 0; i < 4; i++) {",
-    "    if (float(i) >= digits) continue;",
-    "    float place = digits - 1.0 - float(i);",
-    "    float div = pow(10.0, place);",
-    "    float digit = floor(mmod(floor(shown / div + 0.001), 10.0));",
-    "    float ox = (float(i) - (digits - 1.0) * 0.5) * dw;",
-    "    vec2 duv = vec2((local.x - ox) / dw + 0.5, 0.5 - local.y / dh);",
-    "    ink = max(ink, digitSample(digit, duv));",
+    "  if (showNum > 0.01) {",
+    "    vec2 centreXY = vec2(rounded.x * 1.73205080757 + rounded.y * 0.86602540378, rounded.y * 1.5);",
+    "    vec2 local = xy - centreXY;",
+    "    local.x = -local.x;",
+    "    float digits = shown >= 1000.0 ? 4.0 : shown >= 100.0 ? 3.0 : shown >= 10.0 ? 2.0 : 1.0;",
+    "    float dw = digits > 3.5 ? 0.30 : 0.36;",
+    "    float dh = 0.78;",
+    "    for (int i = 0; i < 4; i++) {",
+    "      if (float(i) >= digits) continue;",
+    "      float place = digits - 1.0 - float(i);",
+    "      float div = pow(10.0, place);",
+    "      float digit = floor(mmod(floor(shown / div + 0.001), 10.0));",
+    "      float ox = (float(i) - (digits - 1.0) * 0.5) * dw;",
+    "      vec2 duv = vec2((local.x - ox) / dw + 0.5, 0.5 - local.y / dh);",
+    "      ink = max(ink, digitSample(digit, duv));",
+    "    }",
     "  }",
     "  vec3 numCol = (start || chosen || lit) ? vec3(0.12, 0.07, 0.01) : vec3(1.0, 0.95, 0.84);",
     "  col = mix(col, numCol, ink * showNum * (1.0 - edge * 0.2));",
@@ -453,8 +455,8 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
   });
 
   function makeTorusGeometry() {
-    var segU = 160;
-    var segV = 80;
+    var segU = window.innerWidth < 500 ? 120 : 160;
+    var segV = window.innerWidth < 500 ? 60 : 80;
     var geo = new THREE.BufferGeometry();
     var positions = [];
     var uvs = [];
@@ -550,7 +552,7 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
       var f = 1;
       if (fadeEnds) {
         var edge = Math.min(pt.t, 1 - pt.t);
-        f = Math.max(0, Math.min(1, edge / 0.16));
+        f = Math.max(0, Math.min(1, edge / 0.28));
       }
       uv.push(pt.u, pt.v, pt.u, pt.v);
       next.push(nxt.u, nxt.v, nxt.u, nxt.v);
@@ -584,11 +586,13 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     }
     var colors = [0x2ee6c7, 0xc084fc, 0xf2a900];
     var phases = [0.02, 0.31, 0.62];
+    var shifts = lineKind === "closing" ? [-0.012, 0, 0.012] : [0];
     var lightUV = [];
     var lightT = [];
     var lightPhase = [];
+    var lightPhases = [0.04, 0.28, 0.52, 0.76];
     phases.forEach(function (phase, idx) {
-      [-0.012, 0, 0.012].forEach(function (shift, strand) {
+      shifts.forEach(function (shift, strand) {
         var line = L.flowLine(lineKind, phase + shift, lineKind === "closing" ? 420 : 980);
         var geo = strandGeometry(line.points, line.closed, !line.closed);
         var mat = new THREE.ShaderMaterial({
@@ -611,14 +615,24 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
         meshLine.frustumCulled = false;
         meshLine.renderOrder = 2;
         lineGroup.add(meshLine);
-        if (strand === 1) {
+        if (strand === (lineKind === "closing" ? 1 : 0)) {
           line.points.forEach(function (pt, pi) {
-            if (pi % 3 !== 0) return;
+            if (pi % 6 !== 0) return;
             lightUV.push(pt.u, pt.v);
             lightT.push(pt.t);
-            lightPhase.push(idx * 0.27);
+            lightPhase.push(lightPhases[idx]);
           });
         }
+      });
+    });
+    lightPhases.forEach(function (phase, idx) {
+      if (idx < phases.length) return;
+      var line = L.flowLine(lineKind, phases[idx % phases.length], lineKind === "closing" ? 420 : 980);
+      line.points.forEach(function (pt, pi) {
+        if (pi % 6 !== 0) return;
+        lightUV.push(pt.u, pt.v);
+        lightT.push(pt.t);
+        lightPhase.push(phase);
       });
     });
     var lightGeo = new THREE.BufferGeometry();
@@ -651,7 +665,7 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
         "void main(){",
         "  float d = abs(fract(aT - uFlowT - aPhase + 1.0));",
         "  d = min(d, 1.0 - d);",
-        "  vGlow = uOn * (1.0 - smoothstep(0.0, 0.045, d));",
+        "  vGlow = uOn * (1.0 - smoothstep(0.0, 0.07, d));",
         "  vec3 p = surfacePoint(uv) + surfaceNormal(uv) * 0.012;",
         "  vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.0);",
         "  gl_Position = projectionMatrix * mv;",
@@ -665,12 +679,13 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
         "  vec2 c = gl_PointCoord - vec2(0.5);",
         "  float r = length(c);",
         "  if (r > 0.5 || vGlow < 0.05) discard;",
-        "  float a = (1.0 - smoothstep(0.12, 0.5, r)) * vGlow;",
-        "  gl_FragColor = vec4(1.0, 0.93, 0.72, a);",
+        "  float a = (1.0 - smoothstep(0.08, 0.5, r)) * min(1.0, vGlow * 1.35);",
+        "  gl_FragColor = vec4(1.0, 0.96, 0.82, a);",
         "}"
       ].join("\n"),
       transparent: true,
       depthWrite: false,
+      depthTest: true,
       blending: THREE.AdditiveBlending
     });
     flowLights = new THREE.Points(lightGeo, lightMat);
@@ -715,7 +730,7 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     var streamGeo = new THREE.BufferGeometry();
     streamGeo.setAttribute("position", new THREE.BufferAttribute(streamPos, 3));
     var streams = new THREE.Points(streamGeo, new THREE.PointsMaterial({
-      color: 0xb8f4ff, size: 0.07, transparent: true, opacity: 1, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+      color: 0xb8f4ff, size: 0.07, transparent: true, opacity: 1, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending
     }));
     streams.userData.seeds = [];
     for (i = 0; i < streamCount; i++) {
@@ -752,7 +767,7 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     var strandGeo = new THREE.BufferGeometry();
     strandGeo.setAttribute("position", new THREE.Float32BufferAttribute(strandPos, 3));
     laniakea.add(new THREE.LineSegments(strandGeo, new THREE.LineBasicMaterial({
-      color: 0x9af0ff, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+      color: 0x9af0ff, transparent: true, opacity: 0.9, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending
     })));
 
     laniakea.visible = false;
@@ -801,12 +816,12 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
   function fitDistance() {
     var stage = document.getElementById("nb-stage");
     var aspect = Math.max(0.55, stage.clientWidth / Math.max(1, stage.clientHeight));
-    var base = view === "slice" ? 5.35 : (view === "laniakea" ? 6.85 : 6.35);
+    var base = view === "slice" ? 5.35 : (view === "laniakea" ? 7.35 : 6.35);
     if (aspect >= 1.2) return base;
-    var radius = view === "slice" ? 2.05 : (MAJOR + MINOR + 0.12);
+    var radius = view === "slice" ? 2.05 : (MAJOR + MINOR + 0.28);
     var vHalf = Math.tan(camera.fov * Math.PI / 360);
     var needH = radius / (vHalf * aspect);
-    return Math.min(8.6, Math.max(base, needH * 1.02));
+    return Math.min(9.2, Math.max(base, needH * 1.22));
   }
 
   function resize() {
@@ -829,7 +844,7 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
       Math.sin(pitch) * dist,
       Math.cos(yaw) * Math.cos(pitch) * dist
     );
-    camera.lookAt(0, view === "laniakea" ? 0.22 : -0.18, 0);
+    camera.lookAt(0, view === "laniakea" ? -0.06 : -0.18, 0);
   }
 
   function projectPoint(p, rect) {
@@ -862,6 +877,24 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     return { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
   }
 
+  function tileHidden(u, v, rect) {
+    var fit = uniforms.uFit4.value;
+    var view4 = view === "slice";
+    var p = L.projectSurface(u, v, view4, rot4, fit, MAJOR, MINOR);
+    var s = projectPoint(p, rect);
+    var i;
+    var j;
+    for (i = 0; i < 48; i++) {
+      for (j = 0; j < 24; j++) {
+        var q = L.projectSurface(i / 48, j / 24, view4, rot4, fit, MAJOR, MINOR);
+        var t = projectPoint(q, rect);
+        if (Math.hypot(t.x - s.x, t.y - s.y) > 22) continue;
+        if (t.z < s.z - 0.0015) return true;
+      }
+    }
+    return false;
+  }
+
   function labelTarget(item, rect) {
     var p;
     if (item.flow) {
@@ -889,8 +922,10 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     if (!labelsEl || window.innerWidth <= 900) return;
     labelsEl.innerHTML = "";
     if (dist < homeDist * 0.86 || view === "laniakea") return;
+    var startUV = L.uvFromAxial(0, 0);
+    var startHidden = tileHidden(startUV.u, startUV.v, canvas.getBoundingClientRect());
     var items = [
-      { text: "Start tile 0", sub: "Lit gold at the front", q: 0, r: 0, side: "left" },
+      { text: "Start tile 0", sub: startHidden ? "On the far side of this turn" : "Lit gold at the front", q: 0, r: 0, side: "left" },
       { text: "2-torus", sub: "Closed honeycomb, no seam", q: 6, r: 2, side: "left" },
       { text: "Flow lines", sub: lineKind === "closing" ? "3 to 2, closes" : "Golden ratio, open", flow: true, side: "right" }
     ];
@@ -900,6 +935,7 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     items.forEach(function (item) {
       var target = labelTarget(item, rect);
       if (!target || target.z > 1) return;
+      if (item.q === 0 && item.r === 0 && startHidden) target = null;
       var lx = item.side === "right" ? Math.max(10, rect.width - 158) : 10;
       var ly = item.side === "right" ? 10 : 10 + placed.length * 48;
       if (lx < bounds.maxX && lx + 148 > bounds.minX) {
@@ -920,6 +956,7 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
       el.style.top = ly + "px";
       el.innerHTML = "<strong>" + item.text + "</strong>" + item.sub;
       labelsEl.appendChild(el);
+      if (!target) return;
       var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("class", "nb-label");
       svg.setAttribute("viewBox", "0 0 " + rect.width + " " + rect.height);
@@ -931,10 +968,15 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
       svg.style.height = rect.height + "px";
       var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
       var x1 = item.side === "right" ? lx : lx + 148;
+      var y1 = ly + 16;
+      var dx = target.x - x1;
+      var dy = target.y - y1;
+      var len = Math.hypot(dx, dy) || 1;
+      var pull = Math.min(12, len * 0.08);
       line.setAttribute("x1", String(x1));
-      line.setAttribute("y1", String(ly + 16));
-      line.setAttribute("x2", String(target.x));
-      line.setAttribute("y2", String(target.y));
+      line.setAttribute("y1", String(y1));
+      line.setAttribute("x2", String(target.x - dx / len * pull));
+      line.setAttribute("y2", String(target.y - dy / len * pull));
       line.setAttribute("stroke", "rgba(242,169,0,.8)");
       line.setAttribute("stroke-width", "1.2");
       svg.appendChild(line);

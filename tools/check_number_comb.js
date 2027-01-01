@@ -197,6 +197,10 @@ assert(shaderSrc.indexOf("abs(dq - dr)") !== -1, "shader measures the shared hex
 assert(shaderSrc.indexOf("smoothstep(0.472, 0.499, d)") === -1, "shader does not draw the turned half-cell hexagon");
 assert(shaderSrc.indexOf("fragmentShader.replace") === -1, "shader source is valid without a text replace");
 assert(shaderSrc.indexOf("uRot4") !== -1 && shaderSrc.indexOf("surfacePoint(uv)") !== -1, "flow lines use the same surface projection as the donut");
+assert(shaderSrc.indexOf("gl_PointSize = vGlow > 0.04 ? 13.0 : 0.0;") !== -1, "flow lights stay large enough to see on the front strands");
+assert(shaderSrc.indexOf("edge / 0.28") !== -1, "the open golden line fades across its true ends");
+assert(shaderSrc.indexOf("needH * 1.22") !== -1, "narrow stages leave a margin around the donut");
+assert(shaderSrc.indexOf("depthTest: true") !== -1, "Laniakea streams pass behind the front tiles");
 
 if (failed) {
   console.error(failed + " failed, " + passed + " passed");
