@@ -836,7 +836,7 @@ body.viewingHero #modelView{display:block!important;inset:0;user-select:none;cur
         <div id="bootState" role="status">Enable JavaScript and WebGL 2 to play.</div><div class="title-hint">
           T stop or resume · Hold T for powers · WASD / stick move · Z walk · Shift sprint · L-click fire · R-click / E Prism Bubble · C pop · hold R rewind · F Pip recon
         </div>
-        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 28</div>
+        <div class="title-footer"><a href="/interactive/#meridian" style="color:inherit">← Codex Hive Games</a> · Alpha 29</div>
       </div>
     </div>
   </div>
@@ -6237,9 +6237,18 @@ const harbor=(()=>{
  }
  const hip=skel.Hip;if(!baseHip.has(hip))baseHip.set(hip,hip.position.clone());
  const root=sample('root');hip.position.copy(baseHip.get(hip)).addScaledVector(new f(...root),move/2.04);
- apply('Hip','hips',.72);apply('Waist','spine',.6);apply('Spine02','chest',.55);
+ apply('Hip','hips',.72);
+ // Leon spine, chest and upperChest map to three distinct torso joints.
+ // Blend turn into the rib cage, keeping fast gaits inside the armor's range.
+ const mobility=1-.12*r-.23*s;
+ apply('Waist','spine',mobility);
+ apply('Spine01','chest',mobility);
+ apply('Spine02','upperChest',mobility);
  const turn=heading*move;
  skel.Pelvis.rotation.y=turn*.20;
+ skel.Waist.rotateY(turn*.075);
+ skel.Spine01.rotateY(turn*.04);
+ skel.Spine02.rotateY(turn*.025);
  const across=skel.Pelvis.quaternion.clone().setFromAxisAngle(groundAxis,turn*.80);
  const inverse=across.clone().invert();
  for(const side of ['L','R']){
@@ -6259,11 +6268,16 @@ const harbor=(()=>{
  const aiming=!inspect||combatPose,pitch=inspect?0:oi;
  const swing=stride26(dt,motion,inspect);
  seatBoots(inspect);
+ // Stabilize the gaze and gun arm relative to the moving chest, not the legs.
+ const counter=skel.Hip.quaternion.clone().multiply(skel.Waist.quaternion).multiply(skel.Spine01.quaternion).multiply(skel.Spine02.quaternion).invert();
+ const fraction=k=>counter.clone().identity().slerp(counter,k);
  rot('Head',-pitch*.65,aiming?-.22:0,0);
+ skel.Head.quaternion.premultiply(fraction(aiming?.84:.53));
  for(let s of [1,-1]){
  const id=s>0?'L_':'R_';
  const a=aiming?(s<0?1:cast):0;
- rot(id+'Upperarm',(-1.05-pitch)*a+s*swing*(1-a),-s*.08*a,-s*1.10);
+ rot(id+'Upperarm',(-1.05-pitch)*a-s*swing*(1-a),-s*.08*a,-s*1.10);
+ if(a>0)skel[id+'Upperarm'].quaternion.premultiply(fraction(a*.91));
  rot(id+'Forearm',0,-s*(.20+.36*a+kick*.12),-s*.21);
  rot(id+'Hand',0,s*.10,0);
  const grip=s<0?(aiming?1:.23):(.22+.28*Math.min(1,pace/7))*(1-a);
