@@ -27,10 +27,9 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
   tiles.forEach(function (tile) { tileByKey[tile.q + "," + tile.r] = tile; });
 
   var periods = L.periodXY();
-  var lenA = Math.hypot(periods.a.x, periods.a.y);
-  var lenB = Math.hypot(periods.b.x, periods.b.y);
-  var MAJOR = 1.22;
-  var MINOR = MAJOR * (lenB / lenA);
+  var radii = L.torusRadii();
+  var MAJOR = radii.major;
+  var MINOR = radii.minor;
 
   var mode = "count";
   var view = "torus";
@@ -41,8 +40,10 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
   var flowT = 0;
   var rot4 = 0;
   var yaw = Math.PI / 2;
-  var pitch = 0.46;
-  var dist = 5.85;
+  var pitch = 0.30;
+  var dist = 6.35;
+  var homeDist = 6.35;
+  var hold4 = false;
   var running = true;
   var visible = true;
   var needsDraw = true;
@@ -118,6 +119,10 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     var size = Math.min(w, h) / 28;
     var cx = w / 2;
     var cy = h / 2;
+    var sliceKeys = {};
+    if (highlightSlice != null) {
+      L.sliceBand(highlightSlice).forEach(function (tile) { sliceKeys[tile.q + "," + tile.r] = true; });
+    }
     tiles.forEach(function (tile) {
       var q = tile.q > 24 ? tile.q - 48 : tile.q;
       var r = tile.r > 11 ? tile.r - 23 : tile.r;
@@ -129,11 +134,11 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
       if (mode === "primes") lit = tile.prime;
       if (mode === "369") lit = tile.cross;
       if (mode === "powers") lit = tile.powerMatch;
-      if (highlightSlice != null) lit = sliceHit(tile, highlightSlice);
+      if (highlightSlice != null) lit = !!sliceKeys[tile.q + "," + tile.r];
       var chosen = selected && selected.q === tile.q && selected.r === tile.r;
-      drawHex(ctx, x, y, size * 0.92, lit, chosen, tile.n === 0);
-      ctx.fillStyle = lit || chosen || tile.n === 0 ? "#1a1200" : "#f4efe4";
-      ctx.font = "600 " + Math.max(8, size * 0.72) + "px Inter, sans-serif";
+      drawHex(ctx, x, y, size * 0.98, lit, chosen, tile.n === 0);
+      ctx.fillStyle = lit || chosen || tile.n === 0 ? "#1a1200" : "#f7f1e4";
+      ctx.font = "700 " + Math.max(8, size * 0.78) + "px Inter, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(String(L.shownNumber(tile.q, tile.r, mode === "primes" ? "count" : mode)), x, y);
@@ -150,17 +155,11 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
       else ctx.lineTo(px, py);
     }
     ctx.closePath();
-    ctx.fillStyle = start ? "#F2A900" : chosen ? "#ffe08a" : lit ? "#C87600" : "#14151a";
+    ctx.fillStyle = start ? "#F2A900" : chosen ? "#ffe08a" : lit ? "#f0b429" : "#121318";
     ctx.fill();
-    ctx.strokeStyle = start || chosen ? "#ffe7a3" : "#F2A900";
-    ctx.lineWidth = start || chosen ? 2 : 1;
+    ctx.strokeStyle = start || chosen || lit ? "#ffe7a3" : "#F2A900";
+    ctx.lineWidth = start || chosen ? 1.6 : 1;
     ctx.stroke();
-  }
-
-  function sliceHit(tile, wTarget) {
-    var uv = L.uvFromAxial(tile.q, tile.r);
-    var w = L.sliceW(uv.v);
-    return Math.abs(w - wTarget) < 0.045;
   }
 
   function drawSlice(id, wTarget) {
@@ -169,22 +168,27 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     var ctx = c.getContext("2d");
     ctx.fillStyle = "#070709";
     ctx.fillRect(0, 0, c.width, c.height);
-    ctx.strokeStyle = "rgba(242,169,0,.35)";
-    ctx.beginPath();
-    ctx.ellipse(c.width / 2, c.height / 2, 108, 42, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(c.width / 2, c.height / 2, 46, 16, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    tiles.forEach(function (tile) {
-      if (!sliceHit(tile, wTarget)) return;
+    var outer = MAJOR + MINOR;
+    var scale = Math.min((c.width - 20) / (2 * outer), (c.height - 20) / (2 * outer));
+    var cx = c.width / 2;
+    var cy = c.height / 2;
+    var targets = L.sliceTargets(wTarget);
+    ctx.strokeStyle = "rgba(242,169,0,.28)";
+    ctx.lineWidth = 1;
+    targets.forEach(function (v) {
+      var radius = (MAJOR + MINOR * Math.cos(v * Math.PI * 2)) * scale;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    L.sliceBand(wTarget).forEach(function (tile) {
       var uv = L.uvFromAxial(tile.q, tile.r);
-      var p = L.torusPoint(uv.u, uv.v, 1, 0.38);
-      var x = c.width / 2 + p.x * 78;
-      var y = c.height / 2 + p.z * 28 - p.y * 18;
+      var p = L.torusPoint(uv.u, uv.v, MAJOR, MINOR);
+      var x = cx + p.x * scale;
+      var y = cy + p.z * scale;
       ctx.fillStyle = "#F2A900";
       ctx.beginPath();
-      ctx.arc(x, y, 2.1, 0, Math.PI * 2);
+      ctx.arc(x, y, 2.15, 0, Math.PI * 2);
       ctx.fill();
     });
   }
@@ -217,12 +221,12 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     return;
   }
 
-  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
-  renderer.setClearColor(0x070709, 1);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 500 ? 1.35 : 1.7));
 
   var scene = new THREE.Scene();
-  var camera = new THREE.PerspectiveCamera(38, 1, 0.05, 40);
+  var camera = new THREE.PerspectiveCamera(36, 1, 0.05, 40);
 
   var tileData = new Uint8Array(48 * 23 * 4);
   tiles.forEach(function (tile) {
@@ -244,15 +248,15 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
 
   function makeDigitAtlas() {
     var c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 64;
+    c.width = 640;
+    c.height = 80;
     var ctx = c.getContext("2d");
     ctx.clearRect(0, 0, c.width, c.height);
-    ctx.fillStyle = "#fff";
-    ctx.font = "700 48px Inter, sans-serif";
+    ctx.fillStyle = "#fff6e4";
+    ctx.font = "700 58px Inter, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (var d = 0; d < 10; d++) ctx.fillText(String(d), d * 51.2 + 25.6, 34);
+    for (var d = 0; d < 10; d++) ctx.fillText(String(d), d * 64 + 32, 42);
     var tex = new THREE.CanvasTexture(c);
     tex.minFilter = THREE.LinearFilter;
     tex.magFilter = THREE.LinearFilter;
@@ -270,23 +274,15 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     uSelected: { value: new THREE.Vector2(0, 0) },
     uSliceOn: { value: 0 },
     uSliceW: { value: 0 },
-    uFlow: { value: 0 },
     uView4: { value: 0 },
     uRot4: { value: 0 },
     uMajor: { value: MAJOR },
     uMinor: { value: MINOR },
-    uFit4: { value: 0.46 }
+    uFit4: { value: 0.46 },
+    uLaniakea: { value: 0 }
   };
 
-  var vertexShader = [
-    "uniform float uView4;",
-    "uniform float uRot4;",
-    "uniform float uMajor;",
-    "uniform float uMinor;",
-    "uniform float uFit4;",
-    "varying vec2 vUv;",
-    "varying vec3 vNormalW;",
-    "varying vec3 vWorld;",
+  var surfaceGLSL = [
     "vec3 stereo(vec4 p){",
     "  float c = cos(uRot4); float s = sin(uRot4);",
     "  float x = c * p.x - s * p.w;",
@@ -298,23 +294,40 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     "  if (len > 24.0) q *= 24.0 / len;",
     "  return q * uFit4;",
     "}",
-    "void main(){",
-    "  vUv = uv;",
-    "  vec3 pos;",
+    "vec3 surfacePoint(vec2 uv){",
     "  if (uView4 > 0.5) {",
     "    float a = uv.x * 6.28318530718;",
     "    float b = uv.y * 6.28318530718;",
     "    float s = 0.70710678118;",
-    "    pos = stereo(vec4(cos(a)*s, sin(a)*s, cos(b)*s, sin(b)*s));",
-    "    vNormalW = normalize(pos);",
-    "  } else {",
-    "    float theta = uv.x * 6.28318530718;",
-    "    float phi = uv.y * 6.28318530718;",
-    "    float radial = uMajor + uMinor * cos(phi);",
-    "    pos = vec3(radial * cos(theta), uMinor * sin(phi), radial * sin(theta));",
-    "    vec3 n = vec3(cos(phi) * cos(theta), sin(phi), cos(phi) * sin(theta));",
-    "    vNormalW = normalize(mat3(modelMatrix) * n);",
+    "    return stereo(vec4(cos(a)*s, sin(a)*s, cos(b)*s, sin(b)*s));",
     "  }",
+    "  float theta = uv.x * 6.28318530718;",
+    "  float phi = uv.y * 6.28318530718;",
+    "  float radial = uMajor + uMinor * cos(phi);",
+    "  return vec3(radial * cos(theta), uMinor * sin(phi), radial * sin(theta));",
+    "}",
+    "vec3 surfaceNormal(vec2 uv){",
+    "  if (uView4 > 0.5) return normalize(surfacePoint(uv));",
+    "  float theta = uv.x * 6.28318530718;",
+    "  float phi = uv.y * 6.28318530718;",
+    "  return normalize(vec3(cos(phi) * cos(theta), sin(phi), cos(phi) * sin(theta)));",
+    "}"
+  ].join("\n");
+
+  var vertexShader = [
+    "uniform float uView4;",
+    "uniform float uRot4;",
+    "uniform float uMajor;",
+    "uniform float uMinor;",
+    "uniform float uFit4;",
+    "varying vec2 vUv;",
+    "varying vec3 vNormalW;",
+    "varying vec3 vWorld;",
+    surfaceGLSL,
+    "void main(){",
+    "  vUv = uv;",
+    "  vec3 pos = surfacePoint(uv);",
+    "  vNormalW = normalize(mat3(modelMatrix) * surfaceNormal(uv));",
     "  vec4 world = modelMatrix * vec4(pos, 1.0);",
     "  vWorld = world.xyz;",
     "  gl_Position = projectionMatrix * viewMatrix * world;",
@@ -331,7 +344,7 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     "uniform vec2 uSelected;",
     "uniform float uSliceOn;",
     "uniform float uSliceW;",
-    "uniform float uFlow;",
+    "uniform float uLaniakea;",
     "varying vec2 vUv;",
     "varying vec3 vNormalW;",
     "varying vec3 vWorld;",
@@ -380,9 +393,12 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     "  }",
     "  vec3 cube = vec3(fq, fr, -fq - fr);",
     "  vec3 rc = rounded;",
-    "  float d = max(max(abs(cube.x - rc.x), abs(cube.y - rc.y)), abs(cube.z - rc.z));",
-    "  float edge = smoothstep(0.472, 0.499, d);",
-    "  float glow = smoothstep(0.42, 0.50, d);",
+    "  float dq = cube.x - rc.x;",
+    "  float dr = cube.y - rc.y;",
+    "  float ds = cube.z - rc.z;",
+    "  float d = max(max(abs(dq - dr), abs(dr - ds)), abs(ds - dq));",
+    "  float edge = smoothstep(0.972, 0.996, d);",
+    "  float glow = smoothstep(0.90, 1.0, d);",
     "  bool start = cell.x < 0.5 && cell.y < 0.5;",
     "  bool chosen = abs(cell.x - uSelected.x) < 0.5 && abs(cell.y - uSelected.y) < 0.5;",
     "  bool lit = false;",
@@ -390,47 +406,50 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     "  if (uMode > 2.5 && uMode < 3.5) lit = mod(floor(flags / 2.0), 2.0) > 0.5;",
     "  if (uMode > 3.5) lit = mod(floor(flags / 4.0), 2.0) > 0.5;",
     "  float w = sin(vUv.y * 6.28318530718) * 0.70710678118;",
-    "  if (uSliceOn > 0.5 && abs(w - uSliceW) < 0.05) lit = true;",
-    "  vec3 fill = vec3(0.035, 0.032, 0.03);",
-    "  if (start) fill = vec3(0.95, 0.66, 0.0);",
-    "  else if (chosen) fill = vec3(0.42, 0.28, 0.05);",
-    "  else if (lit) fill = vec3(0.28, 0.16, 0.02);",
-    "  vec3 gold = vec3(0.95, 0.66, 0.0);",
+    "  if (uSliceOn > 0.5 && abs(w - uSliceW) < 0.045) lit = true;",
+    "  vec3 fill = vec3(0.018, 0.016, 0.014);",
+    "  if (start) fill = vec3(0.98, 0.70, 0.05);",
+    "  else if (chosen) fill = vec3(0.55, 0.36, 0.06);",
+    "  else if (lit) fill = vec3(0.78, 0.48, 0.04);",
+    "  vec3 gold = vec3(1.0, 0.74, 0.16);",
     "  vec3 col = mix(fill, gold, edge);",
-    "  col += gold * glow * 0.22;",
+    "  col += gold * glow * (lit || start ? 0.42 : 0.16);",
     "  float facing = dot(normalize(vNormalW), normalize(cameraPosition - vWorld));",
-    "  float showNum = smoothstep(0.08, 0.38, facing);",
-    "  vec2 centreXY = (rounded.x * 1.73205080757 + rounded.y * 0.86602540378, rounded.y * 1.5);",
+    "  float rim = pow(1.0 - abs(facing), 2.2);",
+    "  col += gold * rim * 0.32;",
+    "  float showNum = smoothstep(0.02, 0.28, facing);",
+    "  vec2 centreXY = vec2(rounded.x * 1.73205080757 + rounded.y * 0.86602540378, rounded.y * 1.5);",
     "  vec2 local = xy - centreXY;",
+    "  local.x = -local.x;",
     "  float digits = shown >= 1000.0 ? 4.0 : shown >= 100.0 ? 3.0 : shown >= 10.0 ? 2.0 : 1.0;",
     "  float ink = 0.0;",
-    "  float dw = digits > 3.5 ? 0.22 : 0.28;",
-    "  float dh = 0.50;",
+    "  float dw = digits > 3.5 ? 0.30 : 0.36;",
+    "  float dh = 0.78;",
     "  for (int i = 0; i < 4; i++) {",
     "    if (float(i) >= digits) continue;",
     "    float place = digits - 1.0 - float(i);",
     "    float div = pow(10.0, place);",
     "    float digit = floor(mmod(floor(shown / div + 0.001), 10.0));",
     "    float ox = (float(i) - (digits - 1.0) * 0.5) * dw;",
-    "    vec2 duv = vec2((local.x - ox) / dw + 0.5, local.y / dh + 0.5);",
+    "    vec2 duv = vec2((local.x - ox) / dw + 0.5, 0.5 - local.y / dh);",
     "    ink = max(ink, digitSample(digit, duv));",
     "  }",
-    "  vec3 numCol = (start || chosen) ? vec3(0.12, 0.08, 0.02) : vec3(0.96, 0.94, 0.88);",
-    "  col = mix(col, numCol, ink * showNum * (1.0 - edge * 0.35));",
-    "  col += vec3(0.18, 0.9, 0.78) * uFlow * 0.0;",
-    "  gl_FragColor = vec4(col, 1.0);",
+    "  vec3 numCol = (start || chosen || lit) ? vec3(0.12, 0.07, 0.01) : vec3(1.0, 0.95, 0.84);",
+    "  col = mix(col, numCol, ink * showNum * (1.0 - edge * 0.2));",
+    "  if (uLaniakea > 0.5) col *= 0.82;",
+    "  float alpha = (start || lit || chosen) ? 0.96 : 0.78;",
+    "  alpha = mix(alpha, 0.98, edge);",
+    "  gl_FragColor = vec4(col, alpha);",
     "}"
   ].join("\n");
 
-  // Fix the invalid GLSL comma declaration by rebuilding that line after the fact if needed.
   var material = new THREE.ShaderMaterial({
     uniforms: uniforms,
     vertexShader: vertexShader,
-    fragmentShader: fragmentShader.replace(
-      "vec2 centreXY = (rounded.x * 1.73205080757 + rounded.y * 0.86602540378, rounded.y * 1.5);",
-      "vec2 centreXY = vec2(rounded.x * 1.73205080757 + rounded.y * 0.86602540378, rounded.y * 1.5);"
-    ),
-    side: THREE.DoubleSide
+    fragmentShader: fragmentShader,
+    side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: true
   });
 
   function makeTorusGeometry() {
@@ -470,21 +489,85 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
 
   var lineGroup = new THREE.Group();
   scene.add(lineGroup);
-  var flowHeads = [];
+  var flowLights = null;
 
-  function pointOnSurface(u, v) {
-    if (view === "slice") {
-      var c = L.cliffordPoint(u - Math.floor(u), v - Math.floor(v));
-      var r = L.rotate4(c, rot4);
-      var projected = L.stereoProject(r);
-      var fit = uniforms.uFit4.value;
-      return { x: projected.x * fit, y: projected.y * fit, z: projected.z * fit };
+  var lineVertex = [
+    "uniform float uView4;",
+    "uniform float uRot4;",
+    "uniform float uMajor;",
+    "uniform float uMinor;",
+    "uniform float uFit4;",
+    "attribute float aSide;",
+    "attribute float aFade;",
+    "attribute vec2 aNext;",
+    "varying float vFade;",
+    "varying float vSide;",
+    surfaceGLSL,
+    "void main(){",
+    "  vFade = aFade;",
+    "  vSide = aSide;",
+    "  vec3 p = surfacePoint(uv);",
+    "  vec3 p2 = surfacePoint(aNext);",
+    "  vec3 n = surfaceNormal(uv);",
+    "  vec3 tangent = p2 - p;",
+    "  if (length(tangent) < 0.00001) tangent = vec3(0.0, 1.0, 0.0);",
+    "  tangent = normalize(tangent);",
+    "  vec3 side = cross(tangent, n);",
+    "  if (length(side) < 0.00001) side = vec3(1.0, 0.0, 0.0);",
+    "  side = normalize(side);",
+    "  vec3 pos = p + n * 0.008 + side * aSide * 0.0065;",
+    "  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(pos, 1.0);",
+    "}"
+  ].join("\n");
+
+  var lineFragment = [
+    "precision highp float;",
+    "uniform vec3 uColor;",
+    "varying float vFade;",
+    "varying float vSide;",
+    "void main(){",
+    "  float core = 1.0 - smoothstep(0.15, 1.0, abs(vSide));",
+    "  float glow = 1.0 - smoothstep(0.0, 1.0, abs(vSide));",
+    "  float alpha = (core * 0.95 + glow * 0.35) * vFade;",
+    "  if (alpha < 0.02) discard;",
+    "  gl_FragColor = vec4(uColor * (0.75 + core * 0.55), alpha);",
+    "}"
+  ].join("\n");
+
+  function strandGeometry(points, closed, fadeEnds) {
+    var geo = new THREE.BufferGeometry();
+    var uv = [];
+    var next = [];
+    var side = [];
+    var fade = [];
+    var index = [];
+    var n = points.length;
+    var i;
+    for (i = 0; i < n; i++) {
+      var pt = points[i];
+      var nxt = points[Math.min(n - 1, i + 1)];
+      if (closed && i === n - 1) nxt = points[1] || points[0];
+      var f = 1;
+      if (fadeEnds) {
+        var edge = Math.min(pt.t, 1 - pt.t);
+        f = Math.max(0, Math.min(1, edge / 0.16));
+      }
+      uv.push(pt.u, pt.v, pt.u, pt.v);
+      next.push(nxt.u, nxt.v, nxt.u, nxt.v);
+      side.push(-1, 1);
+      fade.push(f, f);
     }
-    var uu = u - Math.floor(u);
-    var vv = v - Math.floor(v);
-    var p = L.torusPoint(uu, vv, MAJOR, MINOR);
-    var n = L.torusPoint(uu, vv, MAJOR, MINOR + 0.02);
-    return { x: n.x, y: n.y, z: n.z, base: p };
+    for (i = 0; i < n - 1; i++) {
+      var a = i * 2;
+      index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute("aNext", new THREE.Float32BufferAttribute(next, 2));
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(uv.length / 2 * 3), 3));
+    geo.setAttribute("aSide", new THREE.Float32BufferAttribute(side, 1));
+    geo.setAttribute("aFade", new THREE.Float32BufferAttribute(fade, 1));
+    geo.setIndex(index);
+    return geo;
   }
 
   function rebuildLines() {
@@ -493,65 +576,186 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
       if (child.geometry) child.geometry.dispose();
       if (child.material) child.material.dispose();
     }
-    flowHeads = [];
+    if (flowLights) {
+      scene.remove(flowLights);
+      flowLights.geometry.dispose();
+      flowLights.material.dispose();
+      flowLights = null;
+    }
     var colors = [0x2ee6c7, 0xc084fc, 0xf2a900];
     var phases = [0.02, 0.31, 0.62];
+    var lightUV = [];
+    var lightT = [];
+    var lightPhase = [];
     phases.forEach(function (phase, idx) {
-      var line = L.flowLine(lineKind, phase, lineKind === "closing" ? 360 : 900);
-      var segments = [[]];
-      var prev = null;
-      line.points.forEach(function (pt) {
-        var u = pt.u - Math.floor(pt.u);
-        var v = pt.v - Math.floor(pt.v);
-        if (prev) {
-          var du = Math.abs(u - prev.u);
-          var dv = Math.abs(v - prev.v);
-          if (du > 0.5 || dv > 0.5) segments.push([]);
+      [-0.012, 0, 0.012].forEach(function (shift, strand) {
+        var line = L.flowLine(lineKind, phase + shift, lineKind === "closing" ? 420 : 980);
+        var geo = strandGeometry(line.points, line.closed, !line.closed);
+        var mat = new THREE.ShaderMaterial({
+          uniforms: {
+            uView4: uniforms.uView4,
+            uRot4: uniforms.uRot4,
+            uMajor: uniforms.uMajor,
+            uMinor: uniforms.uMinor,
+            uFit4: uniforms.uFit4,
+            uColor: { value: new THREE.Color(colors[idx]) }
+          },
+          vertexShader: lineVertex,
+          fragmentShader: lineFragment,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide
+        });
+        var meshLine = new THREE.Mesh(geo, mat);
+        meshLine.frustumCulled = false;
+        meshLine.renderOrder = 2;
+        lineGroup.add(meshLine);
+        if (strand === 1) {
+          line.points.forEach(function (pt, pi) {
+            if (pi % 3 !== 0) return;
+            lightUV.push(pt.u, pt.v);
+            lightT.push(pt.t);
+            lightPhase.push(idx * 0.27);
+          });
         }
-        var pos = pointOnSurface(pt.u, pt.v);
-        segments[segments.length - 1].push(new THREE.Vector3(pos.x, pos.y, pos.z));
-        prev = { u: u, v: v };
       });
-      var mat = new THREE.MeshBasicMaterial({ color: colors[idx], transparent: true, opacity: 0.95 });
-      var obj = new THREE.Group();
-      segments.forEach(function (pts) {
-        if (pts.length < 2) return;
-        var closedSeg = line.closed && segments.length === 1;
-        var curve = new THREE.CatmullRomCurve3(pts, closedSeg, "catmullrom", 0.0);
-        var geo = new THREE.TubeGeometry(curve, Math.min(240, Math.max(8, pts.length)), 0.016, 5, closedSeg);
-        obj.add(new THREE.Mesh(geo, mat));
-      });
-      obj.userData.points = line.points;
-      lineGroup.add(obj);
-      var head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.035, 10, 10),
-        new THREE.MeshBasicMaterial({ color: colors[idx] })
-      );
-      head.visible = flowOn;
-      lineGroup.add(head);
-      flowHeads.push({ mesh: head, points: line.points, closed: line.closed });
     });
+    var lightGeo = new THREE.BufferGeometry();
+    lightGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(lightUV.length / 2 * 3), 3));
+    lightGeo.setAttribute("uv", new THREE.Float32BufferAttribute(lightUV, 2));
+    lightGeo.setAttribute("aT", new THREE.Float32BufferAttribute(lightT, 1));
+    lightGeo.setAttribute("aPhase", new THREE.Float32BufferAttribute(lightPhase, 1));
+    var lightMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uView4: uniforms.uView4,
+        uRot4: uniforms.uRot4,
+        uMajor: uniforms.uMajor,
+        uMinor: uniforms.uMinor,
+        uFit4: uniforms.uFit4,
+        uFlowT: { value: 0 },
+        uOn: { value: 0 }
+      },
+      vertexShader: [
+        "uniform float uView4;",
+        "uniform float uRot4;",
+        "uniform float uMajor;",
+        "uniform float uMinor;",
+        "uniform float uFit4;",
+        "uniform float uFlowT;",
+        "uniform float uOn;",
+        "attribute float aT;",
+        "attribute float aPhase;",
+        "varying float vGlow;",
+        surfaceGLSL,
+        "void main(){",
+        "  float d = abs(fract(aT - uFlowT - aPhase + 1.0));",
+        "  d = min(d, 1.0 - d);",
+        "  vGlow = uOn * (1.0 - smoothstep(0.0, 0.045, d));",
+        "  vec3 p = surfacePoint(uv) + surfaceNormal(uv) * 0.012;",
+        "  vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.0);",
+        "  gl_Position = projectionMatrix * mv;",
+        "  gl_PointSize = vGlow > 0.04 ? 13.0 : 0.0;",
+        "}"
+      ].join("\n"),
+      fragmentShader: [
+        "precision highp float;",
+        "varying float vGlow;",
+        "void main(){",
+        "  vec2 c = gl_PointCoord - vec2(0.5);",
+        "  float r = length(c);",
+        "  if (r > 0.5 || vGlow < 0.05) discard;",
+        "  float a = (1.0 - smoothstep(0.12, 0.5, r)) * vGlow;",
+        "  gl_FragColor = vec4(1.0, 0.93, 0.72, a);",
+        "}"
+      ].join("\n"),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    flowLights = new THREE.Points(lightGeo, lightMat);
+    flowLights.frustumCulled = false;
+    flowLights.renderOrder = 3;
+    scene.add(flowLights);
   }
 
   var laniakea = null;
   function ensureLaniakea() {
     if (laniakea) return;
-    var count = 420;
-    var positions = new Float32Array(count * 3);
-    var geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    var mat = new THREE.PointsMaterial({ color: 0x9be7ff, size: 0.035, transparent: true, opacity: 0.85 });
-    laniakea = new THREE.Points(geo, mat);
-    laniakea.userData.seeds = [];
-    for (var i = 0; i < count; i++) {
-      laniakea.userData.seeds.push({
+    laniakea = new THREE.Group();
+    var dustCount = 700;
+    var dustPos = new Float32Array(dustCount * 3);
+    var i;
+    for (i = 0; i < dustCount; i++) {
+      dustPos[i * 3] = (Math.random() - 0.5) * 9;
+      dustPos[i * 3 + 1] = (Math.random() - 0.5) * 5.5;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 7;
+    }
+    var dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+    laniakea.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({
+      color: 0xd7c39a, size: 0.025, transparent: true, opacity: 0.7, depthWrite: false
+    })));
+
+    var filPos = [];
+    for (i = 0; i < 46; i++) {
+      var ax = (Math.random() - 0.5) * 8;
+      var ay = (Math.random() - 0.5) * 4.2;
+      var az = (Math.random() - 0.5) * 6;
+      filPos.push(ax, ay, az, ax + (Math.random() - 0.5) * 1.8, ay + (Math.random() - 0.5) * 1.2, az + (Math.random() - 0.5) * 1.6);
+    }
+    var filGeo = new THREE.BufferGeometry();
+    filGeo.setAttribute("position", new THREE.Float32BufferAttribute(filPos, 3));
+    laniakea.add(new THREE.LineSegments(filGeo, new THREE.LineBasicMaterial({
+      color: 0x9eb4cc, transparent: true, opacity: 0.38, depthWrite: false
+    })));
+
+    var streamCount = 520;
+    var streamPos = new Float32Array(streamCount * 3);
+    var streamGeo = new THREE.BufferGeometry();
+    streamGeo.setAttribute("position", new THREE.BufferAttribute(streamPos, 3));
+    var streams = new THREE.Points(streamGeo, new THREE.PointsMaterial({
+      color: 0xb8f4ff, size: 0.07, transparent: true, opacity: 1, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+    }));
+    streams.userData.seeds = [];
+    for (i = 0; i < streamCount; i++) {
+      streams.userData.seeds.push({
         a: Math.random() * Math.PI * 2,
-        r: 2.2 + Math.random() * 1.6,
-        y: (Math.random() - 0.5) * 2.4,
-        s: 0.15 + Math.random() * 0.35,
-        t: Math.random()
+        r: 3.1 + Math.random() * 1.8,
+        y: 0.8 + Math.random() * 1.8,
+        s: 0.12 + Math.random() * 0.28,
+        t: Math.random(),
+        bend: 0.4 + Math.random() * 0.8
       });
     }
+    laniakea.add(streams);
+    laniakea.userData.streams = streams;
+
+    var strandPos = [];
+    for (i = 0; i < 22; i++) {
+      var ang = (i / 22) * Math.PI * 2;
+      var prev = null;
+      for (var k = 0; k <= 28; k++) {
+        var t = k / 28;
+        var radius = t < 0.62 ? 5.2 - t * 7.6 : 0.18;
+        var y = t < 0.62 ? 2.15 - t * 2.4 : 0.66 - (t - 0.62) * 7.2;
+        var bend = Math.sin(Math.min(1, t / 0.58) * Math.PI) * 0.85;
+        var p = {
+          x: Math.cos(ang) * radius + Math.cos(ang + 1.2) * bend * (1 - t),
+          y: y,
+          z: Math.sin(ang) * radius + Math.sin(ang + 1.2) * bend * (1 - t)
+        };
+        if (prev) strandPos.push(prev.x, prev.y, prev.z, p.x, p.y, p.z);
+        prev = p;
+      }
+    }
+    var strandGeo = new THREE.BufferGeometry();
+    strandGeo.setAttribute("position", new THREE.Float32BufferAttribute(strandPos, 3));
+    laniakea.add(new THREE.LineSegments(strandGeo, new THREE.LineBasicMaterial({
+      color: 0x9af0ff, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+    })));
+
+    laniakea.visible = false;
     scene.add(laniakea);
   }
 
@@ -559,24 +763,63 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     if (!laniakea) return;
     laniakea.visible = view === "laniakea";
     if (!laniakea.visible) return;
-    var pos = laniakea.geometry.attributes.position;
-    laniakea.userData.seeds.forEach(function (seed, i) {
+    var streams = laniakea.userData.streams;
+    var pos = streams.geometry.attributes.position;
+    streams.userData.seeds.forEach(function (seed, i) {
       if (!reduceMotion) seed.t += dt * seed.s;
       var t = seed.t % 1;
-      var radius = seed.r * (1 - t) + 0.08;
-      var y = seed.y * (1 - t);
-      pos.setXYZ(i, Math.cos(seed.a) * radius, y, Math.sin(seed.a) * radius);
+      var radius = t < 0.62 ? seed.r * (1 - t / 0.62) + 0.22 : 0.16;
+      var y = t < 0.62 ? seed.y * (1 - t * 0.55) + 0.35 : 0.7 - (t - 0.62) * 7.0;
+      var bend = Math.sin(Math.min(1, t / 0.62) * Math.PI) * seed.bend;
+      pos.setXYZ(
+        i,
+        Math.cos(seed.a) * radius + Math.cos(seed.a + 1.1) * bend,
+        y,
+        Math.sin(seed.a) * radius + Math.sin(seed.a + 1.1) * bend
+      );
     });
     pos.needsUpdate = true;
+  }
+
+  function addStarDust() {
+    var count = 180;
+    var positions = new Float32Array(count * 3);
+    for (var i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 8;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 5;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 6;
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    var stars = new THREE.Points(geo, new THREE.PointsMaterial({
+      color: 0xf0e2c4, size: 0.018, transparent: true, opacity: 0.45, depthWrite: false
+    }));
+    scene.add(stars);
+  }
+  addStarDust();
+
+  function fitDistance() {
+    var stage = document.getElementById("nb-stage");
+    var aspect = Math.max(0.55, stage.clientWidth / Math.max(1, stage.clientHeight));
+    var base = view === "slice" ? 5.35 : (view === "laniakea" ? 6.85 : 6.35);
+    if (aspect >= 1.2) return base;
+    var radius = view === "slice" ? 2.05 : (MAJOR + MINOR + 0.12);
+    var vHalf = Math.tan(camera.fov * Math.PI / 360);
+    var needH = radius / (vHalf * aspect);
+    return Math.min(8.6, Math.max(base, needH * 1.02));
   }
 
   function resize() {
     var stage = document.getElementById("nb-stage");
     var w = Math.max(280, stage.clientWidth);
-    var h = Math.max(260, stage.clientHeight);
+    var h = Math.max(240, stage.clientHeight);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (Math.abs(dist - homeDist) < 0.08) {
+      homeDist = fitDistance();
+      dist = homeDist;
+    }
     needsDraw = true;
   }
 
@@ -586,47 +829,114 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
       Math.sin(pitch) * dist,
       Math.cos(yaw) * Math.cos(pitch) * dist
     );
-    camera.lookAt(0, 0, 0);
+    camera.lookAt(0, view === "laniakea" ? 0.22 : -0.18, 0);
+  }
+
+  function projectPoint(p, rect) {
+    var v = new THREE.Vector3(p.x, p.y, p.z).project(camera);
+    return {
+      x: (v.x * 0.5 + 0.5) * rect.width,
+      y: (-v.y * 0.5 + 0.5) * rect.height,
+      z: v.z
+    };
+  }
+
+  function donutBounds(rect) {
+    var minX = rect.width;
+    var maxX = 0;
+    var minY = rect.height;
+    var maxY = 0;
+    var i;
+    for (i = 0; i < 48; i++) {
+      var u = i / 48;
+      [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875].forEach(function (v) {
+        var p = L.projectSurface(u, v, view === "slice", rot4, uniforms.uFit4.value, MAJOR, MINOR);
+        var s = projectPoint(p, rect);
+        if (s.z > 1) return;
+        minX = Math.min(minX, s.x);
+        maxX = Math.max(maxX, s.x);
+        minY = Math.min(minY, s.y);
+        maxY = Math.max(maxY, s.y);
+      });
+    }
+    return { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+  }
+
+  function labelTarget(item, rect) {
+    var p;
+    if (item.flow) {
+      var line = L.flowLine(lineKind, 0.31, 240);
+      var best = null;
+      var cam = camera.position;
+      line.points.forEach(function (pt) {
+        var pos = L.projectSurface(pt.u, pt.v, view === "slice", rot4, uniforms.uFit4.value, MAJOR, MINOR);
+        var s = projectPoint(pos, rect);
+        if (s.z > 1 || s.z < -1) return;
+        var dx = pos.x - cam.x;
+        var dy = pos.y - cam.y;
+        var dz = pos.z - cam.z;
+        var d = dx * dx + dy * dy + dz * dz;
+        if (!best || d < best.d) best = { x: s.x, y: s.y, z: s.z, d: d };
+      });
+      return best;
+    }
+    var uv = L.uvFromAxial(item.q, item.r);
+    p = L.projectSurface(uv.u, uv.v, view === "slice", rot4, uniforms.uFit4.value, MAJOR, MINOR);
+    return projectPoint(p, rect);
   }
 
   function updateLabels() {
     if (!labelsEl || window.innerWidth <= 900) return;
     labelsEl.innerHTML = "";
+    if (dist < homeDist * 0.86 || view === "laniakea") return;
     var items = [
-      { text: "Start tile 0", sub: "Lit gold at the front", q: 0, r: 0 },
-      { text: "2-torus", sub: "Closed honeycomb, no seam", q: 12, r: 4 },
-      { text: "Flow lines", sub: lineKind === "closing" ? "3 to 2, closes" : "Golden ratio, open", q: 30, r: 8 }
+      { text: "Start tile 0", sub: "Lit gold at the front", q: 0, r: 0, side: "left" },
+      { text: "2-torus", sub: "Closed honeycomb, no seam", q: 6, r: 2, side: "left" },
+      { text: "Flow lines", sub: lineKind === "closing" ? "3 to 2, closes" : "Golden ratio, open", flow: true, side: "right" }
     ];
     var rect = canvas.getBoundingClientRect();
+    var bounds = donutBounds(rect);
+    var placed = [];
     items.forEach(function (item) {
-      var uv = L.uvFromAxial(item.q, item.r);
-      var p = pointOnSurface(uv.u, uv.v);
-      var v = new THREE.Vector3(p.x, p.y, p.z).project(camera);
-      if (v.z > 1) return;
-      var x = (v.x * 0.5 + 0.5) * rect.width;
-      var y = (-v.y * 0.5 + 0.5) * rect.height;
-      var left = x > rect.width * 0.5;
+      var target = labelTarget(item, rect);
+      if (!target || target.z > 1) return;
+      var lx = item.side === "right" ? Math.max(10, rect.width - 158) : 10;
+      var ly = item.side === "right" ? 10 : 10 + placed.length * 48;
+      if (lx < bounds.maxX && lx + 148 > bounds.minX) {
+        ly = Math.max(8, Math.min(ly, bounds.minY - 50));
+        if (ly + 42 > bounds.minY) ly = 8;
+      }
+      var clash = placed.some(function (box) {
+        return Math.abs(box.y - ly) < 42 && Math.abs(box.x - lx) < 150;
+      });
+      if (clash) ly = Math.min(rect.height - 48, ly + 46);
+      if (ly + 40 > bounds.minY && lx + 148 > bounds.minX && lx < bounds.maxX) {
+        lx = item.side === "right" ? Math.max(bounds.maxX + 8, rect.width - 158) : 8;
+      }
+      placed.push({ x: lx, y: ly });
       var el = document.createElement("div");
       el.className = "nb-label";
-      var lx = left ? rect.width - 158 : 8;
-      var ly = Math.max(10, Math.min(rect.height - 54, y));
       el.style.left = lx + "px";
       el.style.top = ly + "px";
       el.innerHTML = "<strong>" + item.text + "</strong>" + item.sub;
       labelsEl.appendChild(el);
       var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("class", "nb-label");
+      svg.setAttribute("viewBox", "0 0 " + rect.width + " " + rect.height);
+      svg.setAttribute("width", String(rect.width));
+      svg.setAttribute("height", String(rect.height));
       svg.style.left = "0";
       svg.style.top = "0";
-      svg.style.width = "100%";
-      svg.style.height = "100%";
+      svg.style.width = rect.width + "px";
+      svg.style.height = rect.height + "px";
       var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      line.setAttribute("x1", String(left ? rect.width - 158 : 120));
+      var x1 = item.side === "right" ? lx : lx + 148;
+      line.setAttribute("x1", String(x1));
       line.setAttribute("y1", String(ly + 16));
-      line.setAttribute("x2", String(x));
-      line.setAttribute("y2", String(y));
-      line.setAttribute("stroke", "rgba(242,169,0,.7)");
-      line.setAttribute("stroke-width", "1");
+      line.setAttribute("x2", String(target.x));
+      line.setAttribute("y2", String(target.y));
+      line.setAttribute("stroke", "rgba(242,169,0,.8)");
+      line.setAttribute("stroke-width", "1.2");
       svg.appendChild(line);
       labelsEl.appendChild(svg);
     });
@@ -661,6 +971,7 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
   canvas.addEventListener("pointerdown", function (ev) {
     canvas.setPointerCapture(ev.pointerId);
     pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+    hold4 = true;
     drag = { x: ev.clientX, y: ev.clientY, moved: false, pinch: 0 };
     var ids = Object.keys(pointers);
     if (ids.length === 2) {
@@ -677,7 +988,7 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
       var a = pointers[ids[0]];
       var b = pointers[ids[1]];
       var pinch = Math.hypot(a.x - b.x, a.y - b.y);
-      if (drag.pinch) dist = Math.min(7.2, Math.max(2.4, dist * (drag.pinch / pinch)));
+      if (drag.pinch) dist = Math.min(10.2, Math.max(3.3, dist * (drag.pinch / pinch)));
       drag.pinch = pinch;
       drag.moved = true;
       needsDraw = true;
@@ -691,7 +1002,7 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
       if (turnSlider) turnSlider.value = String(Math.round(((rot4 * 180 / Math.PI) % 360 + 360) % 360));
     } else {
       yaw += dx * 0.008;
-      pitch = Math.max(-0.2, Math.min(1.25, pitch + dy * 0.008));
+      pitch = Math.max(-0.15, Math.min(1.2, pitch + dy * 0.008));
     }
     drag.x = ev.clientX;
     drag.y = ev.clientY;
@@ -710,16 +1021,16 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
   canvas.addEventListener("pointercancel", endPointer);
   canvas.addEventListener("wheel", function (ev) {
     ev.preventDefault();
-    dist = Math.min(7.2, Math.max(2.4, dist + ev.deltaY * 0.002));
+    dist = Math.min(10.2, Math.max(3.3, dist + ev.deltaY * 0.002));
     needsDraw = true;
   }, { passive: false });
   canvas.addEventListener("keydown", function (ev) {
     if (ev.key === "ArrowLeft") { yaw -= 0.08; needsDraw = true; ev.preventDefault(); }
     if (ev.key === "ArrowRight") { yaw += 0.08; needsDraw = true; ev.preventDefault(); }
-    if (ev.key === "ArrowUp") { pitch = Math.min(1.25, pitch + 0.06); needsDraw = true; ev.preventDefault(); }
-    if (ev.key === "ArrowDown") { pitch = Math.max(-0.2, pitch - 0.06); needsDraw = true; ev.preventDefault(); }
-    if (ev.key === "+" || ev.key === "=") { dist = Math.max(2.4, dist - 0.2); needsDraw = true; }
-    if (ev.key === "-" || ev.key === "_") { dist = Math.min(7.2, dist + 0.2); needsDraw = true; }
+    if (ev.key === "ArrowUp") { pitch = Math.min(1.2, pitch + 0.06); needsDraw = true; ev.preventDefault(); }
+    if (ev.key === "ArrowDown") { pitch = Math.max(-0.15, pitch - 0.06); needsDraw = true; ev.preventDefault(); }
+    if (ev.key === "+" || ev.key === "=") { dist = Math.max(3.3, dist - 0.2); needsDraw = true; }
+    if (ev.key === "-" || ev.key === "_") { dist = Math.min(10.2, dist + 0.2); needsDraw = true; }
     if (ev.key === "Enter" && selected) playTile(selected);
   });
 
@@ -730,25 +1041,33 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     document.getElementById("nb-view-laniakea").setAttribute("aria-pressed", next === "laniakea" ? "true" : "false");
     uniforms.uView4.value = next === "slice" ? 1 : 0;
     uniforms.uSliceOn.value = next === "slice" ? 1 : 0;
+    uniforms.uLaniakea.value = next === "laniakea" ? 1 : 0;
+    lineGroup.visible = next !== "laniakea";
+    if (flowLights) flowLights.visible = next !== "laniakea";
     if (laniakeaNote) laniakeaNote.hidden = next !== "laniakea";
     if (next === "laniakea") ensureLaniakea();
     if (next === "slice") {
-      yaw = 0.15;
-      pitch = 0.85;
-      dist = 5.1;
+      yaw = 0.2;
+      pitch = 0.62;
+      homeDist = 5.35;
+      dist = homeDist;
       setStatus("Dimensional slice. Drag or use Turn in 4D. The w slider lights a slice.");
     } else if (next === "laniakea") {
       yaw = Math.PI / 2;
-      pitch = 0.46;
-      dist = 5.85;
+      pitch = 0.36;
+      homeDist = 6.15;
+      dist = homeDist;
       setStatus("Laniakea Flow. Artwork inspired by Laniakea and the Great Attractor.");
     } else {
       yaw = Math.PI / 2;
-      pitch = 0.46;
-      dist = 5.85;
+      pitch = 0.30;
+      homeDist = 6.35;
+      dist = homeDist;
       setStatus("Torus view. Drag to turn. Tap a hexagon to hear it.");
     }
-    rebuildLines();
+    hold4 = true;
+    homeDist = fitDistance();
+    dist = homeDist;
     refreshPanels();
     needsDraw = true;
   }
@@ -790,8 +1109,8 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
   document.getElementById("nb-view-torus").addEventListener("click", function () { setView("torus"); });
   document.getElementById("nb-view-slice").addEventListener("click", function () { setView("slice"); });
   document.getElementById("nb-view-laniakea").addEventListener("click", function () { setView("laniakea"); });
-  document.getElementById("nb-zoom-in").addEventListener("click", function () { dist = Math.max(2.4, dist - 0.28); needsDraw = true; });
-  document.getElementById("nb-zoom-out").addEventListener("click", function () { dist = Math.min(7.2, dist + 0.28); needsDraw = true; });
+  document.getElementById("nb-zoom-in").addEventListener("click", function () { dist = Math.max(3.3, dist - 0.28); needsDraw = true; });
+  document.getElementById("nb-zoom-out").addEventListener("click", function () { dist = Math.min(10.2, dist + 0.28); needsDraw = true; });
   document.querySelectorAll("[data-mode]").forEach(function (btn) {
     btn.addEventListener("click", function () { setMode(btn.getAttribute("data-mode")); });
   });
@@ -800,8 +1119,8 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
   playBtn.addEventListener("click", function () {
     flowOn = !flowOn;
     playBtn.setAttribute("aria-pressed", flowOn ? "true" : "false");
-    playBtn.textContent = flowOn ? "Pause" : "Start Flow Simulation";
-    flowHeads.forEach(function (head) { head.mesh.visible = flowOn; });
+    playBtn.textContent = flowOn ? "Pause flow" : "Start Flow Simulation";
+    if (flowLights) flowLights.material.uniforms.uOn.value = flowOn ? 1 : 0;
     setStatus(flowOn ? "Light is travelling along the flow lines." : "Flow paused.");
     needsDraw = true;
   });
@@ -814,8 +1133,9 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
   });
   if (turnSlider) turnSlider.addEventListener("input", function () {
     rot4 = Number(turnSlider.value) * Math.PI / 180;
+    hold4 = true;
     uniforms.uRot4.value = rot4;
-    rebuildLines();
+    uniforms.uFit4.value = L.fit4(rot4);
     needsDraw = true;
   });
 
@@ -848,37 +1168,23 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     var moving = flowOn || view === "laniakea" || (view === "slice" && !reduceMotion);
     if (!needsDraw && !moving) return;
     if (view === "slice") {
-      var maxR = 0.001;
-      for (var si = 0; si < 24; si++) {
-        for (var sj = 0; sj < 16; sj++) {
-          var cp = L.stereoProject(L.rotate4(L.cliffordPoint(si / 24, sj / 16), rot4));
-          maxR = Math.max(maxR, Math.hypot(cp.x, cp.y, cp.z));
-        }
-      }
-      var nextFit = Math.min(0.55, 1.35 / maxR);
-      if (Math.abs(nextFit - uniforms.uFit4.value) > 0.01) {
-        uniforms.uFit4.value = nextFit;
-        rebuildLines();
-      } else {
-        uniforms.uFit4.value = nextFit;
-      }
+      uniforms.uFit4.value = L.fit4(rot4);
+      uniforms.uRot4.value = rot4;
     }
-    if (view === "slice" && !reduceMotion && !drag) {
+    if (view === "slice" && !reduceMotion && !drag && !hold4) {
       rot4 += dt * 0.18;
       uniforms.uRot4.value = rot4;
+      uniforms.uFit4.value = L.fit4(rot4);
       if (turnSlider && document.activeElement !== turnSlider) {
         turnSlider.value = String(Math.round(((rot4 * 180 / Math.PI) % 360 + 360) % 360));
       }
     }
     if (flowOn && !reduceMotion) flowT = (flowT + dt * 0.18) % 1;
-    flowHeads.forEach(function (head) {
-      head.mesh.visible = flowOn;
-      if (!flowOn) return;
-      var pts = head.points;
-      var idx = Math.min(pts.length - 1, Math.floor(flowT * (pts.length - 1)));
-      var p = pointOnSurface(pts[idx].u, pts[idx].v);
-      head.mesh.position.set(p.x, p.y, p.z);
-    });
+    if (flowLights) {
+      flowLights.visible = flowOn && view !== "laniakea";
+      flowLights.material.uniforms.uFlowT.value = flowT;
+      flowLights.material.uniforms.uOn.value = flowOn ? 1 : 0;
+    }
     updateLaniakea(dt);
     placeCamera();
     renderer.render(scene, camera);
@@ -900,9 +1206,12 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
   });
 
   resize();
+  homeDist = fitDistance();
+  dist = homeDist;
   rebuildLines();
   refreshPanels();
   selectTile(selected, false);
+  setStatus("Torus view. Drag to turn. Tap a hexagon to hear it.");
   requestAnimationFrame(frame);
 
   window.NumberCombDebug = {
@@ -914,6 +1223,8 @@ import * as THREE from "../honeycomb/vendor/three.module.min.js";
     pickUV: function (u, v) { return L.pickFromUV(u, v); },
     selected: function () { return selected; },
     fit4: function () { return uniforms.uFit4.value; },
-    rot4: function () { return rot4; }
+    rot4: function () { return rot4; },
+    radii: function () { return { major: MAJOR, minor: MINOR, ratio: MAJOR / MINOR }; },
+    view: function () { return view; }
   };
 })();

@@ -182,6 +182,106 @@
     return path;
   }
 
+  function hexEdge(dq, dr) {
+    var ds = -dq - dr;
+    return Math.max(Math.abs(dq - dr), Math.abs(dr - ds), Math.abs(ds - dq));
+  }
+
+  function sharedEdge(q, r, dirIndex) {
+    var dir = DIRS[dirIndex];
+    var a = axialToXY(q, r);
+    var b = axialToXY(q + dir[0], r + dir[1]);
+    var mid = xyToAxial((a.x + b.x) / 2, (a.y + b.y) / 2);
+    return {
+      q: mid.q,
+      r: mid.r,
+      edge: hexEdge(mid.q - q, mid.r - r),
+      neighbourEdge: hexEdge(mid.q - (q + dir[0]), mid.r - (r + dir[1]))
+    };
+  }
+
+  function torusRadii() {
+    var p = periodXY();
+    var lenA = Math.hypot(p.a.x, p.a.y);
+    var lenB = Math.hypot(p.b.x, p.b.y);
+    var minor = 1;
+    var major = minor * (lenA / lenB - 1);
+    return { major: major, minor: minor, ratio: major / minor, lenA: lenA, lenB: lenB };
+  }
+
+  function fit4(angle) {
+    var maxR = 0.001;
+    var i;
+    var j;
+    for (i = 0; i < 24; i++) {
+      for (j = 0; j < 16; j++) {
+        var projected = stereoProject(rotate4(cliffordPoint(i / 24, j / 16), angle));
+        maxR = Math.max(maxR, Math.hypot(projected.x, projected.y, projected.z));
+      }
+    }
+    return Math.min(0.55, 1.35 / maxR);
+  }
+
+  function projectSurface(u, v, view4, angle, fit, major, minor) {
+    if (view4) {
+      var projected = stereoProject(rotate4(cliffordPoint(u, v), angle || 0));
+      var scale = fit == null ? fit4(angle || 0) : fit;
+      return { x: projected.x * scale, y: projected.y * scale, z: projected.z * scale };
+    }
+    return torusPoint(u, v, major, minor);
+  }
+
+  function sliceTargets(wTarget) {
+    var s = Math.max(-1, Math.min(1, wTarget / W_RADIUS));
+    var a = Math.asin(s) / (Math.PI * 2);
+    var b = 0.5 - a;
+    var out = [mod(a, 1)];
+    if (Math.abs(mod(b, 1) - out[0]) > 1e-6 && Math.abs(mod(b, 1) - out[0]) < 1 - 1e-6) out.push(mod(b, 1));
+    return out;
+  }
+
+  function vDistance(a, b) {
+    var d = Math.abs(mod(a, 1) - mod(b, 1));
+    return Math.min(d, 1 - d);
+  }
+
+  function sliceBand(wTarget) {
+    var targets = sliceTargets(wTarget);
+    var row = 1 / PERIOD_B.r;
+    return tiles().filter(function (tile) {
+      var uv = uvFromAxial(tile.q, tile.r);
+      return targets.some(function (target) {
+        return vDistance(uv.v, target) <= row * 0.51;
+      });
+    });
+  }
+
+  function sliceRingCount(wTarget) {
+    var band = sliceBand(wTarget);
+    var set = {};
+    band.forEach(function (tile) { set[tile.q + "," + tile.r] = tile; });
+    var seen = {};
+    var rings = 0;
+    band.forEach(function (tile) {
+      var start = tile.q + "," + tile.r;
+      if (seen[start]) return;
+      rings += 1;
+      var stack = [tile];
+      seen[start] = true;
+      while (stack.length) {
+        var cur = stack.pop();
+        neighbours(cur.q, cur.r).forEach(function (nb) {
+          var key = nb.q + "," + nb.r;
+          if (set[key] && !seen[key]) {
+            seen[key] = true;
+            stack.push(set[key]);
+          }
+        });
+      }
+    });
+    return { rings: rings, tiles: band.length };
+  }
+
   function torusPoint(u, v, major, minor) {
     var theta = u * Math.PI * 2;
     var phi = v * Math.PI * 2;
@@ -264,14 +364,10 @@
       var t = (i / n) * span;
       var u = phase + t * du;
       var v = phase * 0.37 + t * dv;
-      if (closed) {
-        u = u - Math.floor(u);
-        v = v - Math.floor(v);
-      }
       pts.push({ u: u, v: v, t: i / n });
     }
     if (closed) {
-      pts[pts.length - 1] = { u: pts[0].u, v: pts[0].v, t: 1 };
+      pts[pts.length - 1] = { u: pts[0].u + du * span, v: pts[0].v + dv * span, t: 1 };
     }
     return { closed: closed, points: pts };
   }
@@ -298,6 +394,14 @@
     mod: mod,
     wrap: wrap,
     key: key,
+    hexEdge: hexEdge,
+    sharedEdge: sharedEdge,
+    torusRadii: torusRadii,
+    fit4: fit4,
+    projectSurface: projectSurface,
+    sliceTargets: sliceTargets,
+    sliceBand: sliceBand,
+    sliceRingCount: sliceRingCount,
     axialToXY: axialToXY,
     xyToAxial: xyToAxial,
     cubeRound: cubeRound,

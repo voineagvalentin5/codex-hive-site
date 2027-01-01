@@ -145,6 +145,59 @@ var wQuarter = lattice.sliceW(0.25);
 assert(Math.abs(w0) < 1e-12, "w is 0 when sin b is 0");
 assert(Math.abs(wQuarter - lattice.W_RADIUS) < 1e-12, "w reaches +R at the top of the tube");
 
+var radii = lattice.torusRadii();
+assert(Math.abs(radii.ratio - (radii.lenA / radii.lenB - 1)) < 1e-12, "R/r equals the period ratio minus 1, so front hex steps match");
+assert(radii.ratio > 1.3 && radii.ratio < 1.5, "tube ratio stays near 1.4, got " + radii.ratio);
+
+tiles.forEach(function (tile) {
+  for (var dir = 0; dir < 6; dir++) {
+    var edge = lattice.sharedEdge(tile.q, tile.r, dir);
+    assert(Math.abs(edge.edge - 1) < 1e-9, "tile " + tile.q + "," + tile.r + " shares an edge with neighbour " + dir);
+    assert(Math.abs(edge.neighbourEdge - 1) < 1e-9, "neighbour " + dir + " meets the same edge of " + tile.q + "," + tile.r);
+  }
+});
+
+function lineSteps(kind, view4, angle) {
+  var line = lattice.flowLine(kind, 0.11, kind === "closing" ? 480 : 900);
+  var fit = view4 ? lattice.fit4(angle) : 1;
+  var maxStep = 0;
+  var i;
+  for (i = 0; i < line.points.length; i++) {
+    var pt = line.points[i];
+    var onSurface = lattice.projectSurface(pt.u, pt.v, view4, angle, fit, radii.major, radii.minor);
+    var again = lattice.projectSurface(pt.u, pt.v, view4, angle, fit, radii.major, radii.minor);
+    assert(Math.hypot(onSurface.x - again.x, onSurface.y - again.y, onSurface.z - again.z) < 1e-12, "line point stays on the projected surface");
+    if (view4) {
+      var raw = lattice.stereoProject(lattice.rotate4(lattice.cliffordPoint(pt.u, pt.v), angle));
+      assert(Math.hypot(onSurface.x - raw.x * fit, onSurface.y - raw.y * fit, onSurface.z - raw.z * fit) < 1e-9, "4D line point uses the same turn and projection as the surface");
+    }
+    if (i > 0) {
+      var prev = line.points[i - 1];
+      var a = lattice.projectSurface(prev.u, prev.v, view4, angle, fit, radii.major, radii.minor);
+      var step = Math.hypot(onSurface.x - a.x, onSurface.y - a.y, onSurface.z - a.z);
+      if (step > maxStep) maxStep = step;
+    }
+  }
+  return maxStep;
+}
+
+assert(lineSteps("closing", false, 0) < 0.2, "closing line has no jump between consecutive points on the torus");
+assert(lineSteps("golden", false, 0) < 0.28, "golden line has no jump between consecutive points on the torus");
+[0, 0.6, 1.2, 2.2].forEach(function (angle) {
+  assert(lineSteps("closing", true, angle) < 0.25, "closing line stays continuous on the 4D surface at " + angle);
+  assert(lineSteps("golden", true, angle) < 0.35, "golden line stays continuous on the 4D surface at " + angle);
+});
+
+assert(lattice.sliceRingCount(0).rings === 2, "w = 0 meets the surface in two rings");
+assert(lattice.sliceRingCount(-lattice.W_RADIUS).rings === 1, "w = -R meets the surface in one ring");
+assert(lattice.sliceRingCount(lattice.W_RADIUS).rings === 1, "w = +R meets the surface in one ring");
+
+var shaderSrc = require("fs").readFileSync(path.join(__dirname, "..", "docs", "assets", "music", "number-comb", "number-comb.js"), "utf8");
+assert(shaderSrc.indexOf("abs(dq - dr)") !== -1, "shader measures the shared hex edge");
+assert(shaderSrc.indexOf("smoothstep(0.472, 0.499, d)") === -1, "shader does not draw the turned half-cell hexagon");
+assert(shaderSrc.indexOf("fragmentShader.replace") === -1, "shader source is valid without a text replace");
+assert(shaderSrc.indexOf("uRot4") !== -1 && shaderSrc.indexOf("surfacePoint(uv)") !== -1, "flow lines use the same surface projection as the donut");
+
 if (failed) {
   console.error(failed + " failed, " + passed + " passed");
   process.exit(1);

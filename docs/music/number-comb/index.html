@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Number Comb | Codex Hive Labs</title><meta name="description" content="A numbered honeycomb closed into a donut. Tap a hexagon to hear its note, follow a flow line, and slice the same surface in four dimensions."><meta property="og:site_name" content="Codex Hive Labs"><meta property="og:title" content="Number Comb | Codex Hive Labs"><meta property="og:description" content="A numbered honeycomb closed into a donut. Tap a hexagon to hear its note, follow a flow line, and slice the same surface in four dimensions."><meta property="og:type" content="website"><meta property="og:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><meta property="og:locale" content="en_US"><meta property="og:url" content="https://codex-hive.com/music/number-comb/"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Number Comb | Codex Hive Labs"><meta name="twitter:description" content="A numbered honeycomb closed into a donut. Tap a hexagon to hear its note, follow a flow line, and slice the same surface in four dimensions."><meta name="twitter:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><link rel="canonical" href="https://codex-hive.com/music/number-comb/"><link rel="icon" href="/assets/logo-header.png"><meta name="theme-color" content="#101114"><script>document.documentElement.classList.add("js");try{if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("motion-ok")}catch(e){}</script><link rel="stylesheet" href="/assets/cohesion/cohesion.css?v=20261222"><link rel="stylesheet" href="/assets/hub/hub.css?v=5"><link rel="preload" href="/assets/music/fonts/InterDisplay-Bold.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/music/number-comb/number-comb.css?v=1"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Number Comb | Codex Hive Labs</title><meta name="description" content="A numbered honeycomb closed into a donut. Tap a hexagon to hear its note, follow a flow line, and slice the same surface in four dimensions."><meta property="og:site_name" content="Codex Hive Labs"><meta property="og:title" content="Number Comb | Codex Hive Labs"><meta property="og:description" content="A numbered honeycomb closed into a donut. Tap a hexagon to hear its note, follow a flow line, and slice the same surface in four dimensions."><meta property="og:type" content="website"><meta property="og:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><meta property="og:locale" content="en_US"><meta property="og:url" content="https://codex-hive.com/music/number-comb/"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Number Comb | Codex Hive Labs"><meta name="twitter:description" content="A numbered honeycomb closed into a donut. Tap a hexagon to hear its note, follow a flow line, and slice the same surface in four dimensions."><meta name="twitter:image" content="https://codex-hive.com/assets/ada6f5f8_new-hero-2560.jpg"><link rel="canonical" href="https://codex-hive.com/music/number-comb/"><link rel="icon" href="/assets/logo-header.png"><meta name="theme-color" content="#101114"><script>document.documentElement.classList.add("js");try{if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("motion-ok")}catch(e){}</script><link rel="stylesheet" href="/assets/cohesion/cohesion.css?v=20261222"><link rel="stylesheet" href="/assets/hub/hub.css?v=5"><link rel="preload" href="/assets/music/fonts/InterDisplay-Bold.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/music/number-comb/number-comb.css?v=11"></head>
 <body class="hub-compact nb-page">
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="progress" aria-hidden="true"><span></span></div>
@@ -65,13 +65,13 @@
     <a class="nb-back" href="/music/honeycomb/">Back to Note Comb</a>
     <p class="nb-kicker">Number Comb // The Great Attractor</p>
     <h1>Number Comb</h1>
-    <p class="nb-lead">A honeycomb of 1104 numbered hexagons, closed into a donut with no seam. The Great Attractor and Laniakea are names for the theme. They are real regions of galaxies, and this donut is not a picture of them.</p>
+    <p class="nb-lead">A honeycomb of 1104 numbered hexagons, closed into a donut with no seam.</p>
   </div>
 
   <section class="nb-wrap" aria-labelledby="comb-title">
     <h2 id="comb-title" class="nb-kicker">The donut</h2>
     <div class="nb-toolbar nb-views" role="group" aria-label="Views">
-      <button class="nb-btn is-primary" id="nb-flow-play" type="button" aria-pressed="false">Start Flow Simulation</button>
+      <button class="nb-btn is-action" id="nb-flow-play" type="button" aria-pressed="false">Start Flow Simulation</button>
       <button class="nb-btn" id="nb-view-slice" type="button" aria-pressed="false">Dimensional Slice (4D)</button>
       <button class="nb-btn" id="nb-view-torus" type="button" aria-pressed="true">Torus View</button>
       <button class="nb-btn" id="nb-view-laniakea" type="button" aria-pressed="false">Laniakea Flow</button>
@@ -83,14 +83,32 @@
     <p class="nb-status" id="nb-status" role="status" aria-live="polite">Torus view. Drag to turn. Tap a hexagon to hear it.</p>
 
     <div class="nb-layout">
-      <div class="nb-stage-card">
-        <div class="nb-stage" id="nb-stage">
-          <canvas class="nb-canvas" id="nb-canvas" tabindex="0" aria-label="Numbered donut. Drag to turn, pinch or use plus and minus to zoom, tap a hexagon to hear it."></canvas>
-          <div class="nb-labels" id="nb-labels" aria-hidden="true"></div>
-          <div class="nb-fallback" id="nb-fallback" hidden>
-            <p>This donut needs WebGL. The numbered honeycomb is still described below, and the flat lattice can stand in for the surface.</p>
-            <canvas id="nb-fallback-canvas" width="640" height="420" aria-label="Still picture of the flat number lattice"></canvas>
+      <div class="nb-main">
+        <div class="nb-stage-card">
+          <div class="nb-stage" id="nb-stage">
+            <canvas class="nb-canvas" id="nb-canvas" tabindex="0" aria-label="Numbered donut. Drag to turn, pinch or use plus and minus to zoom, tap a hexagon to hear it."></canvas>
+            <div class="nb-labels" id="nb-labels" aria-hidden="true"></div>
+            <p class="nb-copy" id="nb-laniakea-note" hidden>Laniakea Flow is artwork inspired by the Laniakea Supercluster and the Great Attractor. It is not a map of either one.</p>
+            <div class="nb-fallback" id="nb-fallback" hidden>
+              <p>This donut needs WebGL. The numbered honeycomb is still described below, and the flat lattice can stand in for the surface.</p>
+              <canvas id="nb-fallback-canvas" width="640" height="420" aria-label="Still picture of the flat number lattice"></canvas>
+            </div>
           </div>
+        </div>
+        <div class="nb-controls">
+          <div class="nb-toolbar nb-numbers" role="group" aria-label="Number choices">
+            <button class="nb-btn" type="button" data-mode="count" aria-pressed="true">Count</button>
+            <button class="nb-btn" type="button" data-mode="clock" aria-pressed="false">Clock</button>
+            <button class="nb-btn" type="button" data-mode="primes" aria-pressed="false">Primes</button>
+            <button class="nb-btn" type="button" data-mode="369" aria-pressed="false">3 · 6 · 9</button>
+            <button class="nb-btn" type="button" data-mode="powers" aria-pressed="false">Powers of 2</button>
+          </div>
+          <p class="nb-copy" id="nb-mode-caption">Each hexagon shows its count, from 0 to 1103, once each.</p>
+          <div class="nb-toolbar nb-flow" role="group" aria-label="Flow lines">
+            <button class="nb-btn" id="nb-line-close" type="button" aria-pressed="true">Closing line, 3 to 2</button>
+            <button class="nb-btn" id="nb-line-open" type="button" aria-pressed="false">Never-repeating line</button>
+          </div>
+          <p class="nb-copy" id="nb-line-caption">A 3 to 2 line closes: after 2 turns one way and 3 turns the other, it meets itself.</p>
         </div>
       </div>
 
@@ -99,9 +117,9 @@
           <h2 id="slice-title">Dimensional slice viewer</h2>
           <p class="nb-copy">w = sin(b) / √2. Each picture lights the hexagons where the flat 4D surface meets that w.</p>
           <div class="nb-slices">
-            <figure class="nb-slice"><canvas id="nb-slice-neg" width="260" height="120"></canvas><figcaption>w = −R. One ring, at the bottom of the tube.</figcaption></figure>
-            <figure class="nb-slice"><canvas id="nb-slice-zero" width="260" height="120"></canvas><figcaption>w = 0. Two rings, where the tube crosses the middle.</figcaption></figure>
-            <figure class="nb-slice"><canvas id="nb-slice-pos" width="260" height="120"></canvas><figcaption>w = +R. One ring, at the top of the tube.</figcaption></figure>
+            <figure class="nb-slice"><canvas id="nb-slice-neg" width="260" height="200"></canvas><figcaption>w = −R. One ring, at the bottom of the tube.</figcaption></figure>
+            <figure class="nb-slice"><canvas id="nb-slice-zero" width="260" height="200"></canvas><figcaption>w = 0. Two rings, where the tube crosses the middle.</figcaption></figure>
+            <figure class="nb-slice"><canvas id="nb-slice-pos" width="260" height="200"></canvas><figcaption>w = +R. One ring, at the top of the tube.</figcaption></figure>
           </div>
           <label class="nb-copy" for="nb-w">Slice w
             <input class="nb-range" id="nb-w" type="range" min="-100" max="100" value="0" aria-valuemin="-1" aria-valuemax="1">
@@ -118,22 +136,7 @@
       </aside>
     </div>
 
-    <div class="nb-toolbar nb-numbers" role="group" aria-label="Number choices">
-      <button class="nb-btn" type="button" data-mode="count" aria-pressed="true">Count</button>
-      <button class="nb-btn" type="button" data-mode="clock" aria-pressed="false">Clock</button>
-      <button class="nb-btn" type="button" data-mode="primes" aria-pressed="false">Primes</button>
-      <button class="nb-btn" type="button" data-mode="369" aria-pressed="false">3 · 6 · 9</button>
-      <button class="nb-btn" type="button" data-mode="powers" aria-pressed="false">Powers of 2</button>
-    </div>
-    <p class="nb-copy" id="nb-mode-caption">Each hexagon shows its count, from 0 to 1103, once each.</p>
-
-    <div class="nb-toolbar nb-flow" role="group" aria-label="Flow lines">
-      <button class="nb-btn" id="nb-line-close" type="button" aria-pressed="true">Closing line, 3 to 2</button>
-      <button class="nb-btn" id="nb-line-open" type="button" aria-pressed="false">Never-repeating line</button>
-    </div>
-    <p class="nb-copy" id="nb-line-caption">A 3 to 2 line closes: after 2 turns one way and 3 turns the other, it meets itself.</p>
     <p class="nb-copy">The volume of a solid donut is V = 2π²Rr², where R is the distance from the centre of the hole to the centre of the tube, and r is the tube radius.</p>
-    <p class="nb-copy" id="nb-laniakea-note" hidden>Laniakea Flow is artwork inspired by the Laniakea Supercluster and the Great Attractor. It is not a map of either one.</p>
   </section>
 
   <section class="nb-wrap" aria-labelledby="read-title">
@@ -176,7 +179,7 @@
   </div>
 </footer>
 <script src="/assets/cohesion/cohesion.js?v=20261222" defer></script>
-<script src="/assets/music/number-comb/lattice.js?v=1" defer></script>
-<script type="module" src="/assets/music/number-comb/number-comb.js?v=1"></script>
+<script src="/assets/music/number-comb/lattice.js?v=11" defer></script>
+<script type="module" src="/assets/music/number-comb/number-comb.js?v=11"></script>
 </body>
 </html>
